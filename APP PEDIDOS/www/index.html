@@ -1,0 +1,2229 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>JUMBOPICKER</title>
+
+    <!-- Importar Montserrat (General) y Quicksand (Título) desde Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Google Fonts: Plus Jakarta Sans (UI) & JetBrains Mono (Tabular Figures) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap"
+        rel="stylesheet">
+
+    <!-- Tesseract.js -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+    <!-- Configuración para habilitar Modo Oscuro en Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+
+    <!-- Prevención de parpadeo (FOUC) al cargar la página -->
+    <script>
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+
+    <style>
+        /* ========================================================
+         * SISTEMA DE DISEÑO: HIGH-CRAFT COCKPIT STUDIO
+         * Filosofía Emil Kowalski & Apple Design:
+         * Micro-interacciones táctiles, ritmo espacial modular,
+         * tokens semánticos refinados y cero clichés de IA.
+         * ======================================================== */
+
+        :root {
+            --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+            /* Curvas de aceleración física natural (Emil Kowalski) */
+            --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+            --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+            /* Light Palette — Neutral Zinc & Slate Editorial (No tintes azules genéricos) */
+            --bg-base: #F8FAFC;
+            --bg-surface: #FFFFFF;
+            --bg-subtle: #F1F5F9;
+            --bg-muted: #E2E8F0;
+            --border: rgba(15, 23, 42, 0.08);
+            --border-subtle: rgba(15, 23, 42, 0.04);
+            --border-focus: rgba(2, 132, 199, 0.35);
+            --text-primary: #0F172A;
+            --text-secondary: #475569;
+            --text-muted: #94A3B8;
+
+            /* Acentos Operativos Calibrados */
+            --accent-emerald: #10B981;
+            --accent-cyan: #0284C7;
+            --accent-cyan-hover: #0369A1;
+            --accent-orange: #F97316;
+            --accent-indigo: #6366F1;
+            --accent-amber: #F59E0B;
+            --accent-red: #EF4444;
+
+            /* Sombras multicapa con dispersión suave */
+            --shadow-cockpit: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px -2px rgba(15, 23, 42, 0.05);
+            --shadow-cockpit-hover: 0 4px 6px -1px rgba(15, 23, 42, 0.06), 0 10px 24px -4px rgba(15, 23, 42, 0.08);
+            --shadow-modal: 0 24px 48px -12px rgba(15, 23, 42, 0.25), 0 8px 16px -6px rgba(15, 23, 42, 0.15);
+        }
+
+        html.dark,
+        .dark {
+            /* Dark Palette — Deep Obsidian & Graphite (Cero azul saturado de plantilla) */
+            --bg-base: #0B0F19;
+            --bg-surface: #111827;
+            --bg-subtle: #172033;
+            --bg-muted: #1E293B;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-subtle: rgba(255, 255, 255, 0.04);
+            --border-focus: rgba(56, 189, 248, 0.4);
+            --text-primary: #F8FAFC;
+            --text-secondary: #94A3B8;
+            --text-muted: #64748B;
+
+            --accent-cyan: #0EA5E9;
+            --accent-cyan-hover: #38BDF8;
+
+            /* Sombras oscuras con micro-bisel perimetral */
+            --shadow-cockpit: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+            --shadow-cockpit-hover: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 28px -4px rgba(0, 0, 0, 0.65);
+            --shadow-modal: 0 24px 48px -12px rgba(0, 0, 0, 0.7), 0 8px 20px -6px rgba(0, 0, 0, 0.5);
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            letter-spacing: -0.01em;
+        }
+
+        .dark body,
+        html.dark {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+        }
+
+        .font-mono {
+            font-family: var(--font-mono);
+            font-feature-settings: "tnum" 1;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Micro-interacciones táctiles (Emil Kowalski) */
+        button,
+        a,
+        [role="button"],
+        input[type="submit"],
+        .btn-icon,
+        .btn-cta,
+        .btn-scanner,
+        .btn-cta-secondary,
+        label[for="img-upload"],
+        .view-tab {
+            transition: transform 140ms var(--ease-spring), box-shadow 160ms var(--ease-out), background-color 140ms ease, border-color 140ms ease, color 140ms ease, opacity 140ms ease;
+            touch-action: manipulation;
+        }
+
+        button:active,
+        .btn-cta:active,
+        .btn-scanner:active,
+        .btn-cta-secondary:active,
+        label[for="img-upload"]:active,
+        .btn-icon:active,
+        .view-tab:active {
+            transform: scale(0.98) !important;
+        }
+
+        /* Contenedores de Superficie Cockpit */
+        .card-premium,
+        .card-cockpit {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow-cockpit);
+            transition: box-shadow 200ms var(--ease-out), border-color 180ms ease;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .card-cockpit:hover {
+                border-color: rgba(15, 23, 42, 0.12);
+            }
+
+            .dark .card-cockpit:hover {
+                border-color: rgba(255, 255, 255, 0.12);
+            }
+        }
+
+        /* Header Cockpit */
+        .header-cockpit {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            box-shadow: var(--shadow-cockpit);
+        }
+
+        /* Botón de Acción Principal (Studio Engineered Button) */
+        .btn-cta {
+            background: linear-gradient(180deg, #0284C7 0%, #0369A1 100%);
+            color: #FFFFFF;
+            font-family: var(--font-sans);
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.03em;
+            font-size: 0.85rem;
+            border-radius: 12px;
+            padding: 0.85rem 1.4rem;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            position: relative;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(2, 132, 199, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .dark .btn-cta {
+            background: linear-gradient(180deg, #0EA5E9 0%, #0284C7 100%);
+            border-color: rgba(255, 255, 255, 0.18);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2), 0 4px 20px rgba(14, 165, 233, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .btn-cta:hover {
+                filter: brightness(1.04);
+                box-shadow: 0 2px 4px rgba(15, 23, 42, 0.08), 0 6px 20px rgba(2, 132, 199, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+            }
+        }
+
+        /* Botón Disparador OCR / Escáner */
+        .btn-scanner {
+            background: linear-gradient(180deg, rgba(2, 132, 199, 0.05) 0%, rgba(2, 132, 199, 0.01) 100%);
+            border: 1px solid rgba(2, 132, 199, 0.22);
+            color: var(--accent-cyan);
+            border-radius: 12px;
+            font-family: var(--font-sans);
+            font-weight: 700;
+            font-size: 0.82rem;
+            letter-spacing: 0.02em;
+            padding: 0.8rem 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.55rem;
+            cursor: pointer;
+            transition: all 180ms var(--ease-out);
+        }
+
+        .dark .btn-scanner {
+            background: linear-gradient(180deg, rgba(14, 165, 233, 0.08) 0%, rgba(14, 165, 233, 0.02) 100%);
+            border-color: rgba(14, 165, 233, 0.28);
+            color: #38BDF8;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .btn-scanner:hover {
+                background: rgba(2, 132, 199, 0.08);
+                border-color: var(--accent-cyan);
+                box-shadow: 0 2px 10px rgba(2, 132, 199, 0.12);
+            }
+        }
+
+        /* Botón Secundario Formulario */
+        .btn-cta-secondary {
+            flex-shrink: 0;
+            padding: 0.85rem 1.15rem;
+            border-radius: 12px;
+            font-family: var(--font-sans);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            .btn-cta-secondary:hover {
+                background: var(--bg-muted);
+                color: var(--text-primary);
+                border-color: var(--border-focus);
+            }
+        }
+
+        /* Inputs de Precisión */
+        .input-premium {
+            width: 100%;
+            padding: 0.72rem 0.9rem;
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            font-size: 0.85rem;
+            font-family: var(--font-sans);
+            font-weight: 600;
+            color: var(--text-primary);
+            outline: none;
+            transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+        }
+
+        .dark .input-premium {
+            background-color: var(--bg-subtle);
+            border-color: var(--border);
+            color: var(--text-primary);
+        }
+
+        .input-premium:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 0 3px var(--border-focus);
+            background-color: var(--bg-surface);
+        }
+
+        .input-label {
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 0.4rem;
+            margin-left: 2px;
+        }
+
+        .input-label.bono {
+            color: var(--accent-emerald);
+        }
+
+        select.input-premium {
+            -webkit-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            padding-right: 2.25rem;
+        }
+
+        .dark select.input-premium {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        }
+
+        /* Chips de Tramo (Cockpit Telemetry) */
+        .tramo-chip {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.65rem 0.85rem;
+            border-radius: 10px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-subtle);
+            transition: all 180ms var(--ease-out);
+        }
+
+        .tramo-indicator {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text-muted);
+            transition: all 180ms var(--ease-out);
+            display: inline-block;
+        }
+
+        .tramo-chip.active-tramo {
+            background: rgba(14, 165, 233, 0.08);
+            border-color: rgba(14, 165, 233, 0.32);
+            box-shadow: 0 0 0 1px rgba(14, 165, 233, 0.12);
+        }
+
+        .tramo-chip.active-tramo .tramo-indicator {
+            background: var(--accent-cyan);
+            box-shadow: 0 0 0 2px rgba(14, 165, 233, 0.25);
+        }
+
+        .tramo-chip.active-tramo span:first-of-type {
+            color: var(--accent-cyan);
+        }
+
+        /* Segmented Tab Navigation */
+        .view-tabs {
+            display: flex;
+            background: var(--bg-subtle);
+            border-radius: 12px;
+            padding: 3px;
+            gap: 3px;
+            border: 1px solid var(--border);
+        }
+
+        .view-tab {
+            flex: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.55rem 0.85rem;
+            border-radius: 9px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            transition: all 160ms var(--ease-out);
+        }
+
+        .view-tab.active {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 0 0 1px var(--border);
+        }
+
+        .dark .view-tab.active {
+            background: var(--bg-surface);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        }
+
+        .view-pane {
+            display: none;
+        }
+
+        .view-pane.active {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        @media (min-width: 640px) {
+            .view-pane.active {
+                gap: 1.25rem;
+            }
+        }
+
+        /* Header Actions Pill */
+        .header-actions-pill {
+            display: flex;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 3px;
+            gap: 2px;
+            align-items: center;
+        }
+
+        .header-actions-pill .btn-icon {
+            border: none;
+            background: transparent;
+            border-radius: 9px;
+            width: 36px;
+            height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+
+        .header-actions-pill .btn-icon:hover {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+        }
+
+        /* Status Dot Indicator */
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
+        .status-dot.connected {
+            background: var(--accent-emerald);
+            box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+            animation: pulse-green 2.4s ease-in-out infinite;
+        }
+
+        .status-dot.disconnected {
+            background: var(--accent-amber);
+            box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2);
+        }
+
+        @keyframes pulse-green {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.45;
+                transform: scale(0.92);
+            }
+        }
+
+        /* Toast Estilo Sonner */
+        #toast {
+            position: fixed;
+            top: 1rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(0) scale(1);
+            z-index: 500;
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 0.65rem 1.25rem;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            min-width: 220px;
+            max-width: 90vw;
+            opacity: 1;
+            transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+            pointer-events: auto;
+        }
+
+        .dark #toast {
+            background: rgba(17, 24, 39, 0.94);
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+        }
+
+        #toast.hidden {
+            opacity: 0 !important;
+            transform: translateX(-50%) translateY(-14px) scale(0.96) !important;
+            pointer-events: none;
+            display: flex !important;
+        }
+
+        /* Bottom Sheet: Configuración */
+        #conf {
+            transition: opacity 240ms var(--ease-out);
+        }
+
+        #conf.hidden {
+            opacity: 0;
+            pointer-events: none;
+            display: flex !important;
+        }
+
+        #conf:not(.hidden) {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #conf #conf-sheet {
+            transform: translateY(0);
+            transition: transform 280ms var(--ease-drawer);
+        }
+
+        #conf.hidden #conf-sheet {
+            transform: translateY(100%);
+        }
+
+        /* Modal de Confirmación */
+        #modal {
+            transition: opacity 200ms var(--ease-out);
+        }
+
+        #modal.hidden {
+            opacity: 0;
+            pointer-events: none;
+            display: flex !important;
+        }
+
+        #modal:not(.hidden) {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #modal #modal-card {
+            transform: scale(1);
+            transition: transform 200ms var(--ease-out);
+        }
+
+        #modal.hidden #modal-card {
+            transform: scale(0.96);
+        }
+
+        .modal-bg {
+            background-color: rgba(11, 15, 25, 0.65);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Animación Escalonada Tabla */
+        @keyframes rowFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #p-body tr {
+            animation: rowFadeIn 180ms var(--ease-out) both;
+            transition: background-color 140ms ease;
+        }
+
+        #p-body tr:nth-child(1) {
+            animation-delay: 0ms;
+        }
+
+        #p-body tr:nth-child(2) {
+            animation-delay: 20ms;
+        }
+
+        #p-body tr:nth-child(3) {
+            animation-delay: 40ms;
+        }
+
+        #p-body tr:nth-child(4) {
+            animation-delay: 60ms;
+        }
+
+        #p-body tr:nth-child(5) {
+            animation-delay: 80ms;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .spinner {
+            animation: spin 0.8s linear infinite;
+        }
+
+        /* ========================================================
+         * PLANILLA RESPONSIVA: TABLA EN DESKTOP / BENTO CARD EN MÓVIL
+         * Cero scroll horizontal en móviles: Todo visible y estructurado
+         * ======================================================== */
+        .table-responsive {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        @media (min-width: 641px) {
+            .table-responsive {
+                min-width: 660px;
+            }
+            .table-responsive th,
+            .table-responsive td {
+                white-space: nowrap;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .table-responsive thead {
+                display: none;
+            }
+
+            .table-responsive,
+            .table-responsive tbody {
+                display: flex;
+                flex-direction: column;
+                gap: 0.65rem;
+                width: 100%;
+                min-width: 0 !important;
+            }
+
+            .table-responsive tbody {
+                padding: 0.65rem;
+            }
+
+            .table-responsive tr {
+                display: grid;
+                grid-template-columns: repeat(12, 1fr);
+                align-items: center;
+                padding: 0.85rem 0.95rem;
+                border-radius: 14px;
+                border: 1px solid var(--border);
+                background: var(--bg-surface);
+                box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+                row-gap: 0.35rem;
+            }
+
+            .dark .table-responsive tr {
+                border-color: var(--border);
+                background: var(--bg-surface);
+            }
+
+            .table-responsive tr:has(td[colspan]) {
+                display: block;
+            }
+            .table-responsive td[colspan] {
+                display: block;
+                width: 100%;
+                text-align: center;
+            }
+
+            /* Fila 1: Checkbox, #Correlativo, Fecha y Botón Eliminar */
+            .table-responsive .cell-check {
+                grid-column: 1 / 2;
+                grid-row: 1;
+                padding: 0 !important;
+                justify-self: start;
+            }
+            .table-responsive .cell-num {
+                grid-column: 2 / 5;
+                grid-row: 1;
+                padding: 0 !important;
+                text-align: left !important;
+                font-size: 0.75rem;
+                font-weight: 700;
+            }
+            .table-responsive .cell-num::before {
+                content: "#";
+                opacity: 0.6;
+            }
+            .table-responsive .cell-fecha {
+                grid-column: 5 / 11;
+                grid-row: 1;
+                padding: 0 !important;
+                font-size: 0.75rem;
+                text-align: left !important;
+            }
+            .table-responsive .cell-del {
+                grid-column: 11 / 13;
+                grid-row: 1;
+                padding: 0 !important;
+                justify-self: end;
+            }
+
+            /* Fila 2: Patente (Foco principal) y Líquido (Métrica Hero) */
+            .table-responsive .cell-patente {
+                grid-column: 1 / 7;
+                grid-row: 2;
+                padding: 0.2rem 0 !important;
+                text-align: left !important;
+                font-size: 1rem;
+                font-weight: 800;
+                letter-spacing: -0.01em;
+            }
+            .table-responsive .cell-neto {
+                grid-column: 7 / 13;
+                grid-row: 2;
+                padding: 0.2rem 0 !important;
+                text-align: right !important;
+                font-size: 1.15rem;
+                font-weight: 800;
+                color: var(--accent-emerald) !important;
+            }
+            .table-responsive .cell-neto::before {
+                content: "Líq: ";
+                font-size: 0.7rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                opacity: 0.85;
+                margin-right: 2px;
+            }
+
+            /* Fila 3: SKU, SKU$, Pedido base (Divisor sutil) */
+            .table-responsive .cell-sku {
+                grid-column: 1 / 5;
+                grid-row: 3;
+                padding: 0.35rem 0 0 0 !important;
+                text-align: left !important;
+                font-size: 0.75rem;
+                border-top: 1px solid var(--border-subtle);
+            }
+            .table-responsive .cell-sku::before {
+                content: "SKU: ";
+                font-size: 0.65rem;
+                font-weight: 700;
+                color: var(--text-secondary);
+            }
+            .table-responsive .cell-skup {
+                grid-column: 5 / 9;
+                grid-row: 3;
+                padding: 0.35rem 0 0 0 !important;
+                text-align: center !important;
+                font-size: 0.75rem;
+                border-top: 1px solid var(--border-subtle);
+            }
+            .table-responsive .cell-skup::before {
+                content: "SKU$: ";
+                font-size: 0.65rem;
+                font-weight: 700;
+                color: var(--text-secondary);
+            }
+            .table-responsive .cell-ped {
+                grid-column: 9 / 13;
+                grid-row: 3;
+                padding: 0.35rem 0 0 0 !important;
+                text-align: right !important;
+                font-size: 0.75rem;
+                border-top: 1px solid var(--border-subtle);
+            }
+            .table-responsive .cell-ped::before {
+                content: "Ped: ";
+                font-size: 0.65rem;
+                font-weight: 700;
+                color: var(--text-secondary);
+            }
+
+            /* Fila 4: Bono y Bruto */
+            .table-responsive .cell-bono {
+                grid-column: 1 / 7;
+                grid-row: 4;
+                padding: 0.15rem 0 0 0 !important;
+                text-align: left !important;
+                font-size: 0.75rem;
+            }
+            .table-responsive .cell-bono::before {
+                content: "Bono: ";
+                font-size: 0.65rem;
+                font-weight: 700;
+                color: var(--text-secondary);
+                margin-right: 2px;
+            }
+            .table-responsive .cell-bruto {
+                grid-column: 7 / 13;
+                grid-row: 4;
+                padding: 0.15rem 0 0 0 !important;
+                text-align: right !important;
+                font-size: 0.75rem;
+            }
+            .table-responsive .cell-bruto::before {
+                content: "Bruto: ";
+                font-size: 0.65rem;
+                font-weight: 700;
+                color: var(--text-secondary);
+                margin-right: 2px;
+            }
+        }
+
+        .form-cta-row {
+            display: flex;
+            gap: 0.65rem;
+            align-items: stretch;
+            margin-top: 0.25rem;
+        }
+
+        @media (max-width: 380px) {
+            .header-actions-pill .btn-icon {
+                width: 32px;
+                height: 32px;
+            }
+        }
+    </style>
+</head>
+
+<body class="p-3.5 sm:p-6 pb-28 min-h-screen" style="background-color: var(--bg-base);" id="app-body">
+    <!-- Notificación Toast Estilo Sonner -->
+    <div id="toast" class="hidden">
+        <div id="toast-icon" class="shrink-0"></div>
+        <span id="toast-msg" class="text-xs font-semibold" style="color: var(--text-primary);"></span>
+    </div>
+
+    <!-- Modal de Confirmación Emil Kowalski (Scale 0.96 -> 1) -->
+    <div id="modal" class="fixed inset-0 z-[300] hidden items-center justify-center p-4 modal-bg">
+        <div id="modal-card" class="card-cockpit p-6 w-full max-w-sm" style="box-shadow: var(--shadow-modal);">
+            <h3 id="m-title" class="text-base font-extrabold mb-1 text-slate-900 dark:text-white">¿Confirmar?</h3>
+            <p id="m-desc" class="text-xs mb-5 text-slate-500 dark:text-slate-400">Esta acción no se puede deshacer.</p>
+            <div class="flex gap-2.5">
+                <button onclick="closeModal()" class="flex-1 py-2.5 rounded-xl font-bold text-xs border"
+                    style="background: transparent; border-color: var(--border); color: var(--text-primary);">Cancelar</button>
+                <button id="m-confirm" class="flex-1 py-2.5 text-white rounded-xl font-bold text-xs"
+                    style="background: linear-gradient(135deg, #EF4444, #DC2626); box-shadow: 0 4px 14px rgba(239,68,68,0.35);">Sí,
+                    confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Configuración de Nube (Bottom Sheet Drawer Vaul-style) - Fuera del flujo de main-content -->
+    <div id="conf" class="fixed inset-0 z-[400] hidden flex-col justify-end modal-bg"
+        onclick="if(event.target===this) closeConf()">
+        <div id="conf-sheet"
+            class="card-cockpit w-full max-w-lg mx-auto p-5 pb-8 space-y-4 rounded-t-[28px] rounded-b-none border-b-0"
+            style="box-shadow: 0 -12px 40px rgba(0,0,0,0.25);">
+            <!-- Drag handle pill -->
+            <div class="w-10 h-1 rounded-full mx-auto -mt-1 mb-2" style="background: var(--border); opacity: 0.7;">
+            </div>
+
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="font-extrabold text-sm uppercase tracking-wider text-slate-900 dark:text-white">
+                        Configuración de Nube</h2>
+                    <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Google Apps Script Web App</p>
+                </div>
+                <button onclick="closeConf()" class="btn-icon" style="width: 32px; height: 32px;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="input-label">URL del Servicio Web</label>
+                <input type="text" id="script-url" placeholder="https://script.google.com/macros/s/.../exec"
+                    class="input-premium font-mono" style="font-size: 0.78rem;">
+                <p class="text-[11px] px-1 font-medium text-slate-500 dark:text-slate-400">Pega el enlace de la
+                    'Aplicación Web' de Google Apps Script.</p>
+            </div>
+
+            <div class="flex gap-2.5 pt-2">
+                <button onclick="saveConf(); closeConf();" class="flex-1 btn-cta py-3 text-xs">Guardar y
+                    Sincronizar</button>
+
+                <button id="btn-disconnect" onclick="disconnectCloud(); closeConf();"
+                    class="hidden py-3 px-4 text-white font-extrabold rounded-xl text-xs uppercase tracking-wider items-center gap-1.5"
+                    style="background: linear-gradient(135deg, #EF4444, #DC2626); box-shadow: 0 4px 14px rgba(239,68,68,0.35);"
+                    title="Cerrar Sesión">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                        <polyline points="16 17 21 12 16 7"></polyline>
+                        <line x1="21" y1="12" x2="9" y2="12"></line>
+                    </svg>
+                    Salir
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto flex flex-col gap-4 sm:gap-5" id="main-content">
+
+        <!-- Header Cockpit Studio -->
+        <header class="header-cockpit py-3 px-4 sm:px-5 flex justify-between items-center gap-3">
+            <!-- Ancla Principal — Marca + Status Dot -->
+            <div class="flex items-center gap-3 min-w-0">
+                <span class="p-2 rounded-xl shrink-0 flex items-center justify-center"
+                    style="background: rgba(2, 132, 199, 0.08); color: var(--accent-cyan); border: 1px solid rgba(2, 132, 199, 0.15);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="8" cy="21" r="1"></circle>
+                        <circle cx="19" cy="21" r="1"></circle>
+                        <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12">
+                        </path>
+                    </svg>
+                </span>
+                <div class="min-w-0">
+                    <h1 class="text-base sm:text-lg font-bold tracking-tight leading-none text-slate-900 dark:text-white"
+                        style="letter-spacing:-0.03em;">JUMBOPICKER</h1>
+                    <div class="flex items-center gap-1.5 mt-1">
+                        <span id="status-dot" class="status-dot disconnected"></span>
+                        <span id="sync-label"
+                            class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Desconectado</span>
+                    </div>
+                </div>
+            </div>
+            <!-- Ancla Secundaria — Acciones Segmentadas -->
+            <div class="header-actions-pill shrink-0">
+                <!-- Tema -->
+                <button onclick="toggleTheme()" class="btn-icon" aria-label="Cambiar Tema">
+                    <div id="theme-icon"></div>
+                </button>
+                <!-- Configuración Nube -->
+                <button onclick="openConf()" class="btn-icon" aria-label="Configuración de Nube">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" y1="21" x2="4" y2="14"></line>
+                        <line x1="4" y1="10" x2="4" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12" y2="3"></line>
+                        <line x1="20" y1="21" x2="20" y2="16"></line>
+                        <line x1="20" y1="12" x2="20" y2="3"></line>
+                        <line x1="1" y1="14" x2="7" y2="14"></line>
+                        <line x1="9" y1="8" x2="15" y2="8"></line>
+                        <line x1="17" y1="16" x2="23" y2="16"></line>
+                    </svg>
+                </button>
+                <!-- Sincronizar -->
+                <button onclick="fetchData()" id="btn-sync" class="btn-icon" aria-label="Sincronizar"
+                    title="Sincronizar">
+                    <svg id="sync-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                        style="color: var(--accent-cyan);">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Selector de Vistas — Tabs Segmentadas con Iconos SVG -->
+        <div class="view-tabs" role="tablist" aria-label="Vistas de la aplicación">
+            <button id="tab-cockpit" class="view-tab active" role="tab" aria-selected="true"
+                onclick="switchView('cockpit')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 3v18h18"></path>
+                    <path d="M18 17V9"></path>
+                    <path d="M13 17V5"></path>
+                    <path d="M8 17v-3"></path>
+                </svg>
+                <span>Indicadores</span>
+            </button>
+            <button id="tab-planilla" class="view-tab" role="tab" aria-selected="false"
+                onclick="switchView('planilla')">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                    <line x1="16" y1="13" x2="8" y2="13"></line>
+                    <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                <span>Planilla</span>
+            </button>
+        </div>
+
+        <!-- ═══════════════════════════════════════════════
+             VISTA: COCKPIT (Bento Architecture & Rhythm)
+        ════════════════════════════════════════════════ -->
+        <div id="pane-cockpit" class="view-pane active">
+
+            <!-- Hero Card: Líquido Mes (Focal Anchor) -->
+            <div class="card-cockpit p-5 sm:p-6">
+                <div
+                    class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span
+                                class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                Ciclo 6 al 5
+                            </span>
+                            <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Líquido a Pago</span>
+                        </div>
+                        <h2 id="t-neto"
+                            class="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-mono tracking-tight mt-1 text-emerald-600 dark:text-emerald-400">
+                            $0</h2>
+                    </div>
+
+                    <!-- Métricas Rápidas en Hero (Hoy y Total) -->
+                    <div class="flex items-center gap-3 sm:gap-4 pt-1 sm:pt-0">
+                        <div
+                            class="px-3.5 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                            <span
+                                class="text-[10px] font-bold uppercase tracking-wider block text-slate-500 dark:text-slate-400">Hoy
+                                (Líq)</span>
+                            <div class="flex items-baseline gap-1.5 mt-0.5">
+                                <span id="t-hoy"
+                                    class="font-mono font-bold text-sm sm:text-base text-emerald-600 dark:text-emerald-400">$0</span>
+                                <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">(<span
+                                        id="t-count-hoy" class="font-mono">0</span>)</span>
+                            </div>
+                        </div>
+                        <div
+                            class="px-3.5 py-2.5 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                            <span
+                                class="text-[10px] font-bold uppercase tracking-wider block text-slate-500 dark:text-slate-400">Bruto
+                                Mes</span>
+                            <div class="flex items-baseline gap-1.5 mt-0.5">
+                                <span id="t-bruto"
+                                    class="font-mono font-bold text-sm sm:text-base text-slate-900 dark:text-white">$0</span>
+                                <span class="text-[11px] font-medium text-slate-400 dark:text-slate-500">(<span
+                                        id="t-count" class="font-mono">0</span>)</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tramos Desglosados en Doble Columna -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4">
+                    <div id="box-t1" class="tramo-chip">
+                        <div class="flex items-center gap-2">
+                            <span class="tramo-indicator"></span>
+                            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Tramo 1 (6 al 20)</span>
+                        </div>
+                        <span id="t-tramo1"
+                            class="font-mono font-extrabold text-sm text-slate-900 dark:text-white">$0</span>
+                    </div>
+                    <div id="box-t2" class="tramo-chip">
+                        <div class="flex items-center gap-2">
+                            <span class="tramo-indicator"></span>
+                            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">Tramo 2 (21 al 5)</span>
+                        </div>
+                        <span id="t-tramo2"
+                            class="font-mono font-extrabold text-sm text-slate-900 dark:text-white">$0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Fila de Contadores de Producción: Normal & Bipicking (Sin bordes gruesos de plantilla) -->
+            <div class="grid grid-cols-2 gap-3.5 sm:gap-4">
+                <!-- Contador Normal -->
+                <div class="card-cockpit p-4 sm:p-4.5 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-indigo-500/10 text-indigo-500 dark:text-indigo-400 border border-indigo-500/20">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                                <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <p
+                                class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                Normal</p>
+                            <span class="text-[10px] font-mono text-slate-400 dark:text-slate-500">$1.350 / ped</span>
+                        </div>
+                    </div>
+                    <p id="count-normal"
+                        class="text-xl sm:text-2xl font-extrabold font-mono text-indigo-600 dark:text-indigo-400">0</p>
+                </div>
+
+                <!-- Contador Bipicking -->
+                <div class="card-cockpit p-4 sm:p-4.5 flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-orange-500/10 text-orange-500 dark:text-orange-400 border border-orange-500/20">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="9" cy="21" r="1"></circle>
+                                <circle cx="20" cy="21" r="1"></circle>
+                                <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <p
+                                class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                                Bipicking</p>
+                            <span class="text-[10px] font-mono text-slate-400 dark:text-slate-500">$1.080 / ped</span>
+                        </div>
+                    </div>
+                    <p id="count-bipicker"
+                        class="text-xl sm:text-2xl font-extrabold font-mono text-orange-600 dark:text-orange-400">0</p>
+                </div>
+            </div>
+
+            <!-- Formulario de Registro Rápido — Espacioso & Tactil -->
+            <div class="card-cockpit p-5 sm:p-6">
+                <!-- Disparador OCR -->
+                <div class="mb-4 flex items-center gap-2">
+                    <label for="img-upload" class="flex-1 btn-scanner">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z">
+                            </path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                        <span>Escanear Imagen de Pedido</span>
+                    </label>
+                    <input type="file" id="img-upload" accept="image/*" class="hidden" onchange="procesarImagen(event)">
+                    <div id="ocr-spinner" class="hidden shrink-0 px-2">
+                        <svg class="spinner" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"
+                            style="color: var(--accent-cyan);">
+                            <circle cx="12" cy="12" r="10" stroke-opacity="0.25"></circle>
+                            <path d="M12 2a10 10 0 0 1 10 10"></path>
+                        </svg>
+                    </div>
+                </div>
+
+                <form onsubmit="addPedido(event)" class="grid grid-cols-2 gap-3.5">
+                    <div class="col-span-1">
+                        <label class="input-label">Fecha</label>
+                        <input type="date" id="f-fecha" class="input-premium font-mono" required>
+                    </div>
+                    <div class="col-span-1">
+                        <label class="input-label">Patente</label>
+                        <div class="relative flex items-center">
+                            <input type="number" id="f-patente" placeholder="123456" class="input-premium font-mono"
+                                style="padding-right: 2.5rem;">
+                            <button type="button" onclick="copiarPatente()" class="absolute right-1.5 p-1.5 rounded-lg"
+                                style="color: var(--accent-cyan); background: rgba(2, 132, 199, 0.1);"
+                                title="Copiar patente">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                    stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-span-1">
+                        <label class="input-label">Tipo de Pedido</label>
+                        <select id="f-tipo" class="input-premium">
+                            <option value="Normal">Normal</option>
+                            <option value="Bipicker">Bipicking</option>
+                        </select>
+                    </div>
+                    <div class="col-span-1">
+                        <label class="input-label">SKU</label>
+                        <input type="number" id="f-sku" placeholder="0" class="input-premium font-mono">
+                    </div>
+
+                    <div class="col-span-1">
+                        <label class="input-label bono">Tipo Bono</label>
+                        <select id="f-bono-tipo" onchange="toggleBonoOpciones()" class="input-premium"
+                            style="color: var(--accent-emerald);">
+                            <option value="">Ninguno</option>
+                            <option value="Pedido">Por Pedido</option>
+                            <option value="Día">Por Día</option>
+                        </select>
+                    </div>
+                    <div class="col-span-1">
+                        <label class="input-label bono">Monto Bono ($)</label>
+                        <input type="number" id="f-bono" placeholder="Ej: 600" class="input-premium font-mono"
+                            style="color: var(--accent-emerald);">
+                    </div>
+
+                    <!-- Opciones de Bono Expandibles -->
+                    <div id="box-bono-opciones" class="col-span-2 hidden p-3.5 rounded-xl flex-col gap-2"
+                        style="background: rgba(2, 132, 199, 0.04); border: 1px solid rgba(2, 132, 199, 0.18);">
+                        <p class="text-[10px] font-extrabold uppercase tracking-widest"
+                            style="color: var(--accent-cyan);">Opciones de Bono por Pedido</p>
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                            <input type="checkbox" id="f-bono-recordar" class="w-4 h-4 mt-0.5 rounded cursor-pointer"
+                                checked>
+                            <span
+                                class="text-xs font-semibold leading-tight text-slate-700 dark:text-slate-300">Mantener
+                                activado para siguientes pedidos.</span>
+                        </label>
+                        <label class="flex items-start gap-2.5 cursor-pointer">
+                            <input type="checkbox" id="f-bono-masivo" class="w-4 h-4 mt-0.5 rounded cursor-pointer">
+                            <span class="text-xs font-semibold leading-tight text-slate-700 dark:text-slate-300">Aplicar
+                                también a pedidos anteriores de hoy.</span>
+                        </label>
+                    </div>
+
+                    <!-- CTA Asimétrico — Fase 4: CTA anclado a la derecha -->
+                    <div class="col-span-2 form-cta-row">
+                        <button type="button"
+                            onclick="document.getElementById('f-fecha').value=''; document.getElementById('f-patente').value=''; document.getElementById('f-sku').value='';"
+                            class="btn-cta-secondary" title="Limpiar campos">
+                            ✕ Limpiar
+                        </button>
+                        <button type="submit" id="btn-add-pedido" class="btn-cta" style="flex:1;">
+                            + Agregar Registro
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+        </div><!-- /pane-cockpit -->
+
+        <!-- VISTA: PLANILLA -->
+        <div id="pane-planilla" class="view-pane">
+
+            <!-- Barra de Control de Planilla -->
+            <div class="flex justify-between items-center px-1 pt-1.5 gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="text-xs font-bold uppercase tracking-wider hidden sm:inline"
+                        style="color: var(--text-secondary);">Ciclo de Pago:</span>
+                    <select id="month-selector" onchange="clearSel(); draw()"
+                        class="input-premium font-mono text-xs cursor-pointer uppercase truncate max-w-[190px] sm:max-w-xs"
+                        style="font-size: 0.75rem; padding: 0.45rem 2.2rem 0.45rem 0.8rem; font-weight: 700;">
+                    </select>
+                </div>
+                <button onclick="toggleTable()" id="btn-toggle-table"
+                    class="px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider whitespace-nowrap shrink-0 border"
+                    style="background: var(--bg-subtle); color: var(--text-secondary); border-color: var(--border);">
+                    Ocultar Planilla
+                </button>
+            </div>
+
+            <!-- Contenedor de Planilla de Registros -->
+            <div id="table-container" class="card-cockpit overflow-hidden relative">
+                <!-- Barra de Borrado Masivo -->
+                <div id="bulk-bar"
+                    class="hidden absolute top-0 left-0 right-0 z-50 p-3.5 flex justify-between items-center"
+                    style="background: rgba(11, 15, 25, 0.95); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(255,255,255,0.1);">
+                    <span class="text-white text-xs font-extrabold uppercase tracking-wider"><span
+                            id="sel-count">0</span> Seleccionados</span>
+                    <div class="flex gap-2">
+                        <button onclick="clearSel()"
+                            class="text-zinc-300 text-xs font-bold px-2 uppercase">Cancelar</button>
+                        <button onclick="delSel()"
+                            class="text-white text-xs font-extrabold px-3 py-1.5 rounded-lg uppercase"
+                            style="background: linear-gradient(135deg, #EF4444, #DC2626);">Eliminar</button>
+                    </div>
+                </div>
+
+                <!-- Toolbar de Búsqueda y Exportación -->
+                <div class="p-3.5 sm:p-4 flex gap-2.5 items-center"
+                    style="background: var(--bg-subtle); border-bottom: 1px solid var(--border);">
+                    <div class="relative flex-1">
+                        <input type="text" id="search" oninput="draw()" placeholder="Buscar por patente o SKU..."
+                            class="input-premium font-mono" style="padding-left: 2.35rem; font-size: 0.82rem;">
+                        <svg class="absolute left-3 top-1/2 -translate-y-1/2" width="16" height="16" viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                            stroke-linejoin="round" style="color: var(--text-secondary);">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                    </div>
+                    <button onclick="exportCSV()" class="btn-icon" style="width: 38px; height: 38px; flex-shrink: 0;"
+                        title="Exportar CSV">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto no-scrollbar">
+                    <table class="w-full text-xs text-left table-responsive">
+                        <thead class="text-[10px] font-extrabold uppercase tracking-wider"
+                            style="background: var(--bg-subtle); color: var(--text-secondary); border-bottom: 1px solid var(--border);">
+                            <tr>
+                                <th class="p-2.5 w-8 text-center"><input type="checkbox" id="master-check"
+                                        onclick="toggleAll(this.checked)" class="w-3.5 h-3.5 rounded cursor-pointer">
+                                </th>
+                                <th class="p-2.5 text-center">N°</th>
+                                <th class="p-2.5">Fecha</th>
+                                <th class="p-2.5">Patente</th>
+                                <th class="p-2.5 text-center">SKU</th>
+                                <th class="p-2.5 text-right font-mono">Ped.</th>
+                                <th class="p-2.5 text-right font-mono">SKU$</th>
+                                <th class="p-2.5 text-right font-mono" style="color: var(--accent-cyan);">Bono</th>
+                                <th class="p-2.5 text-right font-mono">Bruto</th>
+                                <th class="p-2.5 text-right font-mono" style="color: var(--accent-emerald);">Líquido
+                                </th>
+                                <th class="p-2.5 text-center">#</th>
+                            </tr>
+                        </thead>
+                        <tbody id="p-body"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div><!-- /pane-planilla -->
+    </div>
+
+    <script>
+        // --- PATRÓN Z: NAVEGACIÓN DE VISTAS ---
+        let _lastSyncTs = null;
+        let _syncTimerInterval = null;
+
+        function switchView(view) {
+            const panes = document.querySelectorAll('.view-pane');
+            const tabs = document.querySelectorAll('.view-tab');
+            panes.forEach(p => p.classList.remove('active'));
+            tabs.forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+            const pane = document.getElementById('pane-' + view);
+            const tab = document.getElementById('tab-' + view);
+            if (pane) pane.classList.add('active');
+            if (tab) { tab.classList.add('active'); tab.setAttribute('aria-selected', 'true'); }
+        }
+
+        // --- STATUS DOT: Indicador de Conexión (Fase 1) ---
+        function updateStatusDot(connected, label) {
+            const dot = document.getElementById('status-dot');
+            const lbl = document.getElementById('sync-label');
+            if (dot) { dot.className = 'status-dot ' + (connected ? 'connected' : 'disconnected'); }
+            if (lbl) lbl.textContent = label || (connected ? 'Conectado' : 'Desconectado');
+        }
+
+        // --- SYNC TIME BADGE: Tiempo desde última sincronización (Fase 2) ---
+        function markSyncTime() {
+            _lastSyncTs = Date.now();
+            renderSyncBadge();
+            if (_syncTimerInterval) clearInterval(_syncTimerInterval);
+            _syncTimerInterval = setInterval(renderSyncBadge, 30000);
+        }
+        function renderSyncBadge() {
+            const btn = document.getElementById('btn-sync');
+            if (!btn || !_lastSyncTs) return;
+            const diffMin = Math.round((Date.now() - _lastSyncTs) / 60000);
+            btn.title = diffMin < 1 ? 'Sincronizado ahora' : 'Sincronizado hace ' + diffMin + 'm';
+        }
+
+        // --- EMIL KOWALSKI MICRO-INTERACTION HELPERS ---
+        function openConf() {
+            const conf = document.getElementById('conf');
+            if (conf) conf.classList.remove('hidden');
+        }
+        function closeConf() {
+            const conf = document.getElementById('conf');
+            if (conf) conf.classList.add('hidden');
+        }
+
+        // --- FUNCIONES INTELIGENTES DE CICLO (6 al 5) ---
+        // Calcula a qué ciclo pertenece una fecha (Ej: "2026-05") y a qué tramo (1 o 2)
+        function getCycle(dateStr) {
+            if (!dateStr) return { cycleStr: "", tramo: 0 };
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return { cycleStr: dateStr, tramo: 0 };
+
+            let y = parseInt(parts[0], 10);
+            let m = parseInt(parts[1], 10);
+            let d = parseInt(parts[2], 10);
+
+            let cycleM = m;
+            let cycleY = y;
+            let tramo = 1;
+
+            if (d <= 5) {
+                // Si es entre el 1 y el 5, pertenece al pago (mes) anterior. Tramo 2.
+                cycleM = m - 1;
+                if (cycleM === 0) {
+                    cycleM = 12;
+                    cycleY -= 1;
+                }
+                tramo = 2;
+            } else if (d >= 6 && d <= 20) {
+                // Entre el 6 y el 20, pertenece al mes actual. Tramo 1.
+                tramo = 1;
+            } else if (d >= 21) {
+                // Del 21 en adelante, pertenece al mes actual. Tramo 2.
+                tramo = 2;
+            }
+
+            const cycleStr = `${cycleY}-${String(cycleM).padStart(2, '0')}`;
+            return { cycleStr, tramo };
+        }
+
+        // Convierte el "Ciclo" en un texto bonito para el usuario. Ej: "Mayo (6 May - 5 Jun)"
+        function getCycleLabel(cycleStr) {
+            if (!cycleStr) return "Sin Fecha";
+            const parts = cycleStr.split('-');
+            if (parts.length !== 2) return cycleStr;
+            const mesIndex = parseInt(parts[1], 10) - 1;
+            const nextMesIndex = (mesIndex + 1) % 12;
+
+            // Usamos nombres cortos para que quepa bien
+            const mNombres = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+            const mes = mNombres[mesIndex];
+            const nextMes = mNombres[nextMesIndex];
+
+            return `${mes} (6 ${mes} a 5 ${nextMes})`;
+        }
+
+
+        // ESTADO GLOBAL
+        let url = localStorage.getItem('script_v2') || '';
+        let peds = JSON.parse(sessionStorage.getItem('peds_v2')) || [];
+        let sel = [];
+        let pId = null;
+        let isTableVisible = true;
+
+        const tzInitDate = new Date();
+        document.getElementById('f-fecha').value = `${tzInitDate.getFullYear()}-${String(tzInitDate.getMonth() + 1).padStart(2, '0')}-${String(tzInitDate.getDate()).padStart(2, '0')}`;
+
+        // APLICAR VARIABLES CSS AL HTML ELEMENT según el tema
+        function applyThemeVars(isDark) {
+            const root = document.documentElement;
+            const body = document.getElementById('app-body');
+            if (isDark) {
+                root.style.setProperty('--bg-base-current', 'var(--bg-base)');
+                if (body) body.style.backgroundColor = 'var(--bg-base)';
+            } else {
+                if (body) body.style.backgroundColor = 'var(--bg-base)';
+            }
+        }
+
+        // INICIALIZACIÓN MODO OSCURO (LOGICA INVERTIDA DE ICONOS)
+        function initThemeIcon() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const iconContainer = document.getElementById('theme-icon');
+            applyThemeVars(isDark);
+            if (isDark) {
+                // Modo oscuro: Muestra el sol para cambiar a claro (stroke-width 2)
+                iconContainer.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+            } else {
+                // Modo claro: Muestra la luna para cambiar a oscuro (stroke-width 2)
+                iconContainer.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+            }
+        }
+
+        function toggleTheme() {
+            const applyThemeChange = () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.theme = isDark ? 'dark' : 'light';
+                applyThemeVars(isDark);
+                initThemeIcon();
+            };
+
+            // Usar View Transitions API nativa si está disponible (Chromium, Safari 18+) para un crossfade perfecto.
+            if (document.startViewTransition) {
+                document.startViewTransition(() => applyThemeChange());
+            } else {
+                applyThemeChange();
+            }
+        }
+
+        function toggleTable() {
+            isTableVisible = !isTableVisible;
+            const container = document.getElementById('table-container');
+            const btn = document.getElementById('btn-toggle-table');
+            if (isTableVisible) {
+                container.classList.remove('table-hidden');
+                btn.innerText = "Ocultar Planilla";
+            } else {
+                container.classList.add('table-hidden');
+                btn.innerText = "Mostrar Planilla";
+            }
+        }
+
+        // FORMATOS (Moneda y Fecha DD/MM/YYYY)
+        const fmt = (n) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n);
+        const fmtD = (s) => {
+            if (!s) return '-';
+            const [y, m, d] = s.split('-');
+            return `${d}/${m}/${y}`;
+        };
+
+        // TOGGLE OPCIONES DE BONO Y BLOQUEO DE CAMPOS PARA "DÍA"
+        function toggleBonoOpciones() {
+            const tipo = document.getElementById('f-bono-tipo').value;
+            const box = document.getElementById('box-bono-opciones');
+
+            // Bloquea los campos innecesarios si es Bono por Día
+            const isDia = (tipo === 'Día');
+            ['f-patente', 'f-tipo', 'f-sku'].forEach(id => {
+                const el = document.getElementById(id);
+                el.disabled = isDia;
+            });
+
+            if (tipo === 'Pedido') {
+                box.classList.remove('hidden');
+                box.classList.add('flex');
+            } else {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+                const masivoCheckbox = document.getElementById('f-bono-masivo');
+                if (masivoCheckbox) masivoCheckbox.checked = false;
+            }
+        }
+
+        // SELECTOR DE CICLOS (MESES)
+        function updateMonthSelector() {
+            const selector = document.getElementById('month-selector');
+            const currentVal = selector.value;
+
+            const uniqueCycles = new Set();
+
+            // Siempre asegurarnos de que exista el ciclo actual de "Hoy"
+            const todayObj = new Date();
+            const todayStr = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+            uniqueCycles.add(getCycle(todayStr).cycleStr);
+
+            peds.forEach(p => {
+                if (p.fecha) uniqueCycles.add(getCycle(p.fecha).cycleStr);
+            });
+
+            const sortedCycles = Array.from(uniqueCycles).sort().reverse();
+
+            selector.innerHTML = '';
+            sortedCycles.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.innerText = getCycleLabel(m);
+                selector.appendChild(opt);
+            });
+
+            if (sortedCycles.includes(currentVal)) {
+                selector.value = currentVal;
+            } else {
+                selector.selectedIndex = 0;
+            }
+        }
+
+        // RENDERIZADO
+        function draw() {
+            updateMonthSelector();
+            const currentCycleFilter = document.getElementById('month-selector').value;
+            const b = document.getElementById('p-body');
+            if (!b) return;
+
+            // Orden estricto global
+            peds.sort((a, b) => {
+                const numA = Number(String(a.id).replace('id-', '')) || 0;
+                const numB = Number(String(b.id).replace('id-', '')) || 0;
+                return numB - numA;
+            });
+
+            const q = document.getElementById('search').value.toLowerCase();
+
+            // 1. OBTENEMOS TODOS LOS PEDIDOS DEL CICLO SELECCIONADO
+            const pedsDelCiclo = peds.filter(x => {
+                return getCycle(x.fecha).cycleStr === currentCycleFilter;
+            });
+
+            // 2. APLICAMOS EL BUSCADOR (Lo que se mostrará en pantalla)
+            const filteredPeds = pedsDelCiclo.filter(x => {
+                const patenteTexto = String(x.patente || "").toLowerCase();
+                const skuTexto = String(x.sku || "").toLowerCase();
+                return patenteTexto.includes(q) || skuTexto.includes(q);
+            });
+
+            b.innerHTML = filteredPeds.length ? '' : `<tr><td colspan="11" class="p-10 text-center text-gray-400 dark:text-zinc-500 italic font-medium">Lista vacía en este ciclo de pago</td></tr>`;
+
+            filteredPeds.forEach(x => {
+                const isSelected = sel.includes(String(x.id));
+                const r = document.createElement('tr');
+
+                // Destacar si es un Bono Diario
+                if (x.tipo === 'Bono') {
+                    r.className = isSelected ? "bg-blue-100/60 dark:bg-blue-900/40" : "bg-blue-50/40 dark:bg-blue-950/20 hover:bg-blue-50/80 dark:hover:bg-blue-950/40 transition-colors";
+                } else {
+                    r.className = isSelected ? "bg-slate-200/80 dark:bg-slate-800/80" : "hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors";
+                }
+
+                const pVal = x.valorPedido !== undefined ? x.valorPedido : (x.tipo === 'Bipicker' ? 1080 : 1350);
+                const sVal = x.valorSku !== undefined ? x.valorSku : ((Number(x.sku) || 0) * 65);
+                const bonoVal = x.bono || 0;
+                const bTipo = x.bonoTipo || '';
+
+                // Muestra el monto y abajito en letra pequeña si es por Día o por Pedido
+                const bonoText = bonoVal > 0 ? `${fmt(bonoVal)} <span class="text-[9px] block opacity-75 font-normal">${bTipo}</span>` : '-';
+
+                // EL NÚMERO CORRELATIVO SE REINICIA CADA CICLO
+                const numCorr = pedsDelCiclo.length - pedsDelCiclo.indexOf(x);
+
+                r.innerHTML = `
+                    <td class="cell-check p-2.5 text-center"><input type="checkbox" onclick="toggleOne('${x.id}')" ${isSelected ? 'checked' : ''} class="w-3.5 h-3.5 rounded cursor-pointer"></td>
+                    <td class="cell-num p-2.5 text-center font-bold text-slate-400 dark:text-slate-500 text-[12px] font-mono">${numCorr}</td>
+                    <td class="cell-fecha p-2.5 text-slate-600 dark:text-slate-400 font-semibold text-[12px] font-mono">${fmtD(x.fecha)}</td>
+                    <td class="cell-patente p-2.5 font-bold text-slate-900 dark:text-slate-100 uppercase sm:text-xs font-mono tracking-tight ${x.tipo === 'Bono' ? 'text-blue-600 dark:text-blue-400' : ''}">${x.patente}</td>
+                    <td class="cell-sku p-2.5 text-center font-bold text-slate-700 dark:text-slate-300 font-mono">${x.tipo === 'Bono' ? '-' : x.sku}</td>
+                    <td class="cell-ped p-2.5 text-right text-slate-600 dark:text-slate-400 text-[12px] font-mono">${x.tipo === 'Bono' ? '-' : fmt(pVal)}</td>
+                    <td class="cell-skup p-2.5 text-right text-slate-600 dark:text-slate-400 text-[12px] font-mono">${x.tipo === 'Bono' ? '-' : fmt(sVal)}</td>
+                    <td class="cell-bono p-2.5 text-right font-bold text-emerald-600 dark:text-emerald-400 text-[12px] font-mono leading-tight">${bonoText}</td>
+                    <td class="cell-bruto p-2.5 text-right font-bold text-slate-700 dark:text-slate-300 text-[12px] font-mono">${fmt(x.total)}</td>
+                    <td class="cell-neto p-2.5 text-right font-extrabold text-emerald-600 dark:text-emerald-400 font-mono text-[12.5px]">${fmt(x.total * 0.8475)}</td>
+                    <td class="cell-del p-2.5 text-center">
+                        <button onclick="askDel('${x.id}')" class="text-slate-300 dark:text-slate-600 hover:text-red-500 dark:hover:text-red-400 p-1 rounded transition-colors" title="Eliminar registro">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
+                    </td>
+                `;
+                b.appendChild(r);
+            });
+            updateStats(currentCycleFilter);
+            updateBar();
+        }
+
+        // ESTADÍSTICAS DEL CICLO SELECCIONADO
+        function updateStats(currentCycleFilter) {
+            let total = 0, n = 0, b = 0, totalHoy = 0, countHoy = 0;
+            let brutoT1 = 0, brutoT2 = 0;
+
+            // Obtenemos la fecha exacta de hoy en formato local
+            const todayObj = new Date();
+            const todayStr = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+            const todayCycle = getCycle(todayStr);
+
+            const currentCyclePeds = peds.filter(x => {
+                return getCycle(x.fecha).cycleStr === currentCycleFilter;
+            });
+
+            currentCyclePeds.forEach(x => {
+                const valTotal = (Number(x.total) || 0);
+                total += valTotal;
+
+                // Sumamos a los Tramos (Quincenas)
+                const cInfo = getCycle(x.fecha);
+                if (cInfo.tramo === 1) brutoT1 += valTotal;
+                if (cInfo.tramo === 2) brutoT2 += valTotal;
+
+                // Si el pedido se hizo HOY exacto, lo sumamos al pozo diario
+                if (x.fecha === todayStr) {
+                    totalHoy += valTotal;
+                    countHoy++;
+                }
+
+                if (x.tipo === 'Normal') n++;
+                else if (x.tipo === 'Bipicker') b++;
+            });
+
+            // El 15.25% de descuento (Todo se muestra en líquido para evitar enredos)
+            const netoCalculado = total * 0.8475;
+            const netoT1 = brutoT1 * 0.8475;
+            const netoT2 = brutoT2 * 0.8475;
+            const hoyLiquido = totalHoy * 0.8475;
+
+            const els = {
+                't-bruto': fmt(total),
+                't-neto': fmt(netoCalculado),
+                't-tramo1': fmt(netoT1),
+                't-tramo2': fmt(netoT2),
+                't-count': currentCyclePeds.length,
+                'count-normal': n,
+                'count-bipicker': b,
+                't-hoy': fmt(hoyLiquido),
+                't-count-hoy': countHoy
+            };
+
+            for (let k in els) {
+                const el = document.getElementById(k);
+                if (el) animateCounter(el, els[k]);
+            }
+
+            // RESALTADOR INTELIGENTE DEL TRAMO ACTUAL
+            const boxT1 = document.getElementById('box-t1');
+            const boxT2 = document.getElementById('box-t2');
+
+            if (boxT1) boxT1.classList.remove('active-tramo');
+            if (boxT2) boxT2.classList.remove('active-tramo');
+
+            // Solo resaltamos si el usuario está mirando el ciclo actual en el que estamos viviendo
+            if (currentCycleFilter === todayCycle.cycleStr) {
+                if (todayCycle.tramo === 1 && boxT1) {
+                    boxT1.classList.add('active-tramo');
+                } else if (todayCycle.tramo === 2 && boxT2) {
+                    boxT2.classList.add('active-tramo');
+                }
+            }
+
+            if (url && !url.includes('.../exec')) {
+                updateStatusDot(true, 'Google Sheets');
+            } else {
+                updateStatusDot(false, 'Sin nube');
+            }
+        }
+
+        // ACCIONES
+        function addPedido(e) {
+            e.preventDefault();
+            const bonoTipo = document.getElementById('f-bono-tipo').value;
+            const fechaElegida = document.getElementById('f-fecha').value;
+
+            let patente = document.getElementById('f-patente').value.toUpperCase();
+            let t = document.getElementById('f-tipo').value;
+            let s = Number(document.getElementById('f-sku').value);
+
+            // Validamos que exista el checkbox de masivo antes de leerlo
+            const boxMasivo = document.getElementById('f-bono-masivo');
+            const aplicarMasivo = boxMasivo ? boxMasivo.checked : false;
+
+            // --- VALIDACIÓN Y CREACIÓN DE "BONO DIARIO" (Registro Independiente) ---
+            if (bonoTipo === 'Día') {
+                const yaExisteBonoDia = peds.some(p => p.fecha === fechaElegida && p.bonoTipo === 'Día');
+
+                if (yaExisteBonoDia) {
+                    toast("Ya registraste un Bono por Día en esta fecha", "error");
+                    return;
+                }
+
+                // Forzamos valores para que sea un registro independiente
+                patente = "BONO DIARIO";
+                t = "Bono";
+                s = 0;
+            } else {
+                // Validación Manual 
+                if (!patente) return toast("Ingresa la patente", "error");
+                if (document.getElementById('f-sku').value === '') return toast("Ingresa el SKU", "error");
+            }
+
+            const bono = (bonoTipo !== '') ? (Number(document.getElementById('f-bono').value) || 0) : 0;
+
+            // --- APLICACIÓN MASIVA A PEDIDOS ANTERIORES ---
+            if (aplicarMasivo && bonoTipo === 'Pedido') {
+                peds.forEach(p => {
+                    // Aplica a todos los de esa fecha que no sean bonos de día
+                    if (p.fecha === fechaElegida && p.bonoTipo !== 'Día') {
+                        p.bono = bono;
+                        p.bonoTipo = bonoTipo;
+                        p.total = p.valorPedido + p.valorSku + p.bono;
+                    }
+                });
+            }
+
+            let v = 0;
+            let valorS = 0;
+
+            if (bonoTipo !== 'Día') {
+                v = t === 'Bipicker' ? 1080 : 1350;
+                valorS = s * 65;
+            }
+
+            const totalCalculado = v + valorS + bono;
+
+            peds.unshift({
+                id: 'id-' + Date.now(),
+                fecha: fechaElegida,
+                patente: patente,
+                tipo: t,
+                sku: s,
+                valorPedido: v,
+                valorSku: valorS,
+                bono: bono,
+                bonoTipo: bonoTipo,
+                total: totalCalculado
+            });
+
+            // --- MEMORIA INTELIGENTE DE BONOS ---
+            const boxRecordar = document.getElementById('f-bono-recordar');
+            const recordarBono = boxRecordar ? boxRecordar.checked : false;
+
+            document.getElementById('f-sku').value = '';
+
+            if (bonoTipo === 'Día' || bonoTipo === '' || (!recordarBono && bonoTipo === 'Pedido')) {
+                // Limpiamos los campos del bono
+                document.getElementById('f-bono').value = '';
+                document.getElementById('f-bono-tipo').value = '';
+
+                // Limpiamos la patente solo si era un bono diario para no borrarla al usuario
+                if (bonoTipo === 'Día') {
+                    document.getElementById('f-patente').value = '';
+                }
+
+                // Restauramos la casilla de recordar a su estado por defecto
+                if (boxRecordar) boxRecordar.checked = true;
+                toggleBonoOpciones();
+            }
+
+            // Siempre desmarcamos la casilla masiva después de usarla por seguridad
+            if (boxMasivo) boxMasivo.checked = false;
+
+            const addedCycle = getCycle(fechaElegida).cycleStr;
+            const selector = document.getElementById('month-selector');
+            if (selector && selector.value !== addedCycle) {
+                selector.value = addedCycle;
+            }
+
+            save();
+
+            if (pedidoPendiente) {
+                document.getElementById('f-patente').value = pedidoPendiente.patente;
+                if (pedidoPendiente.patente) navigator.clipboard.writeText(pedidoPendiente.patente).catch(() => { });
+                document.getElementById('f-tipo').value = pedidoPendiente.tipo;
+                document.getElementById('f-sku').value = pedidoPendiente.sku;
+                pedidoPendiente = null;
+                toast("Pedido B cargado automáticamente en el formulario. Guárdalo también.", "success");
+            } else {
+                toast("¡Guardado!", "success");
+            }
+        }
+
+        function askDel(id) {
+            pId = String(id);
+            document.getElementById('m-title').innerText = "¿Eliminar Registro?";
+            document.getElementById('m-desc').innerText = "Se borrará de tu celular y de la nube.";
+            const btn = document.getElementById('m-confirm');
+            btn.innerText = "Sí, eliminar";
+            btn.onclick = () => {
+                // Animación de salida en la fila antes de eliminar
+                const rows = document.querySelectorAll('#p-body tr');
+                rows.forEach(row => {
+                    const cb = row.querySelector('input[type="checkbox"]');
+                    if (cb && cb.getAttribute('onclick') && cb.getAttribute('onclick').includes(pId)) {
+                        row.classList.add('row-exiting');
+                    }
+                });
+                setTimeout(() => {
+                    peds = peds.filter(x => String(x.id) !== pId);
+                    save(); closeModal(); toast("Registro eliminado", "success");
+                }, 180);
+            };
+            document.getElementById('modal').classList.replace('hidden', 'flex');
+        }
+
+        function toggleOne(id) {
+            const strId = String(id);
+            if (sel.includes(strId)) sel = sel.filter(i => String(i) !== strId);
+            else sel.push(strId);
+            draw();
+        }
+
+        function toggleAll(check) {
+            const currentCycleFilter = document.getElementById('month-selector').value;
+            const q = document.getElementById('search').value.toLowerCase();
+
+            const f = peds.filter(x => {
+                if (getCycle(x.fecha).cycleStr !== currentCycleFilter) return false;
+                return String(x.patente).toLowerCase().includes(q);
+            });
+
+            sel = check ? f.map(x => String(x.id)) : [];
+            draw();
+        }
+
+        function delSel() {
+            document.getElementById('m-title').innerText = `¿Borrar ${sel.length} registros?`;
+            document.getElementById('m-desc').innerText = "Se eliminarán todos los registros seleccionados de la nube.";
+            const btn = document.getElementById('m-confirm');
+            btn.innerText = "Sí, eliminar";
+            btn.onclick = () => {
+                peds = peds.filter(x => !sel.includes(String(x.id)));
+                sel = [];
+                const masterCheck = document.getElementById('master-check');
+                if (masterCheck) masterCheck.checked = false;
+
+                save(); closeModal(); toast("Registros borrados", "success");
+            };
+            document.getElementById('modal').classList.replace('hidden', 'flex');
+        }
+
+        // GUARDADO EN LA NUBE
+        function save() {
+            sessionStorage.setItem('peds_v2', JSON.stringify(peds));
+            draw();
+            if (url && !url.includes('.../exec')) {
+                fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: JSON.stringify(peds)
+                }).catch(e => console.error("Fallo silencioso:", e));
+            }
+        }
+
+        function saveConf() {
+            const val = document.getElementById('script-url').value.trim();
+            if (!val) return toast("Por favor pega un enlace", "error");
+
+            if (val.includes('docs.google.com/spreadsheets')) {
+                return toast("ERROR: Copiaste el link de la hoja de cálculo.", "error");
+            }
+
+            url = val;
+            localStorage.setItem('script_v2', val);
+            document.getElementById('conf').classList.add('hidden');
+            updateConfigUI();
+            toast("¡Vínculo guardado!", "success");
+            fetchData();
+        }
+
+        function disconnectCloud() {
+            document.getElementById('m-title').innerText = "¿Cerrar sesión?";
+            document.getElementById('m-desc').innerText = "La app se desconectará de la nube y se limpiará la pantalla actual.";
+            const btn = document.getElementById('m-confirm');
+            btn.innerText = "Sí, salir";
+            btn.onclick = () => {
+                url = '';
+                localStorage.removeItem('script_v2');
+                document.getElementById('script-url').value = '';
+                document.getElementById('conf').classList.add('hidden');
+
+                peds = [];
+                sel = [];
+                sessionStorage.removeItem('peds_v2');
+
+                draw();
+                updateConfigUI();
+                closeModal();
+
+                toast("Sesión cerrada y pantalla limpia", "success");
+            };
+            document.getElementById('modal').classList.replace('hidden', 'flex');
+        }
+
+        function updateConfigUI() {
+            const btnDisconnect = document.getElementById('btn-disconnect');
+            if (btnDisconnect) {
+                if (url && !url.includes('.../exec')) {
+                    btnDisconnect.classList.remove('hidden');
+                } else {
+                    btnDisconnect.classList.add('hidden');
+                }
+            }
+        }
+
+        // --- SISTEMA DE DESCARGA AUTO-REPARADOR ---
+        function fetchData() {
+            if (!url) return toast("Configura el enlace primero (icono de engranaje)", "error");
+
+            const icon = document.getElementById('sync-icon'), label = document.getElementById('sync-label');
+            if (icon) icon.classList.add('spinner');
+            if (label) label.innerText = "Descargando datos...";
+
+            const timeout = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error("Tiempo de espera agotado")), 30000)
+            );
+
+            Promise.race([fetch(url), timeout])
+                .then(r => {
+                    if (!r.ok) throw new Error("Status: " + r.status);
+                    return r.json();
+                })
+                .then(d => {
+                    if (Array.isArray(d)) {
+
+                        // PARCHE DE COMPATIBILIDAD PARA MESES VIEJOS
+                        d = d.map(x => {
+                            if ((!x.total || x.total === 0) && x.bono > 0) {
+                                x.total = x.bono; // Rescata el dinero al Total
+                                x.bono = 0;       // Limpia el bono falso
+                                x.bonoTipo = '';
+                            }
+
+                            if (!x.total || x.total === 0) {
+                                x.total = (Number(x.valorPedido) || 0) + (Number(x.valorSku) || 0) + (Number(x.bono) || 0);
+                            }
+                            return x;
+                        });
+
+                        peds = d;
+                        sessionStorage.setItem('peds_v2', JSON.stringify(peds));
+                        draw();
+                        markSyncTime();
+                        toast("¡Datos actualizados!", "success");
+                    }
+                })
+                .catch(err => {
+                    console.error("Error de Red:", err);
+                    const errorMsg = String(err).includes("toLowerCase") ?
+                        "Error en formato de datos (patente numérica)" :
+                        String(err).includes("agotado") ? "Sin respuesta del servidor (timeout)" :
+                            String(err).includes("JSON") ? "Error: URL inválida o falta de permisos (respuesta no JSON)" :
+                                "Error: " + (err.message || err);
+
+                    toast(errorMsg, "error");
+                    updateStatusDot(false, 'Error de red');
+                })
+                .finally(() => {
+                    if (icon) icon.classList.remove('spinner');
+                });
+        }
+
+        function updateBar() {
+            const bar = document.getElementById('bulk-bar');
+            if (!bar) return;
+            if (sel.length > 0) {
+                bar.classList.remove('hidden');
+                document.getElementById('sel-count').innerText = sel.length;
+            } else {
+                bar.classList.add('hidden');
+            }
+        }
+
+        function clearSel() {
+            sel = [];
+            const masterCheck = document.getElementById('master-check');
+            if (masterCheck) masterCheck.checked = false;
+            draw();
+        }
+        function closeModal() { const m = document.getElementById('modal'); if (m) m.classList.add('hidden'); }
+
+        // COUNTER ANIMATION — interpola números con efecto de conteo
+        function animateCounter(el, newVal) {
+            if (!el) return;
+            const isNum = typeof newVal === 'number' || (typeof newVal === 'string' && !isNaN(newVal.replace(/[^0-9.-]/g, '')));
+            if (!isNum) { el.innerText = newVal; return; }
+
+            const isCurrency = typeof newVal === 'string' && newVal.startsWith('$');
+            const endVal = parseFloat(String(newVal).replace(/[^0-9.-]/g, '')) || 0;
+            const startVal = parseFloat(String(el.innerText).replace(/[^0-9.-]/g, '')) || 0;
+            if (startVal === endVal) { el.innerText = newVal; return; }
+
+            const duration = 400;
+            const startTime = performance.now();
+            const fmt2 = (n) => isCurrency
+                ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n)
+                : Math.round(n).toString();
+
+            function step(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                // ease-out cubic
+                const eased = 1 - Math.pow(1 - progress, 3);
+                el.innerText = fmt2(startVal + (endVal - startVal) * eased);
+                if (progress < 1) requestAnimationFrame(step);
+                else el.innerText = newVal;
+            }
+            requestAnimationFrame(step);
+        }
+
+        function toast(m, type) {
+            const t = document.getElementById('toast'), msg = document.getElementById('toast-msg');
+            if (t && msg) {
+                msg.innerText = m;
+                t.classList.remove('hidden');
+
+                if (type === 'error') {
+                    t.style.borderLeftColor = '#ef4444';
+                } else {
+                    t.style.borderLeftColor = document.documentElement.classList.contains('dark') ? '#60a5fa' : '#0f172a';
+                }
+
+                setTimeout(() => t.classList.add('hidden'), 2500);
+            }
+        }
+
+        function copiarPatente() {
+            const val = document.getElementById('f-patente').value;
+            if (val) {
+                navigator.clipboard.writeText(val).catch(() => { });
+                toast('Patente copiada al portapapeles', 'success');
+            } else {
+                toast('No hay patente para copiar', 'error');
+            }
+        }
+
+        // Exportar a CSV usando el nuevo formato de Ciclo de Pago
+        function exportCSV() {
+            const currentCycleFilter = document.getElementById('month-selector').value;
+            const currentCyclePeds = peds.filter(x => {
+                return getCycle(x.fecha).cycleStr === currentCycleFilter;
+            });
+
+            const csv = "N°;ID;Fecha;Patente;Tipo;SKU;Valor Pedido;Valor SKU;Monto Bono;Tipo Bono;Bruto;Líquido\n" + currentCyclePeds.map((p, index) => {
+                const pVal = p.valorPedido !== undefined ? p.valorPedido : (p.tipo === 'Bipicker' ? 1080 : 1350);
+                const sVal = p.valorSku !== undefined ? p.valorSku : ((Number(p.sku) || 0) * 65);
+                const bonoVal = p.bono || 0;
+                const bonoTipo = p.bonoTipo || "-";
+                // El número correlativo en el CSV también coincide con el de pantalla
+                const numCorr = currentCyclePeds.length - index;
+                const liquido = p.total * 0.8475;
+
+                return `${numCorr};${p.id};${fmtD(p.fecha)};${p.patente};${p.tipo};${p.sku};${pVal};${sVal};${bonoVal};${bonoTipo};${p.total};${liquido}`;
+            }).join("\n");
+
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+            a.download = `pedidos_${currentCycleFilter}.csv`;
+            a.click();
+        }
+
+        // --- OCR LOGIC ---
+        let pedidoPendiente = null;
+
+        function extractDataMulti(textBlock) {
+            let patentes = [];
+            const mNumIter = textBlock.matchAll(/(?:pedido|pedid|n\s*°|n\s*o)[\s\S]{0,30}?([a-zA-Z0-9\-_]*\d{5,}[a-zA-Z0-9\-_]*)/gi);
+            for (const m of mNumIter) {
+                const digits = (m[1] || m[0]).match(/\d+/);
+                if (digits && digits[0].length >= 5) patentes.push(digits[0]);
+            }
+
+            if (patentes.length === 0) {
+                patentes = (textBlock.match(/\d{8,}/g) || []);
+            }
+            patentes = [...new Set(patentes)];
+
+            const totales = [];
+            const mTotIter = textBlock.matchAll(/Total[\s\S]{0,15}?product[\s\S]{0,15}?(\d{1,3})(?!\d)/gi);
+            for (const m of mTotIter) {
+                totales.push(parseInt(m[1], 10));
+            }
+
+            const sinStocks = [];
+            const mSinIter = textBlock.matchAll(/sin\s*st[oó]ck[\s\S]{0,15}?(\d{1,3}|o|O)(?!\d)/gi);
+            for (const m of mSinIter) {
+                let val = m[1].toLowerCase() === 'o' ? 0 : parseInt(m[1], 10);
+                sinStocks.push(val);
+            }
+
+            const results = [];
+            const count = Math.max(patentes.length, totales.length);
+
+            for (let i = 0; i < count; i++) {
+                let p = patentes[i] || "";
+                let t = totales[i] !== undefined ? totales[i] : 0;
+                let s = sinStocks[i] !== undefined ? sinStocks[i] : 0;
+
+                if (!p && t === 0 && s === 0) continue;
+                results.push({ num: p, sku: Math.max(0, t - s) });
+            }
+
+            return results;
+        }
+
+        async function procesarImagen(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const spinner = document.getElementById('ocr-spinner');
+            spinner.classList.remove('hidden');
+            toast("Analizando imagen... espera un momento", "success");
+
+            try {
+                const worker = await Tesseract.createWorker('spa');
+                const ret = await worker.recognize(file);
+                const text = ret.data.text;
+                await worker.terminate();
+
+                const results = extractDataMulti(text);
+
+                if (results.length === 0 || (!results[0].num && results[0].sku === 0)) {
+                    toast("No se pudo extraer la información. Ingresa manual.", "error");
+                } else if (results.length === 1) {
+                    // Normal
+                    document.getElementById('f-patente').value = results[0].num;
+                    document.getElementById('f-tipo').value = "Normal";
+                    document.getElementById('f-sku').value = results[0].sku;
+                    pedidoPendiente = null;
+                    toast("Datos extraídos correctamente en el formulario.", "success");
+                } else {
+                    // Bipicking (>= 2 pedidos detectados)
+                    document.getElementById('f-patente').value = results[0].num;
+                    document.getElementById('f-tipo').value = "Bipicker";
+                    document.getElementById('f-sku').value = results[0].sku;
+
+                    pedidoPendiente = { patente: results[1].num, tipo: "Bipicker", sku: results[1].sku };
+
+                    toast("Bipicking: Pedido A cargado. Guárdalo para cargar el B.", "success");
+                }
+
+            } catch (err) {
+                console.error(err);
+                toast("Error al analizar la imagen.", "error");
+            } finally {
+                spinner.classList.add('hidden');
+                event.target.value = '';
+            }
+        }
+
+        function restoreModal() {
+            const btnB = document.getElementById('m-btn-b');
+            if (btnB) btnB.style.display = 'none';
+            const btnContainer = document.getElementById('m-confirm').parentElement;
+            btnContainer.children[0].style.display = 'block'; // Restaurar botón "No"
+        }
+
+        window.onload = () => {
+            initThemeIcon();
+
+            const urlInput = document.getElementById('script-url');
+            if (urlInput && url) {
+                urlInput.value = url;
+            }
+
+            updateConfigUI();
+            draw();
+            if (url) {
+                fetchData();
+            }
+        };
+    </script>
+</body>
+
+</html>

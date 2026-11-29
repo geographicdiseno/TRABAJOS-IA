@@ -1,0 +1,66 @@
+// ============================================================
+// _variables-colores-institucionales.scss
+// Colores institucionales del Grupo Santa Isabel de Hungría
+// ============================================================
+
+// --- Paleta Institucional Principal ---
+$color-institucional-azul-profundo:    #002b5c;
+$color-institucional-amarillo-scout:   #ffcc00;
+$color-institucional-terracota-calido: #cc4a14;
+$color-institucional-verde-esperanza:  #00853f;
+
+// --- Variantes de la Paleta Institucional ---
+$color-azul-institucional-oscuro:      #001f44;
+$color-azul-institucional-medio:       #003d7a;
+$color-azul-institucional-claro:       #0a4a8c;
+$color-amarillo-claro-fondo:           #fffbdb;
+$color-amarillo-borde-suave:           #fde68a;
+$color-terracota-hover:                #a83a10;
+$color-verde-hover:                    #006830;
+$color-verde-claro-fondo:              #f0faf4;
+
+// --- Colores de Estado del Sistema ---
+$color-estado-exito-evaluacion:        #00853f;
+$color-estado-alerta-evaluacion:       #ffcc00;
+$color-estado-critico-evaluacion:      #cc4a14;
+$color-estado-neutro-evaluacion:       #6b7280;
+$color-estado-informacion-evaluacion:  #002b5c;
+
+// --- Fondos y Superficies ---
+$color-fondo-pagina-principal:         #f3f4f6;
+$color-fondo-tarjeta-seccion:          #ffffff;
+$color-fondo-seccion-gris-suave:       #f9fafb;
+$color-fondo-info-azul-muy-claro:      #eff6ff;
+$color-fondo-aviso-amarillo:           #fefce8;
+
+// --- Bordes ---
+$color-borde-gris-suave:               #e5e7eb;
+$color-borde-gris-medio:               #d1d5db;
+$color-borde-azul-claro:               #bfdbfe;
+$color-borde-amarillo-claro:           #fde68a;
+$color-borde-verde-claro:              #bbf7d0;
+
+// --- Texto ---
+$color-texto-primario:                 #111827;
+$color-texto-secundario:               #374151;
+$color-texto-terciario:                #6b7280;
+$color-texto-sobre-azul-oscuro:        #ffffff;
+$color-texto-sobre-amarillo:           $color-institucional-azul-profundo;
+
+// --- Colores de Unidades del Grupo (encabezado) ---
+$color-unidad-bandada-fondo:           #facc15;  // Bandada Antilén
+$color-unidad-manada-fondo:            #eab308;  // Manada Gñencura
+$color-unidad-compania-fondo:          #3b82f6;  // Compañía Millantú
+$color-unidad-tropa-fondo:             #16a34a;  // Tropa Antumalal
+$color-unidad-avanzada-fondo:          #cc4a14;  // Avanzada Alegre Juventud
+$color-unidad-clan-fondo:              #dc2626;  // Clan Pumanque
+
+// --- Bootstrap Variable Overrides (deben ir antes de @import Bootstrap) ---
+$primary:    $color-institucional-azul-profundo;
+$success:    $color-institucional-verde-esperanza;
+$warning:    $color-institucional-amarillo-scout;
+$danger:     $color-institucional-terracota-calido;
+$light:      $color-fondo-pagina-principal;
+$dark:       $color-azul-institucional-oscuro;
+$body-bg:    $color-fondo-pagina-principal;
+$body-color: $color-texto-primario;

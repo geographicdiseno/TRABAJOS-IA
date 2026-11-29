@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Preview Motion Graphics | Concurso Insignia 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&family=Space+Grotesk:wght@600;700&family=Syne:wght@800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #08090C;
+      --surface: #11141C;
+      --card: #161A24;
+      --accent: #B4F556;
+      --text: #F8F9FA;
+      --muted: #8E95A5;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1.5rem;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 2.5rem;
+    }
+    .kicker {
+      font-family: 'Space Grotesk', monospace;
+      font-size: 0.85rem;
+      color: var(--accent);
+      background: rgba(180, 245, 86, 0.12);
+      border: 1px solid rgba(180, 245, 86, 0.3);
+      padding: 0.35rem 1rem;
+      border-radius: 20px;
+      display: inline-block;
+      margin-bottom: 0.8rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.4rem;
+      letter-spacing: -0.02em;
+      font-weight: 800;
+    }
+    p.sub {
+      color: var(--muted);
+      margin-top: 0.5rem;
+      font-size: 1rem;
+    }
+    .grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 2.5rem;
+      width: 100%;
+      max-width: 1400px;
+    }
+    .video-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .badge {
+      font-family: 'Space Grotesk', monospace;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(180, 245, 86, 0.1);
+      border: 1px solid rgba(180, 245, 86, 0.3);
+      padding: 0.25rem 0.65rem;
+      border-radius: 6px;
+    }
+    .card-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+    .card-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .video-frame-vertical {
+      width: 320px;
+      height: 568px;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .video-frame-vertical video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .video-frame-horizontal {
+      width: 640px;
+      max-width: 100%;
+      height: 360px;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .video-frame-horizontal video {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+    .studio-cta {
+      margin-top: 3rem;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 1.5rem 2rem;
+      border-radius: 14px;
+      max-width: 650px;
+    }
+    .studio-cta a {
+      color: #08090C;
+      background: var(--accent);
+      text-decoration: none;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      padding: 0.65rem 1.4rem;
+      border-radius: 8px;
+      display: inline-block;
+      margin-top: 0.8rem;
+      transition: transform 0.2s;
+    }
+    .studio-cta a:hover {
+      transform: scale(1.03);
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="kicker">PREVIEW MULTIPLATAFORMA // 84 BPM HIP-HOP</div>
+    <h1>Concurso Insignia 2027</h1>
+    <p class="sub">Render final de ambas composiciones producidas en Remotion</p>
+  </header>
+
+  <div class="grid">
+    <!-- Formato Vertical 9:16 -->
+    <div class="video-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">InsigniaStory (Vertical 9:16)</div>
+          <div class="card-meta">1080 × 1920 • 30 FPS • 20 Segundos</div>
+        </div>
+        <span class="badge">REELS / TIKTOK</span>
+      </div>
+      <div class="video-frame-vertical">
+        <video controls playsinline preload="auto" poster="preview-story.png">
+          <source src="out/insignia-story-9-16.mp4" type="video/mp4">
+          Tu navegador no soporta video MP4.
+        </video>
+      </div>
+    </div>
+
+    <!-- Formato Horizontal 16:9 -->
+    <div class="video-card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">InsigniaHorizontal (Horizontal 16:9)</div>
+          <div class="card-meta">1920 × 1080 • 30 FPS • 20 Segundos</div>
+        </div>
+        <span class="badge">YOUTUBE / PANTALLAS</span>
+      </div>
+      <div class="video-frame-horizontal">
+        <video controls playsinline preload="auto" poster="preview-horizontal.png">
+          <source src="out/insignia-horizontal-16-9.mp4" type="video/mp4">
+          Tu navegador no soporta video MP4.
+        </video>
+      </div>
+    </div>
+  </div>
+
+  <div class="studio-cta">
+    <div style="font-weight: 700; font-size: 1.1rem; margin-bottom: 0.3rem;">¿Quieres editar cuadros o ajustar tiempos?</div>
+    <p style="color: var(--muted); font-size: 0.9rem;">Remotion Studio se encuentra ejecutándose localmente en tu puerto 3000 con línea de tiempo interactiva y formas de onda de audio.</p>
+    <a href="http://localhost:3000" target="_blank">ABRIR REMOTION STUDIO</a>
+  </div>
+
+</body>
+</html>

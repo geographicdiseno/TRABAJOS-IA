@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bases Oficiales | Concurso Insignia CAMVER 2027</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+    <style>
+        @page {
+            size: letter;
+            margin: 12mm 14mm 14mm 14mm;
+        }
+
+        :root {
+            --bg-dark: #151515;
+            --card-dark: #1E1E1E;
+            --card-dark-subtle: #242424;
+            --text-light: #F8F8F8;
+            --text-muted: #A0A0A0;
+            --accent-green: #B4F556;
+            --text-dark: #151515;
+            --border-subtle: rgba(255, 255, 255, 0.08);
+            --border-lime: rgba(180, 245, 86, 0.4);
+            --gold: #E5A910;
+            --blue: #1AA3FF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-size: 9.5pt;
+            line-height: 1.5;
+            letter-spacing: -0.01em;
+        }
+
+        /* ── Header Editorial ── */
+        .doc-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+        }
+
+        .brand-block {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-scout {
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
+        }
+
+        .brand-text h2 {
+            font-family: 'Syne', sans-serif;
+            font-size: 11pt;
+            font-weight: 700;
+            color: var(--text-light);
+            letter-spacing: -0.02em;
+        }
+
+        .brand-text p {
+            font-size: 8pt;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .header-capsule {
+            background: rgba(180, 245, 86, 0.12);
+            color: var(--accent-green);
+            border: 1px solid var(--border-lime);
+            font-size: 7.5pt;
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        /* ── Hero Title ── */
+        .hero-banner {
+            background: linear-gradient(135deg, #1C1C1C 0%, #171717 100%);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 18px 22px;
+            margin-bottom: 16px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-banner::after {
+            content: '';
+            position: absolute;
+            top: -40px;
+            right: -40px;
+            width: 140px;
+            height: 140px;
+            background: radial-gradient(circle, rgba(180, 245, 86, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .tag-oficial {
+            display: inline-block;
+            background: var(--accent-green);
+            color: var(--text-dark);
+            font-size: 7pt;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 8px;
+        }
+
+        .hero-title {
+            font-family: 'Syne', sans-serif;
+            font-size: 20pt;
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.03em;
+            color: var(--text-light);
+            margin-bottom: 6px;
+        }
+
+        .hero-title em {
+            font-style: italic;
+            color: var(--accent-green);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800;
+        }
+
+        .hero-subtitle {
+            font-size: 9pt;
+            color: var(--text-muted);
+            max-width: 90%;
+        }
+
+        /* ── Secciones Bento ── */
+        .seccion {
+            margin-bottom: 14px;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .seccion-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .seccion-numero {
+            background: var(--card-dark-subtle);
+            color: var(--accent-green);
+            font-family: 'Syne', sans-serif;
+            font-size: 7.5pt;
+            font-weight: 800;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .seccion-header h3 {
+            font-family: 'Syne', sans-serif;
+            font-size: 11pt;
+            font-weight: 700;
+            color: var(--text-light);
+            letter-spacing: -0.02em;
+        }
+
+        .card-bento {
+            background: var(--card-dark);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .card-bento p {
+            color: #D4D4D4;
+            font-size: 9pt;
+            margin-bottom: 6px;
+        }
+
+        .card-bento p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* ── Grid Categorías ── */
+        .grid-3-col {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .card-categoria {
+            background: var(--card-dark);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 10px 12px;
+            position: relative;
+        }
+
+        .badge-cat {
+            display: inline-block;
+            font-size: 6.5pt;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 6px;
+        }
+
+        .badge-cat.innato {
+            background: rgba(229, 169, 16, 0.15);
+            color: var(--gold);
+            border: 1px solid rgba(229, 169, 16, 0.3);
+        }
+
+        .badge-cat.digital {
+            background: rgba(26, 163, 255, 0.15);
+            color: var(--blue);
+            border: 1px solid rgba(26, 163, 255, 0.3);
+        }
+
+        .badge-cat.ia {
+            background: rgba(180, 245, 86, 0.15);
+            color: var(--accent-green);
+            border: 1px solid var(--border-lime);
+        }
+
+        .card-categoria h4 {
+            font-family: 'Syne', sans-serif;
+            font-size: 9.5pt;
+            font-weight: 700;
+            margin-bottom: 4px;
+            color: var(--text-light);
+        }
+
+        .card-categoria p {
+            font-size: 8pt;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        /* ── Grid Especificaciones ── */
+        .grid-2-col {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .item-spec {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 10px;
+            background: var(--card-dark-subtle);
+            border-radius: 8px;
+            border: 1px solid var(--border-subtle);
+        }
+
+        .icon-spec {
+            font-size: 12pt;
+            line-height: 1;
+            margin-top: 1px;
+        }
+
+        .spec-content strong {
+            display: block;
+            font-size: 8.5pt;
+            font-weight: 700;
+            color: var(--text-light);
+            margin-bottom: 2px;
+        }
+
+        .spec-content span {
+            font-size: 8pt;
+            color: var(--text-muted);
+            line-height: 1.35;
+            display: block;
+        }
+
+        /* ── Fechas Timeline ── */
+        .timeline-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .timeline-item {
+            background: var(--card-dark);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 8px 10px;
+            text-align: center;
+        }
+
+        .timeline-item.destacado {
+            border-color: var(--border-lime);
+            background: linear-gradient(180deg, rgba(180, 245, 86, 0.08) 0%, var(--card-dark) 100%);
+        }
+
+        .timeline-fecha {
+            font-family: 'Syne', sans-serif;
+            font-size: 9pt;
+            font-weight: 800;
+            color: var(--accent-green);
+            margin-bottom: 2px;
+        }
+
+        .timeline-label {
+            font-size: 7.5pt;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        /* ── Premios High-Craft Bento ── */
+        .premios-box {
+            background: linear-gradient(135deg, #1F221B 0%, #1A1A1A 100%);
+            border: 1px solid var(--border-lime);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .grid-premios {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .premio-card {
+            background: var(--card-dark);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 8px 10px;
+            text-align: center;
+        }
+
+        .premio-monto {
+            font-family: 'Syne', sans-serif;
+            font-size: 13pt;
+            font-weight: 800;
+            color: var(--accent-green);
+            letter-spacing: -0.02em;
+        }
+
+        .premio-cat {
+            font-size: 7.5pt;
+            color: var(--text-light);
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .gran-premio-banner {
+            background: rgba(180, 245, 86, 0.12);
+            border: 1px dashed var(--accent-green);
+            border-radius: 8px;
+            padding: 8px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .gran-premio-texto strong {
+            color: var(--accent-green);
+            font-size: 8.5pt;
+            font-weight: 700;
+            display: block;
+        }
+
+        .gran-premio-texto span {
+            color: #C0C0C0;
+            font-size: 7.5pt;
+        }
+
+        .gran-premio-bonus {
+            font-family: 'Syne', sans-serif;
+            font-size: 12pt;
+            font-weight: 800;
+            color: var(--accent-green);
+            white-space: nowrap;
+        }
+
+        /* ── Paginación y Saltos Limpios ── */
+        .page-break {
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .doc-footer {
+            margin-top: 18px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-subtle);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 7.5pt;
+            color: var(--text-muted);
+        }
+
+        .footer-social {
+            display: flex;
+            gap: 12px;
+        }
+
+        .footer-social span {
+            color: var(--accent-green);
+            font-weight: 600;
+        }
+
+        .badge-rama {
+            display: inline-block;
+            background: var(--card-dark-subtle);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-light);
+            font-size: 7.5pt;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin: 2px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══════════════ PÁGINA 1 ═══════════════ -->
+    <header class="doc-header">
+        <div class="brand-block">
+            <img src="../assets/logo/LOGO_SANTA.png" alt="Logo Grupo Scout" class="logo-scout">
+            <div class="brand-text">
+                <h2>Grupo Guías y Scouts Santa Isabel de Hungría</h2>
+                <p>Distrito Las Rejas · Asociación de Guías y Scouts de Chile</p>
+            </div>
+        </div>
+        <div class="header-capsule">Bases Oficiales · Convocatoria 2026</div>
+    </header>
+
+    <div class="hero-banner">
+        <div class="tag-oficial">Concurso Abierto de Diseño</div>
+        <h1 class="hero-title"><em>Diseña</em> la Insignia Oficial<br>CAMVER 2027</h1>
+        <p class="hero-subtitle">Buscamos el emblema oficial para el Campamento de Verano 2027. Deja volar tu imaginación y sé parte de la historia y memoria visual de nuestro Grupo Scout.</p>
+    </div>
+
+    <!-- 1. Objetivo -->
+    <div class="seccion">
+        <div class="seccion-header">
+            <div class="seccion-numero">01</div>
+            <h3>Objetivo y Convocatoria</h3>
+        </div>
+        <div class="card-bento">
+            <p>El <strong>Grupo Guías y Scouts Santa Isabel de Hungría</strong> convoca a todos sus beneficiarios a participar en el proceso de creación y elección de la <strong>Insignia Oficial del Campamento de Verano 2027 (CAMVER 2027)</strong>.</p>
+            <p>El diseño ganador será confeccionado y bordado como el parche oficial que portarán todos los participantes del campamento en sus camisas y pañolines.</p>
+        </div>
+    </div>
+
+    <!-- 2. Participantes -->
+    <div class="seccion">
+        <div class="seccion-header">
+            <div class="seccion-numero">02</div>
+            <h3>Participantes</h3>
+        </div>
+        <div class="card-bento">
+            <p style="margin-bottom: 6px;">Podrán participar de forma individual todos los beneficiarios activos en las ramas del Grupo:</p>
+            <div>
+                <span class="badge-rama">Golondrinas</span>
+                <span class="badge-rama">Manada</span>
+                <span class="badge-rama">Compañía</span>
+                <span class="badge-rama">Tropa</span>
+                <span class="badge-rama">Avanzada</span>
+                <span class="badge-rama">Clan</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Categorías -->
+    <div class="seccion">
+        <div class="seccion-header">
+            <div class="seccion-numero">03</div>
+            <h3>Categorías de Participación</h3>
+        </div>
+        <div class="grid-3-col">
+            <div class="card-categoria">
+                <span class="badge-cat innato">Técnica Tradicional</span>
+                <h4>Talento Innato</h4>
+                <p>Diseños realizados a mano alzada: lápices de color, grafito, plumones, acuarela o témpera sobre papel.</p>
+            </div>
+            <div class="card-categoria">
+                <span class="badge-cat digital">Software & Vector</span>
+                <h4>Talento Digital</h4>
+                <p>Propuestas elaboradas en software gráfico: Illustrator, Photoshop, Procreate, Canva o similares.</p>
+            </div>
+            <div class="card-categoria">
+                <span class="badge-cat ia">Asistencia IA</span>
+                <h4>Talento IA</h4>
+                <p>Creaciones conceptuales generadas o refinadas con asistencia de IA (Gemini, ChatGPT, Midjourney, etc.).</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Especificaciones Técnicas -->
+    <div class="seccion">
+        <div class="seccion-header">
+            <div class="seccion-numero">04</div>
+            <h3>Especificaciones Técnicas y de Diseño</h3>
+        </div>
+        <div class="grid-2-col">
+            <div class="item-spec">
+                <div class="icon-spec">🎨</div>
+                <div class="spec-content">
+                    <strong>Máximo 5 Colores Sólidos</strong>
+                    <span>Para evitar saturación textil y asegurar un bordado o impresión perfectamente legible.</span>
+                </div>
+            </div>
+            <div class="item-spec">
+                <div class="icon-spec">📐</div>
+                <div class="spec-content">
+                    <strong>Forma y Silueta Libre</strong>
+                    <span>Circular, escudo, ovalada o irregular. Se sugiere incluir un ribete o borde perimetral definido.</span>
+                </div>
+            </div>
+            <div class="item-spec">
+                <div class="icon-spec">📏</div>
+                <div class="spec-content">
+                    <strong>Dimensión Real: ~8 cm</strong>
+                    <span>El parche terminado medirá aprox. 8 cm. Evitar líneas ultra finas o micro-detalles saturados.</span>
+                </div>
+            </div>
+            <div class="item-spec">
+                <div class="icon-spec">🏕️</div>
+                <div class="spec-content">
+                    <strong>Textos y Temática Sugerida</strong>
+                    <span>Debe incluir "CAMVER 2027", "Santa Isabel de Hungría" (o siglas) y/o el lema de campamento.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="doc-footer">
+        <span>Bases Oficiales · Concurso Insignia CAMVER 2027</span>
+        <span>Página 1 de 2</span>
+    </div>
+
+    <!-- Salto de página estricto para tamaño carta -->
+    <div class="page-break"></div>
+
+    <!-- ═══════════════ PÁGINA 2 ═══════════════ -->
+    <header class="doc-header" style="padding-bottom: 10px; margin-bottom: 14px;">
+        <div class="brand-block">
+            <img src="../assets/logo/LOGO_SANTA.png" alt="Logo Grupo Scout" class="logo-scout" style="width: 32px; height: 32px;">
+            <div class="brand-text">
+                <h2 style="font-size: 10pt;">Grupo Guías y Scouts Santa Isabel de Hungría</h2>
+            </div>
+        </div>
+        <div class="header-capsule" style="font-size: 7pt; padding: 4px 10px;">CAMVER 2027</div>
+    </header>
+
+    <!-- 5. Formato de Entrega -->
+    <div class="seccion">
+        <div class="seccion-header">
+            <div class="seccion-numero">05</div>
+            <h3>Formato y Canales de Envío</h3>
+        </div>
+        <div class="grid-2-col">
+            <div class="card-bento">
+                <strong style="color: var(--text-light); font-size: 8.5pt; display: block; margin-bottom: 4px;">Archivos Digitales (Digital e IA):</strong>
+                <p>Subir en formato <strong>PNG, JPG o PDF</strong> en alta resolución (mínimo 300 DPI) mediante la plataforma web oficial.</p>
+            </div>
+            <div class="card-bento">
+                <strong style="color: var(--text-light); font-size: 8.5pt; display: block; margin-bottom: 4px;">Diseños a Mano (Talento Innato):</strong>
+                <p>Fotografía nítida o escaneo del dibujo, tomada de frente con excelente luz natural, fondo blanco y sin sombras sobre el papel.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Plazos y Fechas Clave -->
+    <div class="seccion">
+        <div class="seccion-header">
+            <div class="seccion-numero">06</div>
+            <h3>Plazos y Fechas Clave</h3>
+        </div>
+        <div class="timeline-grid">
+            <div class="timeline-item">
+                <div class="timeline-fecha">07 NOV</div>
+                <div class="timeline-label">Apertura</div>
+            </div>
+            <div class="timeline-item destacado">
+                <div class="timeline-fecha">18 DIC</div>
+                <div class="timeline-label">Cierre Envíos</div>
+            </div>
+            <div class="timeline-item">
+                <div class="timeline-fecha">ONLINE</div>
+                <div class="timeline-label">Votación Web</div>
+            </div>
+            <div class="timeline-item destacado">
+                <div class="timeline-fecha">19 DIC</div>
+                <div class="timeline-label">Navidad Scout</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Canales de Envío -->
+    <div class="seccion">
+        <div class="seccion-header">
+            <div class="seccion-numero">07</div>
+            <h3>Recepción de Propuestas</h3>
+        </div>
+        <div class="card-bento">
+            <p><strong>1. Plataforma Web Oficial:</strong> Sección de carga en la página del concurso ingresando correo, nombre, unidad y categoría.</p>
+            <p><strong>2. Entrega Física / Directa:</strong> Entrega directa a los Dirigentes o Guiadoras de tu respectiva unidad scout.</p>
+            <p><strong>3. Soporte y Consultas:</strong> Vía Instagram oficial (<code>@gruposcout_staisabeldehungria</code>) o por el Canal oficial de WhatsApp del Grupo.</p>
+        </div>
+    </div>
+
+    <!-- 8. Evaluación y Premiación -->
+    <div class="seccion">
+        <div class="seccion-header">
+            <div class="seccion-numero">08</div>
+            <h3>Evaluación y Premios Económicos</h3>
+        </div>
+        <div class="premios-box">
+            <div class="grid-premios">
+                <div class="premio-card">
+                    <div class="premio-monto">$30.000</div>
+                    <div class="premio-cat">Ganador Talento Innato<br>(Mano Alzada)</div>
+                </div>
+                <div class="premio-card">
+                    <div class="premio-monto">$20.000</div>
+                    <div class="premio-cat">Ganador Talento Digital<br>(Software)</div>
+                </div>
+                <div class="premio-card">
+                    <div class="premio-monto">$10.000</div>
+                    <div class="premio-cat">Ganador Talento IA<br>(Inteligencia Artificial)</div>
+                </div>
+            </div>
+            <div class="gran-premio-banner">
+                <div class="gran-premio-texto">
+                    <strong>Gran Premio Final Absoluto (Votación en Vivo)</strong>
+                    <span>Durante la Navidad Scout, el grupo elegirá digitalmente al ganador final entre los 3 seleccionados.</span>
+                </div>
+                <div class="gran-premio-bonus">+$10.000 CLP</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 9. Destino y Uso de los Fondos -->
+    <div class="seccion">
+        <div class="seccion-header">
+            <div class="seccion-numero">09</div>
+            <h3>Destino y Uso de los Fondos Entregados</h3>
+        </div>
+        <div class="card-bento" style="border-left: 3px solid var(--accent-green);">
+            <p>Los premios monetarios entregados deberán ser destinados a <strong>financiar campamentos del grupo</strong>, siempre con la previa coordinación y autorización del Consejo de Grupo.</p>
+            <p style="margin-top: 4px;">Asimismo, los fondos podrán utilizarse en gastos e implementos asociados directamente al Movimiento Guía y Scout, tales como <strong>indumentaria oficial, pañolines, insignias o equipamiento</strong> para las actividades de unidad.</p>
+        </div>
+    </div>
+
+    <div class="doc-footer" style="margin-top: 24px;">
+        <div class="footer-social">
+            <span>Instagram:</span> @gruposcout_staisabeldehungria &nbsp;·&nbsp; <span>Canal WhatsApp Oficial</span>
+        </div>
+        <span>Página 2 de 2</span>
+    </div>
+
+</body>
+
+</html>

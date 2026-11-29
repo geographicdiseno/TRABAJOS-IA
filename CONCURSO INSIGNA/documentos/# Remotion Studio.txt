@@ -1,0 +1,5 @@
+# Remotion Studio
+
+
+# Studio could not start
+Fix the error in your project, then reload Studio.

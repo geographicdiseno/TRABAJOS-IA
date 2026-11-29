@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Concurso Insignia | Grupo Santa Isabel de Hungría</title>
+    <link rel="icon" type="image/png" href="assets/logo/LOGO_SANTA.png">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link rel="stylesheet" href="assets/styles.css?v=1.1">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoaded&render=explicit" async
+        defer></script>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo efecto-hover-card"
+            onclick="document.getElementById('pie-pagina').scrollIntoView({behavior: 'smooth'})"
+            style="cursor: pointer; padding: 0.5rem 1rem; margin: -0.5rem -1rem; border-radius: 12px;">
+            <img src="assets/logo/LOGO_SANTA.png" alt="Logo Grupo Scout" class="logo-cabecera">
+            Grupo Santa Isabel de Hungría
+        </div>
+        <a href="#bases" class="btn-borde">Ver Bases</a>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div class="hero-contenido">
+                <div class="hero-grupo-texto">
+                    <h1><em>Diseña</em> la&nbsp;insignia<br>de campamento</h1>
+                    <p>Buscamos el diseño oficial para la insignia del campamento de verano 2027. Prepara tus
+                        materiales,
+                        deja
+                        volar
+                        tu
+                        imaginación y
+                        sé parte de la historia de nuestro Grupo Scout.</p>
+                </div>
+                <a href="#subir" class="btn-solido" onclick="openFilePicker(event)">Subir mi diseño</a>
+            </div>
+            <div class="hero-imagen" id="heroImage">
+                <img src="assets/hero-scout.jpg" alt="Scout señalando insignia">
+            </div>
+        </section>
+
+        <section id="bases">
+            <div class="etiqueta-seccion">En que consiste...</div>
+
+            <div class="cuadricula-cards">
+                <div class="card card-oscura" data-detail="formato">
+                    <i class="fa-solid fa-pen-nib icono-card"></i>
+                    <h3>Dibuja a mano o en digital</h3>
+                    <p>Usa la técnica que prefieras. Si es a mano, asegúrate de tomarle una foto bien iluminada y en
+                        alta resolución.</p>
+                    <a href="#" onclick="openCardDetail(event, 'formato')">Leer más ↗</a>
+                </div>
+
+                <div class="card card-clara" data-detail="colores">
+                    <i class="fa-solid fa-palette icono-card"></i>
+                    <h3>Colores y Forma</h3>
+                    <p>Máximo 5 colores para que pueda ser bordada o impresa. La forma es totalmente libre (escudo,
+                        circular,
+                        irregular, etc.).</p>
+                    <a href="#" onclick="openCardDetail(event, 'colores')">Leer más ↗</a>
+                </div>
+
+                <div class="card card-clara" data-detail="tematica">
+                    <i class="fa-solid fa-campground icono-card"></i>
+                    <h3>Temática</h3>
+                    <p>Debe representar el espíritu del campamento de verano y los valores de nuestro Grupo Scout.</p>
+                    <a href="#" onclick="openCardDetail(event, 'tematica')">Leer más ↗</a>
+                </div>
+
+                <div class="card card-oscura" data-detail="plazos">
+                    <i class="fa-solid fa-calendar-days icono-card"></i>
+                    <h3>Fechas Clave</h3>
+                    <p>Tienes hasta el 18 de Diciembre para enviar tu propuesta a través de nuestra pagina o por medio
+                        de tus dirigentes.</p>
+                    <a href="#" onclick="openCardDetail(event, 'plazos')">Leer más ↗</a>
+                </div>
+
+                <div class="card card-clara" onclick="openGallery(event)">
+                    <i class="fa-solid fa-images icono-card"></i>
+                    <h3>Inspiración</h3>
+                    <p>Revisa los diseños de años anteriores y encuentra ideas para tu propuesta.</p>
+                    <a href="#" onclick="openGallery(event)">Ver galería ↗</a>
+                </div>
+
+                <div class="card card-oscura" data-detail="votaciones">
+                    <i class="fa-solid fa-ranking-star icono-card"></i>
+                    <h3>Elige tu favorita</h3>
+                    <p>Vota por la insignia ganadora en cada categoría: A MANO, Digital o IA. Un voto por categoría, que
+                        puedes cambiar en cualquier momento.</p>
+                    <a href="#" onclick="openCardDetail(event, 'votaciones')">Ver categorías ↗</a>
+                </div>
+            </div>
+        </section>
+
+        <section id="subir" class="banner-llamada-accion">
+            <div class="cta-contenido">
+                <span class="cta-etiqueta"><i class="bi bi-cloud-arrow-up-fill" aria-hidden="true"></i> Recepción de
+                    diseños · PNG, JPG o PDF</span>
+                <h2>Haz que las cosas sucedan</h2>
+                <p>¿Ya tienes tu diseño listo? Sube tu archivo, completa tus datos y entra oficialmente al
+                    concurso.
+                </p>
+            </div>
+            <div class="cta-acciones">
+                <a href="#" class="btn-oscuro" onclick="openFilePicker(event)">
+                    <i class="bi bi-upload" aria-hidden="true"></i>
+                    <span>Enviar mi insignia ahora</span>
+                </a>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal Login Inicial -->
+    <div class="superposicion-voto" id="loginOverlay">
+        <div class="modal-voto" id="loginModal">
+            <div class="icono-modal-voto">
+                <img src="assets/logo/LOGO_SANTA.png" alt="Logo Grupo Scout"
+                    style="border-radius:0; border:none; object-fit:contain;">
+            </div>
+            <h2>Bienvenido</h2>
+            <p style="margin-bottom: 0.5rem;">Escribe tu correo para identificarte en la plataforma.</p>
+            <p style="font-size: 0.8rem; color: #888; margin-bottom: 1.5rem;">Usaremos este correo para registrar tus
+                propuestas y validar tus votos.</p>
+
+            <form id="loginForm" onsubmit="submitLogin(event)">
+                <div class="campo-voto">
+                    <input type="email" id="loginEmail" placeholder="nombre@ejemplo.com" required autocomplete="email">
+                </div>
+                <button type="submit" class="btn-confirmar-voto">
+                    Continuar <i class="bi bi-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Votación -->
+    <div class="superposicion-voto" id="voteOverlay">
+        <div class="modal-voto" id="voteModal">
+            <button class="cerrar-detalle-card" onclick="closeVoteModal()" aria-label="Cerrar">
+                <i class="bi bi-x-lg"></i>
+            </button>
+            <div class="icono-modal-voto" id="voteModalIcon"></div>
+            <div class="etiqueta-card" id="voteModalTag"></div>
+            <h2 id="voteModalTitle"></h2>
+            <p id="voteModalDesc"></p>
+
+            <form id="voteForm" onsubmit="submitVote(event)">
+                <div id="turnstile-container" style="display:flex; justify-content:center; margin: 8px 0;"></div>
+                <div id="voteError" class="error-voto" style="display:none;"></div>
+                <button type="submit" class="btn-confirmar-voto" id="voteSubmitBtn">
+                    <i class="bi bi-heart-fill"></i> Confirmar voto
+                </button>
+            </form>
+
+
+            <div class="exito-voto" id="voteSuccess" style="display:none;">
+                <i class="bi bi-check-circle-fill"></i>
+                <p>¡Voto registrado! Gracias por participar.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Detalle Card -->
+    <div class="superposicion-detalle-card" id="cardDetailOverlay">
+        <div class="detalle-card" id="cardDetailContent">
+            <button class="cerrar-detalle-card" onclick="closeCardDetail()" aria-label="Cerrar">
+                <i class="bi bi-x-lg"></i>
+            </button>
+            <div class="cuerpo-detalle-card" id="cardDetailBody"></div>
+        </div>
+    </div>
+
+    <!-- Modal Galería -->
+    <div class="superposicion-galeria" id="galleryOverlay">
+        <div class="card-galeria">
+            <div class="cabecera-galeria">
+                <div>
+                    <div class="etiqueta-card" style="background: var(--accent-green); color: var(--text-dark);">
+                        Galería
+                    </div>
+                    <h2>Insignias de años anteriores</h2>
+                    <p>Inspírate con los diseños que han representado nuestros campamentos.</p>
+                </div>
+                <button class="cerrar-galeria" onclick="closeGallery()" aria-label="Cerrar galería">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+            <div class="contenedor-carrusel" style="position: relative;">
+                <button onclick="scrollGalleryCarousel(-1)" class="btn-carrusel left" aria-label="Anterior"><i
+                        class="bi bi-chevron-left"></i></button>
+                <div class="pista-carrusel" id="galleryCarousel">
+                    <div class="item-galeria" style="display: flex; flex-direction: column; background: transparent;">
+                        <div style="border-radius: 16px; overflow: hidden; position: relative;"
+                            onclick="openLightbox(this)">
+                            <img src="assets/galeria/insignia_01.jpg" alt="Insignia Campamento 2024"
+                                style="width: 100%; height: 50vh; max-height: 450px; display: block; object-fit: contain; transition: transform 0.4s ease;"
+                                class="zoom-hover">
+                        </div>
+                        <div class="insignia-anio-galeria">
+                            <span class="parche-insignia">2024</span>
+                        </div>
+                    </div>
+
+                    <div class="item-galeria" style="display: flex; flex-direction: column; background: transparent;">
+                        <div style="border-radius: 16px; overflow: hidden; position: relative;"
+                            onclick="openLightbox(this)">
+                            <img src="assets/galeria/insignia_02.jpg" alt="Insignia Campamento 2023"
+                                style="width: 100%; height: 50vh; max-height: 450px; display: block; object-fit: contain; transition: transform 0.4s ease;"
+                                class="zoom-hover">
+                        </div>
+                        <div class="insignia-anio-galeria">
+                            <span class="parche-insignia">2023</span>
+                        </div>
+                    </div>
+
+                    <div class="item-galeria" style="display: flex; flex-direction: column; background: transparent;">
+                        <div style="border-radius: 16px; overflow: hidden; position: relative;"
+                            onclick="openLightbox(this)">
+                            <img src="assets/galeria/insignia_03.jpg" alt="Insignia Campamento 2022"
+                                style="width: 100%; height: 50vh; max-height: 450px; display: block; object-fit: contain; transition: transform 0.4s ease;"
+                                class="zoom-hover">
+                        </div>
+                        <div class="insignia-anio-galeria">
+                            <span class="parche-insignia">2022</span>
+                        </div>
+                    </div>
+
+                    <div class="item-galeria" style="display: flex; flex-direction: column; background: transparent;">
+                        <div style="border-radius: 16px; overflow: hidden; position: relative;"
+                            onclick="openLightbox(this)">
+                            <img src="assets/galeria/insignia_04.jpg" alt="Insignia Campamento 2021"
+                                style="width: 100%; height: 50vh; max-height: 450px; display: block; object-fit: contain; transition: transform 0.4s ease;"
+                                class="zoom-hover">
+                        </div>
+                        <div class="insignia-anio-galeria">
+                            <span class="parche-insignia">2021</span>
+                        </div>
+                    </div>
+
+                    <div class="item-galeria" style="display: flex; flex-direction: column; background: transparent;">
+                        <div style="border-radius: 16px; overflow: hidden; position: relative;"
+                            onclick="openLightbox(this)">
+                            <img src="assets/galeria/scout_fase1.jpg" alt="Insignia ganadora CAMVER 2026"
+                                style="width: 100%; height: 50vh; max-height: 450px; display: block; object-fit: contain; transition: transform 0.4s ease;"
+                                class="zoom-hover">
+                        </div>
+                        <div class="insignia-anio-galeria">
+                            <span class="parche-insignia">2026</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="scrollGalleryCarousel(1)" class="btn-carrusel right" aria-label="Siguiente"><i
+                        class="bi bi-chevron-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightbox -->
+    <div class="superposicion-lightbox" id="lightboxOverlay" onclick="closeLightbox()">
+        <button class="cerrar-lightbox" onclick="closeLightbox()" aria-label="Cerrar imagen">
+            <i class="bi bi-x-lg"></i>
+        </button>
+        <img id="lightboxImg" src="" alt="">
+    </div>
+
+    <footer class="pie-pagina" id="pie-pagina">
+        <div class="contenido-pie-pagina">
+            <img src="assets/logo/LOGO_SANTA.png" alt="Logo Grupo Scout" class="logo-pie">
+            <div class="logo-pie-pagina">Grupo Santa Isabel de Hungría</div>
+            <p>Formando jóvenes líderes y construyendo un mundo mejor a través del escultismo.</p>
+            <div class="enlaces-sociales">
+                <a href="https://www.instagram.com/gruposcout_staisabeldehungria?utm_source=ig_web_button_share_sheet&amp;mdxt=ZDNlZDc0MzIxNw=="
+                    target="_blank" rel="noopener" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+                <a href="https://www.whatsapp.com/channel/0029VaUvbSz2P59ebUVIGY1N" onclick="abrirCanalWhatsApp(event)"
+                    target="_blank" rel="noopener" aria-label="Canal de WhatsApp"><i class="bi bi-whatsapp"></i></a>
+            </div>
+        </div>
+        <div class="inferior-pie-pagina">
+            <p>2026 Grupo Guias y Scouts Santa Isabel de Hungría. Todos los derechos reservados.</p>
+            <a href="#" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;" class="btn-subir"
+                aria-label="Volver arriba">
+                <i class="bi bi-arrow-up"></i>
+            </a>
+        </div>
+    </footer>
+
+    <!-- Drag & Drop Zone -->
+    <div class="superposicion-zona-soltar" id="dropzoneOverlay">
+        <div class="card-zona-soltar">
+            <div class="icono-zona-soltar">
+                <i class="bi bi-cloud-arrow-up"></i>
+            </div>
+            <h3>Suelta tu diseño aquí</h3>
+            <p>Formatos aceptados: PNG, JPG o PDF</p>
+            <button class="explorar-zona-soltar" onclick="document.getElementById('fileUpload').click()">
+                <i class="bi bi-folder2-open"></i> O busca en tu equipo
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal Datos Subida -->
+    <div class="superposicion-voto" id="uploadFormOverlay">
+        <div class="modal-voto" id="uploadFormModal">
+            <button class="cerrar-detalle-card" onclick="closeUploadForm()" aria-label="Cerrar">
+                <i class="bi bi-x-lg"></i>
+            </button>
+            <div class="etiqueta-card" style="background: var(--accent-green); color: var(--text-dark);">Completar Datos
+            </div>
+            <h2>Sube tu diseño</h2>
+            <p>Estás enviando desde: <strong id="uploadUserEmailDisplay"></strong></p>
+            <form id="uploadForm" onsubmit="submitDesign(event)">
+                <div class="campo-voto">
+                    <input type="text" id="upNombre" placeholder="Tu Nombre Completo" required>
+                </div>
+                <div class="campo-voto">
+                    <input type="text" id="upTitulo" placeholder="Título de tu diseño (se mostrará en la galería)"
+                        required>
+                </div>
+                <div class="campo-voto">
+                    <select id="upUnidad" required>
+                        <option value="" disabled selected>Selecciona tu Rama / Unidad...</option>
+                        <option value="Golondrinas">Golondrinas</option>
+                        <option value="Manada">Manada</option>
+                        <option value="Compañia">Compañia</option>
+                        <option value="Tropa">Tropa</option>
+                        <option value="Avanzada">Avanzada</option>
+                        <option value="Clan">Clan</option>
+                        <option value="Apoderados">Apoderados</option>
+                    </select>
+                </div>
+                <div class="campo-voto">
+                    <select id="upCategoria" required>
+                        <option value="" disabled selected>Elige la categoría a la que deseas subir...</option>
+                        <option value="Innato">A MANO</option>
+                        <option value="Digital">Talento Digital (Software)</option>
+                        <option value="IA">Talento IA (Generado por IA)</option>
+                    </select>
+                </div>
+                <div id="uploadTurnstileContainer" style="display:flex; justify-content:center; margin: 8px 0;"></div>
+                <div id="uploadError" class="error-voto" style="display:none;"></div>
+                <button type="submit" class="btn-confirmar-voto" id="uploadSubmitBtn">
+                    <i class="bi bi-send"></i> Enviar propuesta
+                </button>
+                <!-- Loading State -->
+                <button type="button" class="btn-confirmar-voto" id="uploadLoadingBtn"
+                    style="display:none; opacity: 0.7; cursor: not-allowed;">
+                    <i class="fas fa-circle-notch fa-spin"></i> Enviando...
+                </button>
+            </form>
+            <div class="exito-voto" id="uploadSuccess" style="display:none;">
+                <i class="bi bi-check-circle-fill"></i>
+                <p>¡Insignia recibida! Revisa tu correo de confirmación.</p>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" id="fileUpload" style="display: none;" accept="image/*,application/pdf">
+    <script src="assets/main.js?v=2.5"></script>
+</body>
+
+</html>

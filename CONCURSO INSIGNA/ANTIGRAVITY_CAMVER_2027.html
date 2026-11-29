@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CAMVER 2027 — Motor Completo 4 Escenas (Antigravity Edition)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Plus+Jakarta+Sans:wght@800&family=Space+Grotesk:wght@800;900&display=swap"
+        rel="stylesheet">
+
+    <style>
+        /* ==========================================================================
+       [AG-RULE-UI-02] TOKENS DE DISEÑO Y FÍSICA DE MOVIMIENTO (ZERO AI-SLOP)
+       ========================================================================== */
+        :root {
+            --camver-sage: #7A9A76;
+            --camver-forest: #1E3B28;
+            --camver-ochre: #D96B27;
+            --camver-gold: #E89B3C;
+            --sih-crimson: #A8131A;
+            --sih-cream: #F4CEB3;
+            --bg-paper: #EAE3D2;
+            --ink-dark: #2a2e2a;
+            --text-light: #F7F5F0;
+
+            --font-display: 'Space Grotesk', sans-serif;
+            --font-brand: 'Plus Jakarta Sans', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+
+            --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+            --ease-overshoot: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+            --shadow-sm: 3px 3px 0px var(--ink-dark);
+            --shadow-md: 5px 5px 0px var(--ink-dark);
+            --shadow-lg: 8px 8px 0px var(--ink-dark);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0c0d0e;
+            color: var(--text-light);
+            font-family: var(--font-brand);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+            gap: 14px;
+        }
+
+        /* BARRA DE CONTROLES DE PRODUCCIÓN ANTIGRAVITY */
+        .ag-SequenceController {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #141619;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 10px 16px;
+            border-radius: 10px;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+        }
+
+        .ag-btn {
+            background: #1c1f24;
+            color: var(--text-light);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            padding: 8px 13px;
+            border-radius: 6px;
+            font-family: var(--font-mono);
+            font-size: 0.76rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 180ms var(--ease-out-expo), background-color 180ms ease;
+        }
+
+        .ag-btn:hover {
+            background: #2a2f37;
+        }
+
+        .ag-btn:active {
+            transform: scale(0.97);
+        }
+
+        .ag-btn.active {
+            background: var(--sih-crimson);
+            border-color: var(--sih-cream);
+        }
+
+        .ag-btn.play-master {
+            background: var(--camver-sage);
+            color: var(--ink-dark);
+            border-color: var(--text-light);
+        }
+
+        /* ESCENARIO PRINCIPAL CON SOPORTE RESPONSIVO 9:16 Y 16:9 */
+        .stage-container {
+            position: relative;
+            overflow: hidden;
+            border: 3.5px solid var(--ink-dark);
+            background: var(--bg-paper);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+            transition: width 350ms var(--ease-out-expo), height 350ms var(--ease-out-expo);
+            max-width: 96vw;
+        }
+
+        .stage-container.ratio-9-16 {
+            width: min(440px, 94vw);
+            height: min(782px, 80vh);
+            aspect-ratio: 9 / 16;
+        }
+
+        .stage-container.ratio-16-9 {
+            width: min(960px, 94vw);
+            height: min(540px, calc(94vw * 9 / 16));
+            aspect-ratio: 16 / 9;
+        }
+
+        /* CAPA BASE DE CADA ESCENA */
+        .scene-layer {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .scene-layer.is-active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* Trama editorial de puntos (Halftone) */
+        .halftone {
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(var(--ink-dark) 1.25px, transparent 1.25px);
+            background-size: 14px 14px;
+            opacity: 0.12;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        /* ==========================================================================
+       ESCENA 1 (00:00 - 00:03.0): INTRO / IMPACTO (RETÍCULA + FLECHAS + CAMVER 2027)
+       ========================================================================== */
+        .s1-grid-bg {
+            position: absolute;
+            inset: 0;
+            background-color: var(--bg-paper);
+            background-image:
+                linear-gradient(to right, rgba(22, 24, 22, 0.08) 1.5px, transparent 1.5px),
+                linear-gradient(to bottom, rgba(22, 24, 22, 0.08) 1.5px, transparent 1.5px);
+            background-size: 32px 32px;
+            z-index: 1;
+        }
+
+        .s1-center-lockup {
+            position: absolute;
+            top: 48%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 6;
+            width: 100%;
+            animation: popOvershoot 650ms var(--ease-overshoot) both;
+        }
+
+        .s1-santa-logo-wrapper {
+            margin-top: 14px;
+            width: clamp(140px, 32vw, 190px);
+            height: clamp(140px, 32vw, 190px);
+            border-radius: 50%;
+            background: #FFFFFF;
+            border: 4px solid var(--ink-dark);
+            box-shadow: 6px 6px 0px var(--ink-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+            overflow: hidden;
+            animation: popScale 600ms var(--ease-overshoot) 180ms both;
+        }
+
+        .stage-container.ratio-16-9 .s1-santa-logo-wrapper {
+            width: 110px;
+            height: 110px;
+            margin-top: 6px;
+        }
+
+        .s1-santa-logo-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .s1-top-banner {
+            position: absolute;
+            top: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--ink-dark);
+            color: var(--camver-ochre);
+            font-family: var(--font-mono);
+            font-size: clamp(0.68rem, 2vw, 0.82rem);
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            padding: 6px 16px;
+            border: 2px solid var(--camver-ochre);
+            box-shadow: 4px 4px 0px var(--ink-dark);
+            border-radius: 8px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            z-index: 10;
+        }
+
+        .s1-bottom-banner {
+            position: absolute;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--camver-forest);
+            color: var(--text-light);
+            font-family: var(--font-mono);
+            font-size: clamp(0.65rem, 1.8vw, 0.78rem);
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            padding: 6px 16px;
+            border: 2px solid var(--ink-dark);
+            box-shadow: 4px 4px 0px var(--ink-dark);
+            border-radius: 8px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            z-index: 10;
+        }
+
+        .s1-camver-title {
+            font-family: var(--font-display);
+            font-size: clamp(4.2rem, 13vw, 6.5rem);
+            font-weight: 900;
+            color: #FFFFFF;
+            -webkit-text-stroke: 4px var(--ink-dark);
+            text-shadow: 8px 8px 0px var(--ink-dark);
+            letter-spacing: -0.03em;
+            line-height: 0.88;
+            transform: rotate(-2.5deg);
+        }
+
+        .stage-container.ratio-16-9 .s1-camver-title {
+            font-size: 7.2rem;
+        }
+
+        .s1-year-title {
+            font-family: var(--font-display);
+            font-size: clamp(3.8rem, 12vw, 5.8rem);
+            font-weight: 900;
+            color: var(--camver-ochre);
+            -webkit-text-stroke: 4px var(--ink-dark);
+            text-shadow: 8px 8px 0px var(--ink-dark);
+            letter-spacing: -0.02em;
+            line-height: 0.9;
+            transform: rotate(2deg);
+            margin-top: -6px;
+            animation: slideUpBounce 600ms var(--ease-overshoot) 120ms both;
+        }
+
+        .stage-container.ratio-16-9 .s1-year-title {
+            font-size: 6.8rem;
+        }
+
+        .s1-sticker-tag {
+            background: var(--sih-crimson);
+            color: var(--text-light);
+            font-family: var(--font-mono);
+            font-size: clamp(0.75rem, 2.2vw, 0.88rem);
+            font-weight: 900;
+            letter-spacing: 0.16em;
+            padding: 6px 18px;
+            border: 2.5px solid var(--ink-dark);
+            box-shadow: var(--shadow-sm);
+            border-radius: 8px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+        }
+
+        .s1-arrow-item {
+            position: absolute;
+            z-index: 5;
+            filter: drop-shadow(4px 4px 0px var(--ink-dark));
+            animation: popScale 500ms var(--ease-overshoot) both;
+        }
+
+        .s1-campfire-item {
+            position: absolute;
+            z-index: 5;
+            filter: drop-shadow(4px 4px 0px var(--ink-dark));
+            animation: popScale 550ms var(--ease-overshoot) 100ms both;
+        }
+
+        /* ==========================================================================
+       ESCENA 2 (00:03.0 - 00:06.0): EL EXPLORADOR (CORTE DE PAPEL + RETRATO LIMPIO + UBICACIÓN)
+       ========================================================================== */
+        .s2-paper-left {
+            position: absolute;
+            inset: 0;
+            background: var(--bg-paper);
+            clip-path: polygon(0 0, 52% 0, 38% 100%, 0% 100%);
+            z-index: 3;
+            border-right: 4px solid var(--ink-dark);
+            animation: wipeDiagonal 450ms var(--ease-out-expo) both;
+        }
+
+        .s2-ochre-accent {
+            position: absolute;
+            inset: 0;
+            background: var(--camver-ochre);
+            clip-path: polygon(44% 0, 58% 0, 44% 100%, 30% 100%);
+            z-index: 2;
+        }
+
+        /* Retrato vertical limpio sin recortes cuadrados */
+        .s2-scout-right {
+            position: absolute;
+            right: 0;
+            top: 0;
+            width: 72%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 15%;
+            z-index: 1;
+        }
+
+        .s2-scroll-text {
+            position: absolute;
+            left: 20px;
+            top: 14%;
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-family: var(--font-display);
+            font-size: clamp(2.8rem, 8vw, 4.2rem);
+            font-weight: 900;
+            color: var(--camver-forest);
+            letter-spacing: -0.02em;
+            z-index: 6;
+            animation: scrollUpStep 1.4s steps(12) infinite;
+        }
+
+        .s2-top-badge {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: var(--ink-dark);
+            color: #FFFFFF;
+            font-family: var(--font-mono);
+            font-size: clamp(0.7rem, 2vw, 0.82rem);
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            padding: 6px 14px;
+            border: 2px solid var(--bg-paper);
+            box-shadow: 3px 3px 0px var(--ink-dark);
+            border-radius: 6px;
+            text-transform: uppercase;
+            z-index: 15;
+        }
+
+        /* Banner de Ubicación Oficial en Escena 2 (Más grande, alegre y legible) */
+        .s2-location-banner {
+            position: absolute;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 92%;
+            max-width: 480px;
+            background: linear-gradient(135deg, #FFC107 0%, #FF9800 100%);
+            border: 4px solid var(--ink-dark);
+            box-shadow: 6px 6px 0px var(--ink-dark);
+            border-radius: 14px;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            z-index: 15;
+            animation: slideUpBounce 500ms var(--ease-overshoot) 250ms both;
+        }
+
+        .stage-container.ratio-16-9 .s2-location-banner {
+            bottom: 20px;
+            max-width: 620px;
+            padding: 10px 20px;
+        }
+
+        .s2-loc-pin-badge {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--sih-crimson);
+            border: 2.5px solid var(--ink-dark);
+            box-shadow: 2px 2px 0px var(--ink-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            flex-shrink: 0;
+        }
+
+        .s2-loc-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            flex: 1;
+        }
+
+        .s2-loc-label {
+            display: inline-block;
+            background: var(--ink-dark);
+            color: #FFE082;
+            font-family: var(--font-mono);
+            font-size: 0.65rem;
+            font-weight: 900;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 4px;
+            width: fit-content;
+        }
+
+        .s2-loc-title {
+            font-family: var(--font-display);
+            font-size: clamp(1.15rem, 3.6vw, 1.55rem);
+            font-weight: 900;
+            color: var(--ink-dark);
+            letter-spacing: -0.02em;
+            line-height: 1.05;
+        }
+
+        .s2-loc-sub {
+            font-family: var(--font-brand);
+            font-size: clamp(0.76rem, 2.3vw, 0.92rem);
+            font-weight: 800;
+            color: #3E2723;
+            line-height: 1.15;
+        }
+
+        /* ==========================================================================
+       ESCENA 3 (00:06.0 - 00:09.0): LA INSIGNIA (PARCHE BORDADO REAL CON "CAMVER 2027")
+       ========================================================================== */
+        .s3-burst-bg {
+            position: absolute;
+            inset: -40%;
+            background: repeating-conic-gradient(from 0deg,
+                    var(--bg-paper) 0deg 15deg,
+                    var(--camver-sage) 15deg 30deg);
+            animation: rotateStepped 4s steps(15) infinite;
+            z-index: 1;
+        }
+
+        .s3-top-banner {
+            position: absolute;
+            top: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #FFC107 0%, #FF9800 100%);
+            color: var(--ink-dark);
+            font-family: var(--font-display);
+            font-size: clamp(0.95rem, 3vw, 1.25rem);
+            font-weight: 900;
+            letter-spacing: 0.1em;
+            padding: 12px 32px;
+            border: 4px solid var(--ink-dark);
+            box-shadow: 6px 6px 0px var(--ink-dark);
+            border-radius: 14px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            z-index: 15;
+        }
+
+        .s3-patch-wrapper {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: clamp(290px, 72vw, 380px);
+            height: clamp(415px, 92vw, 545px);
+            z-index: 6;
+            animation: macroPatchPop 550ms var(--ease-overshoot) both;
+            filter: drop-shadow(8px 14px 0px var(--ink-dark)) drop-shadow(0 15px 30px rgba(0, 0, 0, 0.45));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stage-container.ratio-16-9 .s3-patch-wrapper {
+            width: 250px;
+            height: 358px;
+        }
+
+        .s3-real-patch-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .s3-date-pill-floating {
+            position: absolute;
+            bottom: 4.5%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, #D93829 0%, #B71C1C 100%);
+            color: #FFFFFF;
+            font-family: var(--font-display);
+            font-weight: 900;
+            font-size: clamp(1.05rem, 3.2vw, 1.35rem);
+            letter-spacing: 0.08em;
+            padding: 13px 36px;
+            border: 4px solid var(--ink-dark);
+            box-shadow: 7px 7px 0px var(--ink-dark);
+            white-space: nowrap;
+            z-index: 15;
+            border-radius: 14px;
+            text-transform: uppercase;
+        }
+
+        /* ==========================================================================
+       ESCENA 4 (00:09.0 - 00:12.0): CIERRE PATRÓN Z + SCOUT VERTICAL + LOGO SIH
+       ========================================================================== */
+        .s4-split-bg {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, var(--camver-sage) 0%, var(--camver-sage) 52%, var(--camver-ochre) 52%, var(--camver-ochre) 100%);
+            z-index: 1;
+        }
+
+        .stage-container.ratio-9-16 .s4-split-bg {
+            background: linear-gradient(180deg, var(--camver-sage) 0%, var(--camver-sage) 48%, var(--camver-ochre) 48%, var(--camver-ochre) 100%);
+        }
+
+        .s4-patron-z-layout {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            padding: 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .stage-container.ratio-16-9 .s4-patron-z-layout {
+            padding: 30px 44px;
+        }
+
+        /* Retrato vertical limpio del scout en Escena 4 (Elevado para llenar el espacio superior sin cubrir) */
+        .s4-scout-full-right {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 66%;
+            height: 82%;
+            object-fit: cover;
+            object-position: center 6%;
+            z-index: 6;
+            filter: contrast(1.05) drop-shadow(-10px 0 24px rgba(0, 0, 0, 0.55));
+            animation: slideInRight 600ms var(--ease-overshoot) 120ms both;
+        }
+
+        .stage-container.ratio-16-9 .s4-scout-full-right {
+            width: 48%;
+            height: 100%;
+            object-position: center 14%;
+        }
+
+        .stage-container.ratio-16-9 .s4-patron-z-layout {
+            padding: 34px 48px;
+        }
+
+        /* ZONA 1 (ARRIBA IZQUIERDA): ¡SÚMATE! */
+        .z1-anchor-top-left {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
+            animation: popScale 550ms var(--ease-overshoot) both;
+        }
+
+        .z1-tag {
+            background: linear-gradient(135deg, #D93829 0%, #B71C1C 100%);
+            color: #FFFFFF;
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            font-weight: 900;
+            padding: 6px 14px;
+            border: 2.5px solid var(--ink-dark);
+            box-shadow: 4px 4px 0px var(--ink-dark);
+            border-radius: 6px;
+            text-transform: uppercase;
+        }
+
+        .z1-sumate {
+            font-family: var(--font-display);
+            font-size: clamp(3.8rem, 12vw, 5.4rem);
+            font-weight: 900;
+            line-height: 0.88;
+            letter-spacing: -0.03em;
+            color: var(--text-light);
+            -webkit-text-stroke: 3.5px var(--ink-dark);
+            text-shadow: 7px 7px 0px var(--ink-dark);
+        }
+
+        .stage-container.ratio-16-9 .z1-sumate {
+            font-size: 5.2rem;
+        }
+
+        /* ZONA 2 (ARRIBA DERECHA): FECHAS OFICIALES DESTACADAS */
+        .z2-anchor-top-right {
+            position: absolute;
+            top: 26px;
+            right: 26px;
+            background: linear-gradient(135deg, #FFFDE7 0%, #FFF59D 100%);
+            color: var(--ink-dark);
+            border: 3.5px solid var(--ink-dark);
+            box-shadow: 6px 6px 0px var(--ink-dark);
+            padding: 8px 18px;
+            text-align: right;
+            z-index: 14;
+            animation: slideInRight 500ms var(--ease-out-expo) 100ms both;
+            border-radius: 12px;
+        }
+
+        .stage-container.ratio-16-9 .z2-anchor-top-right {
+            top: 34px;
+            right: 48px;
+        }
+
+        .z2-label {
+            display: inline-block;
+            background: #D93829;
+            color: #FFFFFF;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            font-weight: 900;
+            letter-spacing: 0.12em;
+            padding: 2px 8px;
+            border-radius: 4px;
+            margin-bottom: 3px;
+        }
+
+        .z2-dates {
+            display: block;
+            font-family: var(--font-display);
+            font-size: 1.18rem;
+            font-weight: 900;
+            color: var(--ink-dark);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ZONA 3 (DIAGONAL CENTRAL): RELATO DE APOYO REORDENADO Y VIVIFICADO */
+        .z1-institutions-916 {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .stage-container.ratio-9-16 .z1-institutions-916 {
+            display: flex;
+        }
+
+        .z3-institutions-169 {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .stage-container.ratio-9-16 .z3-institutions-169 {
+            display: none;
+        }
+
+        .z3-diagonal-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+            margin: auto 0;
+            z-index: 12;
+            max-width: 54%;
+            animation: slideInLeft 550ms var(--ease-out-expo) 180ms both;
+        }
+
+        .stage-container.ratio-9-16 .z3-diagonal-group {
+            margin-top: 26px;
+            margin-bottom: auto;
+        }
+
+        .z3-group-title {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #FF9800 0%, #E65100 100%);
+            color: #FFFFFF;
+            padding: 6px 14px;
+            border: 3px solid var(--ink-dark);
+            box-shadow: 4px 4px 0px var(--ink-dark);
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        .z3-group-ribbon {
+            font-family: var(--font-display);
+            font-size: 1.15rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #D93829 0%, #B71C1C 100%);
+            color: #FFFFFF;
+            padding: 6px 16px;
+            border: 3px solid var(--ink-dark);
+            box-shadow: 4px 4px 0px var(--ink-dark);
+            border-radius: 8px;
+            white-space: nowrap;
+        }
+
+        .z3-camver-badge {
+            font-family: var(--font-display);
+            font-size: 1.55rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #FFC107 0%, #FF9800 100%);
+            color: var(--ink-dark);
+            padding: 6px 18px;
+            border: 3px solid var(--ink-dark);
+            box-shadow: 5px 5px 0px var(--ink-dark);
+            border-radius: 10px;
+            letter-spacing: 0.05em;
+            white-space: nowrap;
+        }
+
+        .z3-pills-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 4px;
+        }
+
+        .z3-pill {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 900;
+            padding: 5px 12px;
+            border-radius: 6px;
+            border: 2.5px solid var(--ink-dark);
+            box-shadow: 3px 3px 0px var(--ink-dark);
+            width: fit-content;
+            white-space: nowrap;
+        }
+
+        .z3-pill.yellow {
+            background: linear-gradient(135deg, #FFFDE7 0%, #FFE082 100%);
+            color: var(--ink-dark);
+        }
+
+        .z3-pill.green {
+            background: linear-gradient(135deg, #E8F5E9 0%, #A5D6A7 100%);
+            color: #0E3813;
+        }
+
+        .s4-scout-cutout-card {
+            position: absolute;
+            right: 16px;
+            bottom: 112px;
+            width: 205px;
+            height: 295px;
+            border: 3px solid var(--ink-dark);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            transform: rotate(-1.5deg);
+            z-index: 9;
+            animation: popScale 650ms var(--ease-overshoot) 140ms both;
+        }
+
+        .stage-container.ratio-16-9 .s4-scout-cutout-card {
+            right: 48px;
+            bottom: 34px;
+            width: 295px;
+            height: 365px;
+        }
+
+        .s4-scout-cutout-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 20%;
+        }
+
+        /* ZONA 4 (ANCLA TERMINAL ABAJO): LOGO OFICIAL SIH + 2027 AMPLIADO EN AMBOS FORMATOS */
+        .z4-terminal-lockup {
+            display: inline-flex;
+            align-items: center;
+            gap: 16px;
+            background: linear-gradient(135deg, #1C231C 0%, #111611 100%);
+            padding: 12px 22px;
+            border: 4px solid #FFC107;
+            box-shadow: 8px 8px 0px var(--ink-dark);
+            border-radius: 16px;
+            max-width: 58%;
+            z-index: 15;
+            animation: slideUpBounce 600ms var(--ease-overshoot) 280ms both;
+        }
+
+        .sih-seal-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid #D93829;
+            background: #FFF8E7;
+            flex-shrink: 0;
+        }
+
+        .sih-seal-circle img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scale(1.03);
+        }
+
+        .z4-year-col {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .z4-year-2027 {
+            font-family: var(--font-display);
+            font-size: 3.8rem;
+            font-weight: 900;
+            line-height: 0.88;
+            color: var(--text-light);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .z4-dates-sub {
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: #FFC107;
+            margin-top: 4px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* BARRA DE PROGRESO DE TIEMPO (0.0s a 6.0s) */
+        .timeline-progress-track {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: rgba(22, 24, 22, 0.5);
+            z-index: 50;
+        }
+
+        .timeline-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: var(--sih-crimson);
+        }
+
+        /* ANIMACIONES FÍSICAS DETERMINISTAS */
+        @keyframes s1CameraPush {
+            0% {
+                transform: scale(1.12);
+            }
+
+            100% {
+                transform: scale(1.0);
+            }
+        }
+
+        @keyframes popOvershootLeft {
+            0% {
+                opacity: 0;
+                transform: translateY(-50%) rotate(-90deg) scale(0.7);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(-50%) rotate(-90deg) scale(1);
+            }
+        }
+
+        @keyframes wipeDiagonal {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            100% {
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes scrollUpStep {
+            0% {
+                transform: rotate(180deg) translateY(0);
+            }
+
+            100% {
+                transform: rotate(180deg) translateY(40px);
+            }
+        }
+
+        @keyframes rotateStepped {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes macroPatchPop {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.35) rotate(-12deg);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1) rotate(0deg);
+            }
+        }
+
+        @keyframes popScale {
+            0% {
+                opacity: 0;
+                transform: scale(0.75);
+            }
+
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes slideInRight {
+            0% {
+                opacity: 0;
+                transform: translateX(35px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideInLeft {
+            0% {
+                opacity: 0;
+                transform: translateX(-35px);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        @keyframes slideUpBounce {
+            0% {
+                opacity: 0;
+                transform: translateY(35px) scale(0.9);
+            }
+
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* ==========================================================================
+           REGLAS RESPONSIVAS Y MEDIA QUERIES PARA 9:16 (MOBILE Y PANTALLAS ESTRECHAS)
+           ========================================================================== */
+        @media (max-width: 520px) {
+            body {
+                padding: 8px;
+                gap: 8px;
+            }
+
+            .ag-SequenceController {
+                padding: 6px 10px;
+                gap: 5px;
+            }
+
+            .ag-btn {
+                padding: 6px 10px;
+                font-size: 0.7rem;
+            }
+
+            .s1-camver-title {
+                font-size: 4.8rem !important;
+                -webkit-text-stroke: 3.5px var(--ink-dark) !important;
+            }
+
+            .s1-year-title {
+                font-size: 4.2rem !important;
+                -webkit-text-stroke: 3.5px var(--ink-dark) !important;
+            }
+
+            .s2-scroll-text {
+                font-size: 3.2rem !important;
+                left: 10px !important;
+            }
+
+            .s2-location-banner {
+                padding: 10px 14px !important;
+                bottom: 14px !important;
+                width: 94% !important;
+                gap: 10px !important;
+            }
+
+            .s2-loc-pin-badge {
+                width: 36px !important;
+                height: 36px !important;
+                font-size: 1.15rem !important;
+            }
+
+            .s2-loc-title {
+                font-size: 1.18rem !important;
+            }
+
+            .s2-loc-sub {
+                font-size: 0.78rem !important;
+            }
+
+            .s3-patch-wrapper {
+                width: 285px !important;
+                height: 408px !important;
+            }
+
+            .z1-sumate {
+                font-size: 3.6rem !important;
+                -webkit-text-stroke: 3px var(--ink-dark) !important;
+            }
+
+            .z2-anchor-top-right {
+                top: 16px !important;
+                right: 16px !important;
+                padding: 6px 12px !important;
+            }
+
+            .z2-dates {
+                font-size: 1.05rem !important;
+            }
+
+            .z3-group-title {
+                font-size: 1.35rem !important;
+            }
+
+            .z3-group-ribbon {
+                font-size: 1.05rem !important;
+                padding: 5px 10px !important;
+            }
+
+            .z3-camver-badge {
+                font-size: 2.2rem !important;
+                padding: 4px 12px !important;
+            }
+
+            .z4-terminal-lockup {
+                padding: 8px 16px !important;
+                gap: 12px !important;
+                bottom: 16px !important;
+                left: 16px !important;
+            }
+
+            .sih-seal-circle {
+                width: 65px !important;
+                height: 65px !important;
+            }
+
+            .z4-year-2027 {
+                font-size: 2.8rem !important;
+            }
+
+            .z4-dates-sub {
+                font-size: 0.78rem !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- PANEL DE CONTROL DE PRODUCCIÓN ANTIGRAVITY -->
+    <nav class="ag-SequenceController" aria-label="Controles de secuencia CAMVER 2027">
+        <button type="button" class="ag-btn play-master" onclick="playFullReel()">
+            ▶ REPRODUCIR REEL COMPLETO (12.0s + SFX)
+        </button>
+        <button type="button" class="ag-btn active" id="btn-916" onclick="switchRatio('9:16')">9:16 Vertical</button>
+        <button type="button" class="ag-btn" id="btn-169" onclick="switchRatio('16:9')">16:9 Horizontal</button>
+        <button type="button" class="ag-btn" onclick="showScene(1)">01. Intro</button>
+        <button type="button" class="ag-btn" onclick="showScene(2)">02. Explorador</button>
+        <button type="button" class="ag-btn" onclick="showScene(3)">03. Insignia</button>
+        <button type="button" class="ag-btn" onclick="showScene(4)">04. Cierre Patrón Z</button>
+    </nav>
+
+    <!-- ESCENARIO INTERACTIVO -->
+    <div class="stage-container ratio-9-16" id="stage">
+
+        <!-- ESCENA 1: 00:00.0 - 00:03.0 (INTRO / IMPACTO - STORYBOARD) -->
+        <section class="scene-layer" id="scene-1">
+            <div class="s1-grid-bg"></div>
+            <div class="halftone"></div>
+
+            <!-- Flechas convergentes cómics -->
+            <svg class="s1-arrow-item" style="top: 10%; left: 8%; transform: rotate(45deg);" width="55" height="55"
+                viewBox="0 0 100 100">
+                <path d="M20 40H52V22L86 50L52 78V60H20V40Z" fill="#D96B27" stroke="#161816" stroke-width="5"
+                    stroke-linejoin="round" />
+            </svg>
+            <svg class="s1-arrow-item" style="top: 8%; right: 10%; transform: rotate(135deg);" width="50" height="50"
+                viewBox="0 0 100 100">
+                <path d="M20 40H52V22L86 50L52 78V60H20V40Z" fill="#F2A93B" stroke="#161816" stroke-width="5"
+                    stroke-linejoin="round" />
+            </svg>
+            <svg class="s1-arrow-item" style="bottom: 14%; right: 10%; transform: rotate(220deg);" width="60"
+                height="60" viewBox="0 0 100 100">
+                <path d="M20 40H52V22L86 50L52 78V60H20V40Z" fill="#D96B27" stroke="#161816" stroke-width="5"
+                    stroke-linejoin="round" />
+            </svg>
+            <svg class="s1-arrow-item" style="bottom: 16%; left: 8%; transform: rotate(315deg);" width="48" height="48"
+                viewBox="0 0 100 100">
+                <path d="M20 40H52V22L86 50L52 78V60H20V40Z" fill="#FFFFFF" stroke="#161816" stroke-width="5"
+                    stroke-linejoin="round" />
+            </svg>
+
+            <!-- Fogatas estilizadas -->
+            <svg class="s1-campfire-item" style="top: 18%; right: 20%;" width="55" height="55" viewBox="0 0 100 100">
+                <rect x="16" y="74" width="68" height="14" rx="7" transform="rotate(-15 50 81)" fill="#6B3A1C"
+                    stroke="#161816" stroke-width="4" />
+                <rect x="16" y="74" width="68" height="14" rx="7" transform="rotate(15 50 81)" fill="#8B4A22"
+                    stroke="#161816" stroke-width="4" />
+                <path d="M50 12C50 12 68 34 68 56C68 70 59.9 80 50 80C40.1 80 32 70 32 56C32 38 42 26 50 12Z"
+                    fill="#D96B27" stroke="#161816" stroke-width="4" />
+                <path d="M50 28C50 28 62 44 62 60C62 70 56 76 50 76C44 76 38 70 38 60C38 48 45 38 50 28Z" fill="#F2A93B"
+                    stroke="#161816" stroke-width="3" />
+            </svg>
+            <svg class="s1-campfire-item" style="bottom: 20%; left: 18%;" width="60" height="60" viewBox="0 0 100 100">
+                <rect x="16" y="74" width="68" height="14" rx="7" transform="rotate(-15 50 81)" fill="#6B3A1C"
+                    stroke="#161816" stroke-width="4" />
+                <rect x="16" y="74" width="68" height="14" rx="7" transform="rotate(15 50 81)" fill="#8B4A22"
+                    stroke="#161816" stroke-width="4" />
+                <path d="M50 12C50 12 68 34 68 56C68 70 59.9 80 50 80C40.1 80 32 70 32 56C32 38 42 26 50 12Z"
+                    fill="#D96B27" stroke="#161816" stroke-width="4" />
+                <path d="M50 28C50 28 62 44 62 60C62 70 56 76 50 76C44 76 38 70 38 60C38 48 45 38 50 28Z" fill="#F2A93B"
+                    stroke="#161816" stroke-width="3" />
+            </svg>
+
+            <!-- Titular central CAMVER 2027 y banners de encuadre -->
+            <div class="s1-top-banner">GRUPO GUÍAS Y SCOUTS SANTA ISABEL DE HUNGRÍA</div>
+            <div class="s1-center-lockup">
+                <span class="s1-sticker-tag">CAMPAMENTO DE VERANO</span>
+                <div class="s1-camver-title">CAMVER</div>
+                <div class="s1-year-title">2027</div>
+                <div class="s1-santa-logo-wrapper">
+                    <img src="assets/logo/LOGO_SANTA.png" alt="Grupo Guías y Scouts Santa Isabel de Hungría"
+                        class="s1-santa-logo-img" />
+                </div>
+            </div>
+            <div class="s1-bottom-banner">30 ENERO — 06 FEBRERO 2027 // ¡VIVE LA AVENTURA!</div>
+        </section>
+
+        <!-- ESCENA 2: 00:03.0 - 00:06.0 (EL EXPLORADOR - RETRATO LIMPIO + CAMPING DON MEMO) -->
+        <section class="scene-layer" id="scene-2">
+            <img src="assets/scout_clean_portrait.jpg" alt="Explorador Scout CAMVER 2027" class="s2-scout-right" />
+            <div class="s2-ochre-accent"></div>
+            <div class="s2-paper-left">
+                <div class="halftone"></div>
+                <div class="s2-scroll-text">CAMVER</div>
+            </div>
+            <div class="s2-top-badge">CAMPAMENTO EN ACCIÓN // CAMVER 2027</div>
+
+            <!-- Banner Oficial de Ubicación Solicitado -->
+            <div class="s2-location-banner">
+                <div class="s2-loc-pin-badge">📍</div>
+                <div class="s2-loc-text">
+                    <span class="s2-loc-label">LUGAR OFICIAL // CAMVER 2027</span>
+                    <span class="s2-loc-title">Camping Don Memo</span>
+                    <span class="s2-loc-sub">San Fabián de Alico – Región del Maule</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ESCENA 3: 00:06.0 - 00:09.0 (LA INSIGNIA - PARCHE FÍSICO BORDADO CON CAMVER 2027) -->
+        <section class="scene-layer" id="scene-3">
+            <div class="s3-burst-bg"></div>
+            <div class="halftone"></div>
+            <div class="s3-top-banner">CONCURSO OFICIAL // DISEÑO DE INSIGNIA</div>
+
+            <!-- Insignia Oficial Limpia Vectorial sin fondo ni overlay -->
+            <div class="s3-patch-wrapper">
+                <img src="assets/insignia_vector_clean.png" alt="Insignia Oficial CAMVER 2027"
+                    class="s3-real-patch-img" />
+            </div>
+
+            <div class="s3-date-pill-floating">INSIGNIA OFICIAL // CAMVER 2027</div>
+        </section>
+
+        <!-- ESCENA 4: 00:09.0 - 00:12.0 (CIERRE PATRÓN Z + SCOUT VERTICAL + LOGO SIH) -->
+        <section class="scene-layer is-active" id="scene-4">
+            <div class="s4-split-bg"></div>
+            <div class="halftone"></div>
+
+            <!-- Retrato vertical completo del scout a la derecha (Sin recorte cuadrado) -->
+            <img src="assets/scout_clean_portrait.jpg" alt="Scout señalando el llamado oficial"
+                class="s4-scout-full-right" />
+
+            <div class="s4-patron-z-layout">
+                <!-- ZONA 1: Ancla Principal (¡SÚMATE!) -->
+                <header class="z1-anchor-top-left">
+                    <span class="z1-tag">CAMPAMENTO DE VERANO</span>
+                    <h1 class="z1-sumate">¡SÚMATE!</h1>
+                    <div class="z1-institutions-916">
+                        <span class="z3-group-title">GRUPO GUÍAS Y SCOUTS</span>
+                        <span class="z3-group-ribbon">SANTA ISABEL DE HUNGRÍA</span>
+                    </div>
+                </header>
+
+                <!-- ZONA 2: Ancla Secundaria (Fechas) -->
+                <aside class="z2-anchor-top-right">
+                    <span class="z2-label">FECHAS OFICIALES</span>
+                    <span class="z2-dates">30 ENE — 06 FEB</span>
+                </aside>
+
+                <!-- ZONA 3: Relato de Apoyo (CAMVER 2027 + Ubicación) -->
+                <main class="z3-diagonal-group">
+                    <div class="z3-institutions-169">
+                        <span class="z3-group-title">GRUPO GUÍAS Y SCOUTS</span>
+                        <span class="z3-group-ribbon">SANTA ISABEL DE HUNGRÍA</span>
+                    </div>
+                    <div class="z3-camver-badge">CAMVER 2027</div>
+                    <div class="z3-pills-row">
+                        <span class="z3-pill yellow">📍 CAMPING DON MEMO // SAN FABIÁN</span>
+                        <span class="z3-pill green">⛺ NATURALEZA, TRADICIÓN Y AVENTURA</span>
+                    </div>
+                </main>
+
+                <!-- ZONA 4: Ancla Terminal (Logo Oficial SIH + 2027 Ampliado) -->
+                <footer class="z4-terminal-lockup">
+                    <div class="sih-seal-circle">
+                        <img src="assets/logo_sih.png" alt="Escudo Grupo Guía Scout Santa Isabel de Hungría" />
+                    </div>
+                    <div class="z4-year-col">
+                        <span class="z4-year-2027">2027</span>
+                        <span class="z4-dates-sub">¡CONTACTA AL EQUIPO DE CAMPAMENTO!</span>
+                    </div>
+                </footer>
+            </div>
+        </section>
+
+        <div class="timeline-progress-track">
+            <div class="timeline-progress-bar" id="progress-bar"></div>
+        </div>
+    </div>
+
+    <script>
+        let timers = [];
+        let audioCtx = null;
+
+        /* Sintetizador de SFX Táctil (Web Audio API) para previsualizar el ritmo sonoro */
+        function triggerTactileSFX(type) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'kick') {
+                    osc.frequency.setValueAtTime(140, now);
+                    osc.frequency.exponentialRampToValueAtTime(35, now + 0.14);
+                    gain.gain.setValueAtTime(0.5, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'click') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(120, now + 0.06);
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.07);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
+                } else if (type === 'stamp') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(55, now + 0.22);
+                    gain.gain.setValueAtTime(0.6, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+                    osc.start(now);
+                    osc.stop(now + 0.24);
+                }
+            } catch (e) { }
+        }
+
+        let bgAudio = null;
+
+        function clearAllTimers() {
+            timers.forEach(t => clearTimeout(t));
+            timers = [];
+            if (bgAudio) {
+                try { bgAudio.pause(); bgAudio.currentTime = 0; } catch (e) { }
+            }
+        }
+
+        function showScene(num, sfx = 'click') {
+            document.querySelectorAll('.scene-layer').forEach((el, idx) => {
+                if (idx + 1 === num) {
+                    el.classList.add('is-active');
+                    const clone = el.cloneNode(true);
+                    el.parentNode.replaceChild(clone, el);
+                } else {
+                    el.classList.remove('is-active');
+                }
+            });
+            triggerTactileSFX(sfx);
+        }
+
+        function playFullReel() {
+            clearAllTimers();
+            try {
+                if (!bgAudio) {
+                    bgAudio = new Audio('assets/daynigthmorning-choose-motivation-281450.mp3');
+                }
+                bgAudio.currentTime = 0;
+                bgAudio.volume = 0.85;
+                bgAudio.play().catch(() => { });
+                setTimeout(() => {
+                    let vol = 0.85;
+                    const fade = setInterval(() => {
+                        vol -= 0.1;
+                        if (vol <= 0.05) {
+                            if (bgAudio) bgAudio.pause();
+                            clearInterval(fade);
+                        } else {
+                            if (bgAudio) bgAudio.volume = vol;
+                        }
+                    }, 100);
+                }, 18500);
+            } catch (e) { }
+
+            const bar = document.getElementById('progress-bar');
+            bar.style.transition = 'none';
+            bar.style.width = '0%';
+            void bar.offsetWidth;
+            bar.style.transition = 'width 20000ms linear';
+            bar.style.width = '100%';
+
+            showScene(1, 'kick');
+            timers.push(setTimeout(() => showScene(2, 'click'), 5000));
+            timers.push(setTimeout(() => showScene(3, 'kick'), 10000));
+            timers.push(setTimeout(() => showScene(4, 'stamp'), 15000));
+        }
+
+        function switchRatio(ratio) {
+            const stage = document.getElementById('stage');
+            document.getElementById('btn-916').classList.toggle('active', ratio === '9:16');
+            document.getElementById('btn-169').classList.toggle('active', ratio === '16:9');
+            stage.classList.toggle('ratio-9-16', ratio === '9:16');
+            stage.classList.toggle('ratio-16-9', ratio === '16:9');
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,83 @@
+// ============================================================
+// _variables-espaciado-evaluacion.scss
+// Espaciado, Layout, Radios y Sombras del Formulario
+// ============================================================
+
+// --- Escala de Espaciado (base 4px) ---
+$espaciado-1:   0.25rem;    // 4px
+$espaciado-2:   0.5rem;     // 8px
+$espaciado-3:   0.75rem;    // 12px
+$espaciado-4:   1rem;       // 16px
+$espaciado-5:   1.25rem;    // 20px
+$espaciado-6:   1.5rem;     // 24px
+$espaciado-8:   2rem;       // 32px
+$espaciado-10:  2.5rem;     // 40px
+$espaciado-12:  3rem;       // 48px
+$espaciado-16:  4rem;       // 64px
+
+// --- Contenedores ---
+$ancho-maximo-formulario:          960px;
+$ancho-maximo-contenido-seccion:   100%;
+$padding-horizontal-contenedor:    clamp(1rem, 3vw, 2rem);
+$margen-vertical-seccion:          clamp(1.5rem, 4vw, 2rem);
+
+// --- Bootstrap Container ---
+$container-max-widths: (
+  sm:  540px,
+  md:  720px,
+  lg:  960px,
+  xl:  980px,
+  xxl: 980px,
+);
+
+// --- Radios de Borde ---
+$radio-borde-pequenio:             4px;
+$radio-borde-medio:                8px;
+$radio-borde-grande:               12px;
+$radio-borde-extra-grande:         16px;
+$radio-borde-completo:             50%;
+$radio-borde-pastilla:             9999px;
+$border-radius:                    $radio-borde-medio;
+$border-radius-lg:                 $radio-borde-grande;
+$border-radius-sm:                 $radio-borde-pequenio;
+$border-radius-pill:               $radio-borde-pastilla;
+
+// --- Sombras ---
+$sombra-tarjeta-base:              0 1px 3px rgba(0,0,0,0.10), 0 1px 2px rgba(0,0,0,0.06);
+$sombra-tarjeta-elevada:           0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+$sombra-formulario-principal:      0 10px 40px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.08);
+$sombra-encabezado-institucional:  0 4px 16px rgba(0,43,92,0.30);
+$sombra-boton-primario:            0 2px 8px rgba(0,43,92,0.30);
+$sombra-boton-peligro:             0 2px 8px rgba(204,74,20,0.30);
+$sombra-boton-exito:               0 2px 8px rgba(0,133,63,0.30);
+$sombra-boton-exportar:            0 2px 8px rgba(0,133,63,0.25);
+$sombra-radio-seleccionado:        inset 0 2px 4px rgba(0,0,0,0.15);
+$sombra-input-focus:               0 0 0 3px rgba(0,43,92,0.18);
+
+// --- Transiciones y Duración ---
+$duracion-transicion-rapida:       150ms;
+$duracion-transicion-normal:       220ms;
+$duracion-transicion-lenta:        350ms;
+$curva-bezier-estandar:            cubic-bezier(0.4, 0.0, 0.2, 1);
+$curva-bezier-entrada:             cubic-bezier(0.0, 0.0, 0.2, 1);
+$curva-bezier-salida:              cubic-bezier(0.4, 0.0, 1, 1);
+
+// --- Z-Index ---
+$z-indice-base:           0;
+$z-indice-flotante:       10;
+$z-indice-toast:          1050;
+$z-indice-pdf-oculto:     -9999;
+
+// --- Tamaños de Radio-Button personalizado ---
+$tamanio-boton-radio-evaluacion:   44px;
+$tamanio-indicador-progreso:       8px;
+
+// --- Breakpoints responsive ---
+$punto-quiebre-movil:              576px;
+$punto-quiebre-tablet:             768px;
+$punto-quiebre-escritorio:         992px;
+$punto-quiebre-escritorio-grande:  1200px;
+
+// --- Alto mínimo barras de progreso ---
+$alto-barra-progreso-dimension:    8px;
+$alto-barra-progreso-total:        12px;

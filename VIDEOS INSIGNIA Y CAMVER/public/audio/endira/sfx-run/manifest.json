@@ -1,0 +1,128 @@
+{
+ "theme": null,
+ "format": "wav",
+ "formats": [
+  "wav"
+ ],
+ "sounds": [
+  {
+   "name": "step_1",
+   "file": "step_1.wav",
+   "files": [
+    "step_1.wav"
+   ],
+   "sound": "step/concrete",
+   "dur_s": 0.957,
+   "lufs_max": -14.6,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 5,
+    "recording": "recording 1 of 5"
+   }
+  },
+  {
+   "name": "step_2",
+   "file": "step_2.wav",
+   "files": [
+    "step_2.wav"
+   ],
+   "sound": "step/concrete",
+   "dur_s": 0.335,
+   "lufs_max": -17.1,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 2,
+    "of": 5,
+    "recording": "recording 2 of 5"
+   }
+  },
+  {
+   "name": "step_3",
+   "file": "step_3.wav",
+   "files": [
+    "step_3.wav"
+   ],
+   "sound": "step/concrete",
+   "dur_s": 0.862,
+   "lufs_max": -17.8,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 3,
+    "of": 5,
+    "recording": "recording 3 of 5"
+   }
+  },
+  {
+   "name": "step_4",
+   "file": "step_4.wav",
+   "files": [
+    "step_4.wav"
+   ],
+   "sound": "step/concrete",
+   "dur_s": 0.419,
+   "lufs_max": -17.8,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 4,
+    "of": 5,
+    "recording": "recording 4 of 5"
+   }
+  },
+  {
+   "name": "skid_brake",
+   "file": "skid_brake.wav",
+   "files": [
+    "skid_brake.wav"
+   ],
+   "sound": "slide/sweep",
+   "dur_s": 0.31,
+   "lufs_max": -14.0,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 1,
+    "of": 1,
+    "recording": "recording 1 of 1"
+   }
+  },
+  {
+   "name": "sprint_burst",
+   "file": "sprint_burst.wav",
+   "files": [
+    "sprint_burst.wav"
+   ],
+   "sound": "whoosh/fast",
+   "dur_s": 0.279,
+   "lufs_max": -19.6,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 3,
+    "of": 3,
+    "recording": "recording 3 of 3"
+   }
+  },
+  {
+   "name": "dest_skid",
+   "file": "dest_skid.wav",
+   "files": [
+    "dest_skid.wav"
+   ],
+   "sound": "swoosh/in",
+   "dur_s": 1.109,
+   "lufs_max": -14.0,
+   "loop": false,
+   "ok": true,
+   "member": {
+    "n": 2,
+    "of": 4,
+    "recording": "recording 2 of 4"
+   }
+  }
+ ]
+}

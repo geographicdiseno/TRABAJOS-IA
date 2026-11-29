@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es" dir="ltr">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Segunda Jornada de Evaluación Trimestral - Grupo Santa Isabel de Hungría</title>
+
+  <!-- SEO Básico -->
+  <meta name="description"
+    content="Formulario de evaluación de desempeño de dirigentes AGSCh - Distrito Pila del Ganso.">
+  <meta name="theme-color" content="#002b5c">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="activos/logo/LOGO_SANTA.png">
+
+  <!-- Preconexiones -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <!-- Tipografía: Plus Jakarta Sans (única familia) -->
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+
+  <!-- CSS Principal -->
+  <link rel="stylesheet" href="estilos/css/principal.css?v=5">
+
+  <!-- Font Awesome 6.4.0 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    .modal-vista-previa-fondo {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 31, 68, 0.72);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 10000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding:
+        max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+    }
+
+    .modal-vista-previa-contenido {
+      background: var(--color-fondo-tarjeta, #ffffff);
+      border-radius: var(--radio-grande, 12px);
+      border: 1px solid var(--color-borde-gris-suave, #e5e7eb);
+      box-shadow: 0 20px 45px rgba(0, 31, 68, 0.24), 0 4px 12px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 820px;
+      height: 90vh;
+      height: 90dvh;
+      max-height: 90vh;
+      max-height: 90dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-vista-previa-contenido.modal-vista-previa-compacto {
+      height: auto;
+      max-width: 540px;
+    }
+
+    .modal-vista-previa-cabecera {
+      flex-shrink: 0;
+      padding: clamp(0.875rem, 2.5vw, 1.25rem) clamp(1rem, 3vw, 1.5rem) 0.75rem;
+      border-bottom: 1px solid var(--color-borde-gris-suave, #e5e7eb);
+      background: var(--color-fondo-tarjeta, #ffffff);
+    }
+
+    .modal-vista-previa-titulo {
+      margin: 0;
+      color: var(--color-institucional-azul, #002b5c);
+      font-size: var(--texto-titulo, 1.125rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      text-align: center;
+    }
+
+    .modal-vista-previa-cuerpo {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      padding: clamp(0.875rem, 2.5vw, 1.25rem) clamp(1rem, 3vw, 1.5rem);
+      display: flex;
+      flex-direction: column;
+      gap: 0.875rem;
+    }
+
+    .modal-vista-previa-subbarra {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.625rem;
+      padding: 0.625rem 0.875rem;
+      background: var(--color-fondo-seccion-gris, #f9fafb);
+      border: 1px solid var(--color-borde-gris-suave, #e5e7eb);
+      border-radius: var(--radio-medio, 8px);
+      font-size: var(--texto-meta, 0.8125rem);
+      color: var(--color-texto-secundario, #374151);
+      flex-shrink: 0;
+    }
+
+    .modal-vista-previa-resumen-movil {
+      background: var(--color-fondo-seccion-gris, #f9fafb);
+      border: 1px solid var(--color-borde-gris-suave, #e5e7eb);
+      border-radius: var(--radio-medio, 8px);
+      padding: 0.875rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      font-size: var(--texto-cuerpo, 0.9375rem);
+      color: var(--color-texto-primario, #111827);
+    }
+
+    .modal-vista-previa-dato-fila {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--color-borde-gris-suave, #e5e7eb);
+    }
+
+    .modal-vista-previa-dato-fila:last-of-type {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .modal-vista-previa-dato-etiqueta {
+      color: var(--color-texto-terciario, #6b7280);
+      font-weight: 500;
+      font-size: var(--texto-meta, 0.8125rem);
+      flex-shrink: 0;
+    }
+
+    .modal-vista-previa-dato-valor {
+      font-weight: 600;
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .modal-vista-previa-destino-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.375rem;
+      font-size: var(--texto-meta, 0.8125rem);
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .modal-vista-previa-destino-pill.destino-verificado {
+      color: var(--color-institucional-verde, #00853f);
+    }
+
+    .modal-vista-previa-destino-pill.destino-base {
+      color: var(--color-institucional-azul, #002b5c);
+    }
+
+    .enlace-descarga-pdf-respaldo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.875rem;
+      min-height: 40px;
+      border-radius: var(--radio-medio, 8px);
+      border: 1px solid var(--color-borde-azul-claro, #bfdbfe);
+      background: var(--color-fondo-azul-muy-claro, #eff6ff);
+      color: var(--color-institucional-azul, #002b5c);
+      font-size: var(--texto-meta, 0.8125rem);
+      font-weight: 600;
+      text-decoration: none;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: background 200ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .enlace-descarga-pdf-respaldo:hover {
+        background: #dbeafe;
+        border-color: var(--color-institucional-azul-claro, #0a4a8c);
+      }
+    }
+
+    .enlace-descarga-pdf-respaldo:focus-visible {
+      outline: 3px solid var(--color-institucional-azul, #002b5c);
+      outline-offset: 2px;
+    }
+
+    .enlace-descarga-pdf-respaldo:active {
+      transform: scale(0.98);
+    }
+
+    .modal-vista-previa-error {
+      background: var(--color-fondo-rojo-muy-claro, #fef2f2);
+      border: 1px solid rgba(204, 74, 20, 0.35);
+      border-left: 4px solid var(--color-institucional-terracota, #cc4a14);
+      color: #991b1b;
+      padding: 0.75rem 1rem;
+      border-radius: var(--radio-medio, 8px);
+      font-size: var(--texto-meta, 0.8125rem);
+      line-height: 1.5;
+      flex-shrink: 0;
+    }
+
+    .iframe-vista-previa {
+      flex: 1 1 320px;
+      width: 100%;
+      min-height: 300px;
+      border: 1px solid var(--color-borde-gris-suave, #e5e7eb);
+      border-radius: var(--radio-medio, 8px);
+      background: #f3f4f6;
+    }
+
+    .modal-vista-previa-acciones {
+      flex-shrink: 0;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      padding: 0.875rem clamp(1rem, 3vw, 1.5rem) max(0.875rem, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--color-borde-gris-suave, #e5e7eb);
+      background: var(--color-fondo-tarjeta, #ffffff);
+    }
+
+    .boton-cancelar {
+      padding: 0.75rem 1.25rem;
+      min-height: 48px;
+      background: #f3f4f6;
+      color: var(--color-texto-secundario, #374151);
+      border: 1px solid var(--color-borde-gris-medio, #d1d5db);
+      border-radius: var(--radio-grande, 12px);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: var(--texto-cuerpo, 0.9375rem);
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: background 200ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .boton-cancelar:hover:not(:disabled) {
+        background: #e5e7eb;
+      }
+    }
+
+    .boton-cancelar:focus-visible {
+      outline: 3px solid var(--color-institucional-azul, #002b5c);
+      outline-offset: 2px;
+    }
+
+    .boton-cancelar:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .boton-cancelar:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 575px) {
+      .modal-vista-previa-acciones {
+        flex-direction: column-reverse;
+        align-items: stretch;
+      }
+
+      .modal-vista-previa-acciones .boton-cancelar,
+      .modal-vista-previa-acciones .boton-accion-evaluacion-base {
+        width: 100%;
+        max-width: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ========================================================
+       PANTALLA DE CARGA (PRELOADER)
+       ======================================================== -->
+  <div id="pantalla-carga-inicial" class="pantalla-carga-inicial">
+    <div class="contenedor-logo-carga">
+      <img src="activos/logo/LOGO_SANTA.png" alt="Cargando..." class="logo-animado-carga">
+      <div class="spinner-carga-elegante"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================
+       ARQUITECTURA MVVM CON VUE 3
+       Punto de montaje de la aplicación
+       ======================================================== -->
+  <div id="aplicacion-evaluacion-raiz" class="contenedor-aplicacion-evaluacion">
+
+    <!-- 1. Encabezado Institucional -->
+    <encabezado-institucional></encabezado-institucional>
+
+    <main class="cuerpo-contenido-formulario-evaluacion">
+
+      <div class="columna-principal-formulario">
+        <!-- 2. Formulario de Identificación -->
+        <formulario-identificacion :datos-identificacion="datosIdentificacion">
+        </formulario-identificacion>
+
+        <!-- 3. Pauta de Evaluación (Preguntas) -->
+        <pauta-evaluacion-conductual :mapa-respuestas-evaluacion="mapaRespuestasEvaluacion"
+          :intento-exportar="estadoFormulario.intentoExportarIncompleto" :preguntas-respondidas="preguntasRespondidas"
+          @respuestas-actualizadas="recalcularPuntajes">
+        </pauta-evaluacion-conductual>
+
+        <!-- 4. Retroalimentación Cualitativa (con IA Simulada) -->
+        <retroalimentacion-cualitativa :datos-cualitativos="datosCualitativos"
+          :estado-generacion-i-a="estadoFormulario.estaGenerandoIA" @generar-textos-ia="ejecutarGeneracionIA">
+        </retroalimentacion-cualitativa>
+      </div>
+
+      <aside class="columna-lateral-resumen">
+        <!-- 5. Resumen de Puntajes y Recomendaciones -->
+        <resumen-evaluacion :puntajes-por-dimension="puntajesPorDimension"
+          :puntaje-total-obtenido="puntajeTotalObtenido" :nivel-gestion-calculado="nivelGestionCalculado"
+          :texto-recomendacion-institucional="textoRecomendacionInstitucional">
+        </resumen-evaluacion>
+
+        <!-- 6. Acciones Finales (Enviar / Reiniciar) -->
+        <div class="panel-acciones-exportacion-formulario">
+          <button @click="solicitarReinicioFormulario" type="button"
+            :class="['boton-accion-evaluacion-base', estadoFormulario.estaConfirmandoReinicio ? 'boton-reiniciar-confirmar-borrado' : 'boton-reiniciar-nueva-evaluacion']">
+            <i :class="['fa-solid', estadoFormulario.estaConfirmandoReinicio ? 'fa-triangle-exclamation' : 'fa-rotate-right']"
+              aria-hidden="true"></i>
+            {{ estadoFormulario.estaConfirmandoReinicio ? '¿Confirmar borrado?' : 'Nueva Evaluación' }}
+          </button>
+
+          <button @click="enviarPDFPorCorreo" type="button" class="boton-accion-evaluacion-base boton-enviar-correo"
+            :disabled="estadoFormulario.estaGenerandoPDF || estadoFormulario.estaEnviandoCorreo">
+            <i :class="['fa-solid', (estadoFormulario.estaGenerandoPDF || estadoFormulario.estaEnviandoCorreo) ? 'fa-spinner fa-spin' : 'fa-envelope']"
+              aria-hidden="true"></i>
+            {{ estadoFormulario.estaGenerandoPDF ? 'Preparando PDF...' : (estadoFormulario.estaEnviandoCorreo ?
+            'Enviando...' : 'Enviar por Correo') }}
+          </button>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Pie de página discreto con versión -->
+    <footer class="pie-version-aplicacion" aria-label="Información de versión">
+      <span>Versión 2026.11.26 · Envío seguro multi-dispositivo</span>
+    </footer>
+
+    <!-- Barra inferior móvil unificada: progreso, salto a pendientes y volver arriba -->
+    <div class="barra-asistente-movil-flotante"
+      :class="{ 'barra-oculta': !estadoFormulario.mostrarBarraFlotanteMovil }">
+      <div class="contenido-barra-asistente">
+        <div class="info-progreso-asistente">
+          <span class="texto-progreso-asistente">
+            <strong class="dato-numerico">{{ preguntasRespondidas }}/20</strong> completadas
+          </span>
+          <div class="mini-barra-progreso-fondo">
+            <div class="mini-barra-progreso-llena"
+              :style="{ width: (preguntasRespondidas / 20 * 100) + '%', backgroundColor: preguntasRespondidas === 20 ? 'var(--color-institucional-verde)' : 'var(--color-institucional-amarillo)' }">
+            </div>
+          </div>
+        </div>
+        <button v-if="preguntasRespondidas < 20" @click="irAPrimeraPreguntaIncompleta" type="button"
+          class="boton-asistente-ir-incompleta" aria-label="Ir a la primera pregunta sin responder">
+          Faltan {{ 20 - preguntasRespondidas }}
+        </button>
+        <span v-else class="texto-completado-asistente">
+          ¡Listo! <i class="fa-solid fa-check" aria-hidden="true"></i>
+        </span>
+        <button @click="volverArriba" type="button" class="boton-asistente-volver-arriba" aria-label="Volver al inicio">
+          <i class="fa-solid fa-arrow-up" aria-hidden="true"></i> Arriba
+        </button>
+      </div>
+    </div>
+
+    <!-- Modal Vista Previa / Confirmación de Envío -->
+    <div v-if="estadoFormulario.mostrarVistaPrevia" class="modal-vista-previa-fondo" role="dialog" aria-modal="true"
+      aria-labelledby="titulo-modal-vista-previa">
+      <div
+        :class="['modal-vista-previa-contenido', { 'modal-vista-previa-compacto': estadoFormulario.esDispositivoMovilOTactil }]">
+        <header class="modal-vista-previa-cabecera">
+          <h3 id="titulo-modal-vista-previa" class="modal-vista-previa-titulo">Confirmar Envío de Informe PDF</h3>
+        </header>
+
+        <div class="modal-vista-previa-cuerpo">
+          <!-- Escritorio no táctil: vista previa embebida + descarga segura -->
+          <template v-if="!estadoFormulario.esDispositivoMovilOTactil">
+            <div class="modal-vista-previa-subbarra">
+              <div>
+                <span class="modal-vista-previa-dato-etiqueta">Destinatario: </span>
+                <span v-if="datosIdentificacion.tieneCorreoRegistrado"
+                  class="modal-vista-previa-destino-pill destino-verificado">
+                  <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                  Evaluado/a (correo verificado: {{ datosIdentificacion.correoEnmascarado }}) + respaldo institucional
+                </span>
+                <span v-else class="modal-vista-previa-destino-pill destino-base">
+                  <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                  Correo base institucional (santaisabeldehungria2020@gmail.com) + respaldo Drive
+                </span>
+              </div>
+              <a :href="urlVistaPrevia" :download="nombreArchivoPDF" target="_blank" rel="noopener"
+                @click="descargarCopiaPDF" class="enlace-descarga-pdf-respaldo">
+                <i class="fa-solid fa-download" aria-hidden="true"></i> Descargar copia PDF
+              </a>
+            </div>
+            <iframe :src="urlVistaPrevia" class="iframe-vista-previa" title="Vista previa del informe PDF"></iframe>
+          </template>
+
+          <!-- Móvil / Tablet / iPad / Táctil: resumen claro sin iframe -->
+          <div v-else class="modal-vista-previa-resumen-movil">
+            <div class="modal-vista-previa-dato-fila">
+              <span class="modal-vista-previa-dato-etiqueta">Evaluado/a</span>
+              <span class="modal-vista-previa-dato-valor">{{ datosIdentificacion.nombreEvaluado }}</span>
+            </div>
+            <div class="modal-vista-previa-dato-fila">
+              <span class="modal-vista-previa-dato-etiqueta">Entrega segura</span>
+              <span class="modal-vista-previa-dato-valor">
+                <span v-if="datosIdentificacion.tieneCorreoRegistrado"
+                  class="modal-vista-previa-destino-pill destino-verificado">
+                  <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                  Evaluado/a (correo verificado: {{ datosIdentificacion.correoEnmascarado }}) + respaldo institucional
+                </span>
+                <span v-else class="modal-vista-previa-destino-pill destino-base">
+                  <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                  Correo base institucional (santaisabeldehungria2020@gmail.com) + respaldo Drive
+                </span>
+              </span>
+            </div>
+            <div class="modal-vista-previa-dato-fila">
+              <span class="modal-vista-previa-dato-etiqueta">Cargo</span>
+              <span class="modal-vista-previa-dato-valor">{{ datosIdentificacion.cargoEvaluado }}</span>
+            </div>
+            <div class="modal-vista-previa-dato-fila">
+              <span class="modal-vista-previa-dato-etiqueta">Puntaje total</span>
+              <span class="modal-vista-previa-dato-valor">{{ puntajeTotalObtenido }} / 100 pts</span>
+            </div>
+            <div v-if="tamanoPdfTexto" class="modal-vista-previa-dato-fila">
+              <span class="modal-vista-previa-dato-etiqueta">Documento PDF</span>
+              <span class="modal-vista-previa-dato-valor">{{ paginasPdf }} pág. · {{ tamanoPdfTexto }}</span>
+            </div>
+            <div style="padding-top: 0.375rem; display: flex; justify-content: center;">
+              <a :href="urlVistaPrevia" :download="nombreArchivoPDF" target="_blank" rel="noopener"
+                @click="descargarCopiaPDF" class="enlace-descarga-pdf-respaldo">
+                <i class="fa-solid fa-download" aria-hidden="true"></i> Descargar copia PDF (opcional)
+              </a>
+            </div>
+          </div>
+
+          <!-- Alerta de error real -->
+          <div v-if="estadoFormulario.errorEnvioCorreo" class="modal-vista-previa-error" role="alert">
+            <strong>No se pudo completar el envío:</strong> {{ estadoFormulario.errorEnvioCorreo }}
+            <div style="margin-top: 0.25rem;">Puedes reintentar el envío o descargar la copia PDF como respaldo.</div>
+          </div>
+        </div>
+
+        <!-- Footer fijo de acciones (siempre visible incluso en landscape) -->
+        <footer class="modal-vista-previa-acciones">
+          <button type="button" @click="cerrarVistaPrevia" class="boton-cancelar"
+            :disabled="estadoFormulario.estaEnviandoCorreo">
+            Cancelar
+          </button>
+          <button type="button" @click="confirmarEnvioCorreo" class="boton-accion-evaluacion-base boton-enviar-correo"
+            :disabled="estadoFormulario.estaEnviandoCorreo" style="margin: 0;">
+            <i :class="['fa-solid', estadoFormulario.estaEnviandoCorreo ? 'fa-spinner fa-spin' : 'fa-paper-plane']"
+              aria-hidden="true"></i>
+            {{ estadoFormulario.estaEnviandoCorreo ? (estadoFormulario.mensajeProgresoEnvio || 'Enviando...') :
+            (estadoFormulario.errorEnvioCorreo ? 'Reintentar Envío' : 'Confirmar y Enviar') }}
+          </button>
+        </footer>
+      </div>
+    </div>
+
+  </div><!-- /#aplicacion-evaluacion-raiz -->
+
+  <!-- ========================================================
+       ORDEN DE CARGA ESTRICTO (VUE, PDF LOCAL, MODELOS, COMPONENTES, APP)
+       ======================================================== -->
+
+  <!-- 1. Vue 3 Global Build -->
+  <script src="https://cdn.jsdelivr.net/npm/vue@3.4.27/dist/vue.global.prod.js"></script>
+
+  <!-- 2. Generador PDF Vectorial Local -->
+  <script src="javascript/vendor/jspdf.umd.min.js?v=4"></script>
+  <script src="javascript/servicios/generador-pdf-vectorial.js?v=4"></script>
+
+  <!-- 3. Capa Modelo (Datos puros sin dependencias visuales) -->
+  <script src="javascript/modelos/modelo-dimensiones-evaluacion.js?v=4"></script>
+  <script src="javascript/modelos/modelo-roles-evaluadores.js?v=4"></script>
+  <script src="javascript/modelos/modelo-niveles-gestion-recomendaciones.js?v=4"></script>
+
+  <!-- 4. Capa Componentes (ViewModel) -->
+  <script src="javascript/componentes/EncabezadoInstitucional.js?v=5"></script>
+  <script src="javascript/componentes/FormularioIdentificacion.js?v=5"></script>
+  <script src="javascript/componentes/PautaEvaluacionConductual.js?v=5"></script>
+  <script src="javascript/componentes/RetroalimentacionCualitativa.js?v=5"></script>
+  <script src="javascript/componentes/ResumenEvaluacion.js?v=5"></script>
+
+  <!-- 5. Inicialización Aplicación Principal -->
+  <script src="javascript/aplicacion-principal.js?v=5"></script>
+
+</body>
+
+</html>

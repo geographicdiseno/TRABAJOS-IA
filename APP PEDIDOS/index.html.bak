@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>JUMBOPICKER</title>
+
+    <!-- Importar Montserrat (General) y Quicksand (Título) desde Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Quicksand:wght@500;600;700&display=swap"
+        rel="stylesheet">
+
+    <!-- Tesseract.js -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+    <!-- Configuración para habilitar Modo Oscuro en Tailwind -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+
+    <!-- Prevención de parpadeo (FOUC) al cargar la página -->
+    <script>
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+
+    <style>
+        /* =============================================
+         * SISTEMA DE DISEÑO - VARIABLES GLOBALES
+         * ============================================= */
+        :root {
+            /* Low-Glare Light Mode (Bajo Brillo) - Elimina el blanco puro para máximo confort visual */
+            --bg-base-light: #E8E8E6;
+            --bg-surface-light: #F2F2F0;
+            --bg-muted-light: #DDDDDB;
+            --border-light: #CECECC;
+            --text-primary-light: #323230;
+            --text-secondary-light: #686866;
+
+            /* Tinted Dark Mode - azul profundo en lugar de negro puro */
+            --bg-base-dark: #080e1a;
+            --bg-surface-dark: #0d1526;
+            --bg-muted-dark: #111d35;
+            --border-dark: #1e2d4a;
+            --text-primary-dark: #eef2ff;
+            --text-secondary-dark: #7a90b8;
+
+            /* Acentos */
+            --accent-blue: #3b82f6;
+            --accent-indigo: #6366f1;
+            --accent-green: #10b981;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+
+            /* Sombras con profundidad visible */
+            --shadow-card: 0 1px 3px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.06);
+            --shadow-card-hover: 0 8px 24px rgba(0,0,0,0.10), 0 1px 3px rgba(0,0,0,0.06);
+            --shadow-modal: 0 20px 40px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.08);
+
+            /* Curvas de easing Emil Kowalski */
+            --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+            --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+            --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+        }
+
+        /* =============================================
+         * BASE
+         * ============================================= */
+        body {
+            font-family: 'Montserrat', system-ui, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: var(--bg-base-light);
+            color: var(--text-primary-light);
+        }
+
+        .dark body {
+            background-color: var(--bg-base-dark);
+            color: var(--text-primary-dark);
+        }
+
+        html.dark {
+            background-color: var(--bg-base-dark);
+        }
+
+        .font-round {
+            font-family: 'Quicksand', sans-serif;
+        }
+
+        /* =============================================
+         * SCROLLBAR
+         * ============================================= */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* =============================================
+         * OVERLAY / MODAL SCRIM
+         * ============================================= */
+        .modal-bg {
+            background-color: rgba(5, 10, 25, 0.55);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        /* =============================================
+         * CHECKBOXES
+         * ============================================= */
+        input[type="checkbox"] {
+            transform: scale(1.2);
+            accent-color: var(--accent-blue);
+            cursor: pointer;
+        }
+
+        /* =============================================
+         * SPINNER
+         * ============================================= */
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+        }
+        .spinner { animation: spin 1s linear infinite; }
+
+        /* =============================================
+         * TRANSICIONES
+         * ============================================= */
+        /* Transiciones rápidas solo para interacciones de hover/focus */
+        button, a, [role="button"], input, select {
+            transition-property: background-color, border-color, color, box-shadow, opacity, transform;
+            transition-duration: 150ms;
+            transition-timing-function: var(--ease-out-strong);
+        }
+
+        /* =============================================
+         * TARJETAS PREMIUM (Soft Elevation)
+         * ============================================= */
+        .card-premium {
+            background: var(--bg-surface-light);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            box-shadow: var(--shadow-card);
+            transition: box-shadow 250ms var(--ease-out-strong), transform 200ms var(--ease-out-strong);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .card-premium:hover {
+                box-shadow: var(--shadow-card-hover);
+                transform: translateY(-1px);
+            }
+        }
+        .dark .card-premium {
+            background: var(--bg-surface-dark);
+            border-color: var(--border-dark);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.4);
+        }
+        .dark .card-premium:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4), 0 16px 40px rgba(0,0,0,0.5);
+            border-color: #2a3f6a;
+        }
+
+        /* =============================================
+         * GLASSMORPHISM (Toast, Bulk Bar)
+         * ============================================= */
+        .glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(16px) saturate(180%);
+            -webkit-backdrop-filter: blur(16px) saturate(180%);
+            border: 1px solid rgba(255,255,255,0.6);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .dark .glass {
+            background: rgba(13, 21, 38, 0.88);
+            border-color: rgba(59, 130, 246, 0.15);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5), 0 2px 8px rgba(59,130,246,0.06);
+        }
+
+        /* =============================================
+         * BOTÓN CTA PRIMARIO (Gradiente)
+         * ============================================= */
+        .btn-cta {
+            background: linear-gradient(135deg, #4f46e5, #3730a3);
+            color: #ffffff;
+            font-weight: 700;
+            cursor: pointer;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            border-radius: 14px;
+            padding: 1rem;
+            border: none;
+            position: relative;
+            overflow: hidden;
+            transition: transform 160ms var(--ease-out-strong), box-shadow 200ms var(--ease-out-strong);
+            box-shadow: 0 4px 15px rgba(15,23,42,0.3);
+        }
+        .btn-cta::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 60%);
+            pointer-events: none;
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-cta:hover {
+                transform: translateY(-1px);
+                box-shadow: 0 6px 20px rgba(15,23,42,0.4);
+            }
+        }
+        .btn-cta:active {
+            transform: scale(0.97) translateY(0);
+            box-shadow: 0 2px 8px rgba(15,23,42,0.3);
+        }
+        .dark .btn-cta {
+            background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+            box-shadow: 0 4px 20px rgba(59, 130, 246, 0.35);
+        }
+        @media (hover: hover) and (pointer: fine) {
+            .dark .btn-cta:hover {
+                box-shadow: 0 6px 28px rgba(59, 130, 246, 0.5);
+            }
+        }
+
+        /* =============================================
+         * BOTONES ICONO HEADER
+         * ============================================= */
+        .btn-icon {
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: transform 100ms var(--ease-out-strong), background-color 150ms ease;
+        }
+        .btn-icon:active { transform: scale(0.96); }
+        @media (hover: hover) and (pointer: fine) {
+            .btn-icon.btn-sync:hover svg { transform: rotate(180deg); }
+        }
+        .btn-icon svg { transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        /* =============================================
+         * INPUTS PREMIUM
+         * ============================================= */
+        .input-premium {
+            width: 100%;
+            padding: 0.6rem 0.75rem;
+            background-color: var(--bg-muted-light);
+            border: 1.5px solid var(--border-light);
+            border-radius: 10px;
+            font-size: 0.875rem;
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 600;
+            color: var(--text-primary-light);
+            outline: none;
+            transition: border-color 150ms ease, box-shadow 150ms ease, background 150ms ease;
+        }
+        .input-premium:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+            background-color: var(--bg-surface-light);
+        }
+        .dark .input-premium {
+            background-color: var(--bg-muted-dark);
+            border-color: var(--border-dark);
+            color: var(--text-primary-dark);
+        }
+        .dark .input-premium:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+            background-color: var(--bg-surface-dark);
+        }
+        /* ESTADOS DESHABILITADOS */
+        .input-premium:disabled, 
+        .input-premium.disabled-simulated {
+            cursor: not-allowed;
+            opacity: 0.6;
+            background-image: repeating-linear-gradient(
+                45deg,
+                rgba(0,0,0,0.03) 0px,
+                rgba(0,0,0,0.03) 10px,
+                transparent 10px,
+                transparent 20px
+            );
+            background-color: var(--bg-muted-light);
+        }
+        .dark .input-premium:disabled,
+        .dark .input-premium.disabled-simulated {
+            background-image: repeating-linear-gradient(
+                45deg,
+                rgba(255,255,255,0.02) 0px,
+                rgba(255,255,255,0.02) 10px,
+                transparent 10px,
+                transparent 20px
+            );
+            background-color: var(--bg-base-dark);
+            opacity: 0.5;
+        }
+
+        .input-label {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--text-secondary-light);
+            margin-bottom: 0.375rem;
+            margin-left: 2px;
+        }
+        .dark .input-label { color: var(--text-secondary-dark); }
+
+        .input-label.accent { color: var(--accent-blue); }
+        .dark .input-label.accent { color: #60a5fa; }
+
+        /* =============================================
+         * TABLA - ANIMACIÓN STAGGERED
+         * ============================================= */
+        @keyframes rowFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        #p-body tr {
+            animation: rowFadeIn 220ms var(--ease-out-strong) both;
+            transition: background-color 120ms ease, opacity 180ms ease, transform 180ms ease;
+        }
+        /* Stagger: cada fila sale con delay incremental (max 10 filas) */
+        #p-body tr:nth-child(1)  { animation-delay: 0ms; }
+        #p-body tr:nth-child(2)  { animation-delay: 30ms; }
+        #p-body tr:nth-child(3)  { animation-delay: 60ms; }
+        #p-body tr:nth-child(4)  { animation-delay: 90ms; }
+        #p-body tr:nth-child(5)  { animation-delay: 120ms; }
+        #p-body tr:nth-child(6)  { animation-delay: 150ms; }
+        #p-body tr:nth-child(7)  { animation-delay: 180ms; }
+        #p-body tr:nth-child(8)  { animation-delay: 210ms; }
+        #p-body tr:nth-child(9)  { animation-delay: 240ms; }
+        #p-body tr:nth-child(n+10) { animation-delay: 270ms; }
+
+        /* Exit animation para filas eliminadas */
+        #p-body tr.row-exiting {
+            opacity: 0;
+            transform: translateX(16px);
+            transition: opacity 180ms ease-in, transform 180ms ease-in;
+            pointer-events: none;
+        }
+
+        /* =============================================
+         * TABLA RESPONSIVA - CARD EN MOBILE
+         * ============================================= */
+        @media (max-width: 639px) {
+            .table-responsive thead { display: none; }
+            .table-responsive tbody { display: flex; flex-direction: column; gap: 0; }
+            .table-responsive tr {
+                display: grid;
+                /* Checkbox | Info Principal | Valores | Totales | Eliminar */
+                grid-template-columns: min-content 1.3fr 1fr auto min-content;
+                grid-template-rows: auto auto auto;
+                column-gap: 0.75rem;
+                row-gap: 0.15rem;
+                padding: 0.875rem 0.5rem;
+                align-items: center;
+                border-bottom: 1px solid var(--border-light);
+            }
+            .dark .table-responsive tr {
+                border-bottom-color: var(--border-dark);
+            }
+            /* Checkbox */
+            .table-responsive td:nth-child(1) { grid-column: 1; grid-row: 1 / 4; padding: 0; display: flex; }
+            /* Num (Oculto) */
+            .table-responsive td:nth-child(2) { display: none; }
+            
+            /* Patente (Principal) */
+            .table-responsive td:nth-child(4) {
+                grid-column: 2; grid-row: 1 / 4;
+                align-self: center;
+                margin-bottom: 1.2rem;
+                padding: 0;
+                font-size: 0.95rem;
+                font-weight: 800;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            /* Fecha (Secundario) */
+            .table-responsive td:nth-child(3) {
+                grid-column: 2; grid-row: 1 / 4;
+                align-self: center;
+                margin-top: 1.2rem;
+                padding: 0;
+                text-align: left;
+                font-size: 0.75rem;
+                color: var(--text-secondary-light);
+            }
+            
+            /* --- COLUMNA CENTRAL (NUEVA) --- */
+            /* Valor Pedido (PED.) */
+            .table-responsive td:nth-child(6) {
+                display: block;
+                grid-column: 3; grid-row: 1 / 4;
+                align-self: center;
+                margin-bottom: 1.2rem;
+                padding: 0;
+                text-align: center;
+                font-size: 0.75rem;
+                color: var(--text-secondary-light);
+            }
+            .table-responsive td:nth-child(6)::before {
+                content: 'P: '; font-size: 0.65rem; opacity: 0.6;
+            }
+            /* Valor Sku (SKU$) */
+            .table-responsive td:nth-child(7) {
+                display: block;
+                grid-column: 3; grid-row: 1 / 4;
+                align-self: center;
+                margin-top: 1.2rem;
+                padding: 0;
+                text-align: center;
+                font-size: 0.75rem;
+                color: var(--text-secondary-light);
+            }
+            .table-responsive td:nth-child(7)::before {
+                content: 'S: '; font-size: 0.65rem; opacity: 0.6;
+            }
+
+            /* --- COLUMNA DERECHA --- */
+            /* Líquido (Monto Destacado) */
+            .table-responsive td:nth-child(10) {
+                grid-column: 4; grid-row: 1;
+                padding: 0;
+                text-align: right;
+                font-weight: 800;
+                font-size: 0.95rem;
+            }
+            /* SKU o Info (Monto Secundario) */
+            .table-responsive td:nth-child(5) {
+                grid-column: 4; grid-row: 2;
+                padding: 0;
+                text-align: right;
+                font-size: 0.75rem;
+                color: var(--text-secondary-light);
+            }
+            /* Bono (Monto Terciario) */
+            .table-responsive td:nth-child(8) {
+                grid-column: 4; grid-row: 3;
+                padding: 0;
+                text-align: right;
+                font-size: 0.75rem;
+            }
+            
+            /* Columna Bruto (Oculta) */
+            .table-responsive td:nth-child(9) { display: none; }
+            
+            /* Botón eliminar */
+            .table-responsive td:nth-child(11) {
+                grid-column: 5; grid-row: 1 / 4;
+                padding: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+        }
+
+        /* =============================================
+         * BADGE STATUS (Normal / Bipicking)
+         * ============================================= */
+        .badge-stat {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.625rem 0.875rem;
+            border-radius: 14px;
+            border: 1px solid transparent;
+        }
+
+        /* =============================================
+         * SYNC BUTTON HOVER EFFECT
+         * ============================================= */
+        @media (hover: hover) and (pointer: fine) {
+            #btn-sync:hover #sync-icon {
+                transform: rotate(180deg);
+            }
+        }
+        #sync-icon {
+            transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* =============================================
+         * TOAST (Glassmorphism)
+         * ============================================= */
+        /* Toast: entra desde arriba, sale rápido (asimétrico) */
+        #toast {
+            transition: opacity 350ms var(--ease-out-strong), transform 350ms var(--ease-out-strong);
+        }
+        #toast.hidden {
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: opacity 180ms ease-in, transform 180ms ease-in;
+        }
+        #toast:not(.hidden) {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* =============================================
+         * SELECT PREMIUM
+         * ============================================= */
+        select.input-premium {
+            -webkit-appearance: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.6rem center;
+            padding-right: 2rem;
+        }
+        .dark select.input-premium {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        }
+
+        /* =============================================
+         * SECCIÓN BONO (Banner)
+         * ============================================= */
+        .bono-box {
+            background: rgba(59, 130, 246, 0.05);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            border-radius: 14px;
+            padding: 0.875rem;
+        }
+        .dark .bono-box {
+            background: rgba(59, 130, 246, 0.08);
+            border-color: rgba(59, 130, 246, 0.25);
+        }
+
+        /* =============================================
+         * DASHBOARD TRAMO ACTIVO
+         * ============================================= */
+        .tramo-active {
+            background: linear-gradient(135deg, rgba(59,130,246,0.12) 0%, rgba(99,102,241,0.08) 100%);
+            border-radius: 8px;
+            border: 1px solid rgba(59,130,246,0.2);
+        }
+        .dark .tramo-active {
+            background: linear-gradient(135deg, rgba(59,130,246,0.18) 0%, rgba(99,102,241,0.12) 100%);
+            border-color: rgba(59,130,246,0.3);
+        }
+
+        /* =============================================
+         * CONFIGURACIÓN PANEL
+         * ============================================= */
+        .conf-panel {
+            background: var(--bg-muted-light);
+            border: 1px solid var(--border-light);
+            border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.06);
+        }
+        .dark .conf-panel {
+            background: var(--bg-surface-dark);
+            border-color: var(--border-dark);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+        }
+
+        /* =============================================
+         * BULK BAR
+         * ============================================= */
+        .bulk-bar-inner {
+            background: rgba(17, 24, 39, 0.96);
+            backdrop-filter: blur(12px);
+        }
+        /* =============================================
+         * TABLA: TRANSICIÓN SUAVE AL OCULTAR/MOSTRAR
+         * ============================================= */
+        #table-container {
+            transition: opacity 280ms var(--ease-out-strong), max-height 500ms var(--ease-out-strong);
+            max-height: 2000px;
+            opacity: 1;
+            overflow: hidden;
+        }
+        #table-container.table-hidden {
+            max-height: 0 !important;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 200ms ease-in, max-height 400ms var(--ease-in-out-strong);
+        }
+
+        /* =============================================
+         * DARK MODE: OVERRIDE DE VARIABLES SEMÁNTICAS
+         * El selector .dark en el html aplica los valores
+         * del sistema de diseño para el modo oscuro.
+         * ============================================= */
+        .dark .card-premium,
+        .dark .conf-panel,
+        .dark .input-premium,
+        .dark .badge-stat {
+            border-color: var(--border-dark);
+        }
+
+        html.dark .card-premium { background: var(--bg-surface-dark); }
+        html.dark .conf-panel { background: var(--bg-surface-dark); }
+        html.dark .input-premium { background-color: var(--bg-muted-dark); color: var(--text-primary-dark); }
+        html.dark .input-label { color: var(--text-secondary-dark); }
+        html.dark .input-label.accent { color: #60a5fa; }
+
+        html.dark .bono-box {
+            background: rgba(59, 130, 246, 0.08);
+            border-color: rgba(59, 130, 246, 0.25);
+        }
+
+        /* Row hovers en dark mode */
+        html.dark #p-body tr:hover { background: rgba(59, 130, 246, 0.06); }
+
+        /* Dividers del dashboard en dark */
+        html.dark [style*="border-left: 1px solid var(--border-light)"] {
+            border-left-color: var(--border-dark) !important;
+        }
+        html.dark [style*="border-top: 1px solid var(--border-light)"] {
+            border-top-color: var(--border-dark) !important;
+        }
+        html.dark [style*="border-bottom: 1px solid var(--border-light)"] {
+            border-bottom-color: var(--border-dark) !important;
+        }
+
+        /* Textos del dashboard y form en dark mode */
+        html.dark [style*="color: var(--text-primary-light)"] {
+            color: var(--text-primary-dark) !important;
+        }
+        html.dark [style*="color: var(--text-secondary-light)"] {
+            color: var(--text-secondary-dark) !important;
+        }
+        html.dark [style*="background: var(--bg-muted-light)"] {
+            background: var(--bg-muted-dark) !important;
+        }
+        html.dark [style*="border-color: var(--border-light)"] {
+            border-color: var(--border-dark) !important;
+        }
+        html.dark [style*="background: var(--bg-surface-light)"] {
+            background: var(--bg-surface-dark) !important;
+        }
+
+        /* Tabla header en dark */
+        html.dark table thead {
+            background: var(--bg-muted-dark) !important;
+            color: var(--text-secondary-dark) !important;
+            border-bottom-color: var(--border-dark) !important;
+        }
+
+        /* Tabla responsive border en dark */
+        html.dark .table-responsive tr {
+            border-bottom-color: var(--border-dark) !important;
+        }
+
+        /* Search toolbar dark */
+        html.dark .p-3.flex.gap-2[style*="bg-muted-light"] {
+            background: var(--bg-muted-dark) !important;
+        }
+
+        /* Modal dark */
+        html.dark #modal .card-premium { background: var(--bg-surface-dark); }
+        html.dark #modal h3[style] { color: var(--text-primary-dark) !important; }
+        html.dark #modal p[style] { color: var(--text-secondary-dark) !important; }
+        html.dark #modal button[style*="border-color: var(--border-light)"] {
+            border-color: var(--border-dark) !important;
+            color: var(--text-primary-dark) !important;
+        }
+
+        /* =============================================
+         * MODAL: ENTRADA ANIMADA CON @starting-style
+         * ============================================= */
+        #modal-card {
+            transition: transform 250ms var(--ease-out-strong), opacity 220ms var(--ease-out-strong);
+        }
+        #modal-card button:active {
+            transform: scale(0.96);
+        }
+        @starting-style {
+            #modal-card {
+                transform: scale(0.95);
+                opacity: 0;
+            }
+        }
+
+        /* =============================================
+         * BOTTOM SHEET #conf: ANIMACIÓN DRAWER
+         * ============================================= */
+        #conf-sheet {
+            transform: translateY(0);
+            transition: transform 320ms var(--ease-drawer), opacity 250ms var(--ease-out-strong);
+        }
+        @starting-style {
+            #conf-sheet {
+                transform: translateY(100%);
+            }
+        }
+
+        /* =============================================
+         * SCRIM: FADE SUAVE AL ABRIR OVERLAYS
+         * ============================================= */
+        .overlay-scrim {
+            transition: opacity 200ms ease;
+        }
+        @starting-style {
+            .overlay-scrim {
+                opacity: 0;
+            }
+        }
+
+        /* =============================================
+         * BONO BOX: APARICIÓN ANIMADA
+         * ============================================= */
+        #box-bono-opciones {
+            transition: opacity 200ms var(--ease-out-strong), transform 200ms var(--ease-out-strong);
+        }
+        @starting-style {
+            #box-bono-opciones {
+                opacity: 0;
+                transform: translateY(-6px);
+            }
+        }
+
+        /* =============================================
+         * SEMÁNTICA: VERDE PARA BONO (no azul)
+         * ============================================= */
+        .bono-accent { color: var(--accent-green) !important; }
+        .dark .bono-accent { color: #34d399 !important; }
+        .input-label.bono { color: var(--accent-green); }
+        .dark .input-label.bono { color: #34d399; }
+    </style>
+</head>
+
+<body class="p-3 pb-24 min-h-screen" style="background-color: var(--bg-base-light);" id="app-body">
+
+    <!-- Notificación Toast (Glassmorphism) -->
+    <div id="toast"
+        class="fixed top-5 right-5 z-[300] hidden glass border-l-4 rounded-2xl p-4 flex items-center gap-3 min-w-[220px] max-w-[320px]">
+        <div id="toast-icon" class="shrink-0"></div>
+        <span id="toast-msg" class="text-sm font-bold" style="color: var(--text-primary-light)"></span>
+    </div>
+
+    <!-- Modal de Confirmación -->
+    <div id="modal" class="fixed inset-0 z-[200] hidden items-center justify-center p-4 modal-bg overlay-scrim">
+        <div id="modal-card" class="card-premium rounded-2xl p-6 w-full max-w-sm" style="box-shadow: var(--shadow-modal);">
+            <h3 id="m-title" class="text-lg font-bold mb-1.5" style="color: var(--text-primary-light)">¿Confirmar?</h3>
+            <p id="m-desc" class="text-sm mb-6" style="color: var(--text-secondary-light)">Esta acción no se puede deshacer.</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal()"
+                    class="flex-1 py-3 rounded-xl font-bold text-sm border"
+                    style="background: transparent; border-color: var(--border-light); color: var(--text-primary-light); transition: transform 100ms var(--ease-out-strong);">No</button>
+                <button id="m-confirm"
+                    class="flex-1 py-3 text-white rounded-xl font-bold text-sm"
+                    style="background: linear-gradient(135deg, #dc2626, #b91c1c); box-shadow: 0 4px 15px rgba(220,38,38,0.35); transition: transform 100ms var(--ease-out-strong);">Sí,
+                    confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-4xl mx-auto space-y-4" id="main-content">
+
+        <!-- Header Premium -->
+        <header class="card-premium p-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-[17px] sm:text-[21px] font-bold tracking-wide flex items-center gap-2.5 font-round"
+                    style="color: var(--text-primary-light)">
+                    <!-- Icono Carrito Picker - viewBox ampliado para que el badge no quede cortado -->
+                    <svg width="32" height="28" viewBox="0 0 28 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 3h3l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L22 7H6"></path>
+                        <circle cx="10" cy="20.5" r="1.5"></circle>
+                        <circle cx="18" cy="20.5" r="1.5"></circle>
+                        <circle cx="20" cy="7" r="5.5"
+                            style="fill: var(--text-primary-light); stroke: var(--bg-surface-light);"
+                            stroke-width="2"></circle>
+                        <line x1="20" y1="4.5" x2="20" y2="9.5"
+                            style="stroke: var(--bg-surface-light);"
+                            stroke-width="2"></line>
+                        <line x1="17.5" y1="7" x2="22.5" y2="7"
+                            style="stroke: var(--bg-surface-light);"
+                            stroke-width="2"></line>
+                    </svg>
+                    Pedidos Picker
+                </h1>
+                <p id="sync-label"
+                    class="text-[9px] sm:text-[12px] font-bold uppercase tracking-widest italic"
+                    style="color: var(--accent-orange); margin-top: 2px;">
+                    Desconectado</p>
+            </div>
+            <div class="flex gap-1.5">
+                <!-- Botón Modo Oscuro/Claro -->
+                <button onclick="toggleTheme()"
+                    class="btn-icon"
+                    style="background: var(--bg-muted-light); color: var(--text-secondary-light);"
+                    aria-label="Cambiar Tema">
+                    <div id="theme-icon"></div>
+                </button>
+
+                <!-- Botón Configuración -->
+                <button onclick="document.getElementById('conf').classList.replace('hidden', 'flex')"
+                    class="btn-icon"
+                    style="background: var(--bg-muted-light); color: var(--text-secondary-light);"
+                    aria-label="Configuración">
+                    <!-- stroke-width unificado a 2 -->
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="4" y1="21" x2="4" y2="14"></line>
+                        <line x1="4" y1="10" x2="4" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12" y2="3"></line>
+                        <line x1="20" y1="21" x2="20" y2="16"></line>
+                        <line x1="20" y1="12" x2="20" y2="3"></line>
+                        <line x1="1" y1="14" x2="7" y2="14"></line>
+                        <line x1="9" y1="8" x2="15" y2="8"></line>
+                        <line x1="17" y1="16" x2="23" y2="16"></line>
+                    </svg>
+                </button>
+
+                <!-- Botón Sincronizar (con hover rotate) -->
+                <button onclick="fetchData()" id="btn-sync"
+                    class="btn-icon btn-sync"
+                    style="background: var(--bg-muted-light); color: var(--text-primary-light);"
+                    aria-label="Sincronizar Datos">
+                    <!-- stroke-width unificado a 2 -->
+                    <svg id="sync-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Configuración (Bottom Sheet) -->
+        <div id="conf" class="fixed inset-0 z-[400] hidden flex-col justify-end overlay-scrim" style="background: rgba(0,0,0,0.45); backdrop-filter: blur(4px);" onclick="if(event.target===this) this.classList.replace('flex', 'hidden')">
+            <div id="conf-sheet" class="card-premium w-full max-w-lg mx-auto p-6 pb-10 space-y-5 rounded-t-[28px] rounded-b-none border-b-0" style="box-shadow: 0 -10px 40px rgba(0,0,0,0.15);">
+                <div class="flex justify-between items-center">
+                    <h2 class="font-bold text-[12px] uppercase tracking-widest" style="color: var(--text-secondary-light);">Configuración de Nube</h2>
+                    <button onclick="document.getElementById('conf').classList.replace('flex', 'hidden')" class="p-1 rounded-full text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 active:scale-90 transition-transform">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
+                
+                <div class="space-y-2">
+                    <input type="text" id="script-url" placeholder="https://script.google.com/macros/s/.../exec"
+                        class="input-premium" style="font-size: 0.8rem; font-weight: 600;">
+                    <p class="text-[12px] tracking-wide px-1 font-medium italic" style="color: var(--text-secondary-light);">Pega aquí
+                        el enlace de tu 'Aplicación Web' de Google Apps Script.</p>
+                </div>
+                
+                <div class="flex gap-3 pt-2">
+                    <button onclick="saveConf(); document.getElementById('conf').classList.replace('flex', 'hidden');"
+                        class="flex-1 py-3.5 text-white font-bold rounded-xl text-xs uppercase tracking-wider active:scale-95 transition-transform"
+                        style="background: linear-gradient(135deg, #4f46e5, #3730a3); box-shadow: 0 4px 15px rgba(79,70,229,0.3);">Sincronizar</button>
+                        
+                    <button id="btn-disconnect" onclick="disconnectCloud(); document.getElementById('conf').classList.replace('flex', 'hidden');"
+                        class="hidden py-3.5 px-5 text-white font-bold rounded-xl text-xs uppercase tracking-wider active:scale-95 items-center gap-2 transition-transform"
+                        style="background: linear-gradient(135deg, #ef4444, #dc2626); box-shadow: 0 4px 15px rgba(239,68,68,0.3);"
+                        title="Cerrar Sesión">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                            <polyline points="16 17 21 12 16 7"></polyline>
+                            <line x1="21" y1="12" x2="9" y2="12"></line>
+                        </svg>
+                        Salir
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Formulario con Campo de Bono -->
+        <div class="card-premium p-4">
+
+            <!-- OCR Upload -->
+            <div class="mb-4 p-3 rounded-xl border flex items-center justify-between gap-3"
+                style="background: var(--bg-muted-light); border-color: var(--border-light);">
+                <div class="flex-1">
+                    <label for="img-upload"
+                        class="flex items-center justify-center gap-2 w-full py-2.5 font-bold rounded-xl cursor-pointer active:scale-95 text-sm border"
+                        style="background: rgba(59,130,246,0.08); color: var(--accent-blue); border-color: rgba(59,130,246,0.2); transition: background 150ms ease;">
+                        <!-- stroke-width unificado a 2 -->
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        Escanear Imagen
+                    </label>
+                    <input type="file" id="img-upload" accept="image/*" class="hidden" onchange="procesarImagen(event)">
+                </div>
+                <div id="ocr-spinner" class="hidden shrink-0">
+                    <svg class="spinner" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        style="color: var(--accent-blue);">
+                        <line x1="12" y1="2" x2="12" y2="6"></line>
+                        <line x1="12" y1="18" x2="12" y2="22"></line>
+                        <line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line>
+                        <line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line>
+                        <line x1="2" y1="12" x2="6" y2="12"></line>
+                        <line x1="18" y1="12" x2="22" y2="12"></line>
+                        <line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line>
+                        <line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line>
+                    </svg>
+                </div>
+            </div>
+
+            <form onsubmit="addPedido(event)" class="grid grid-cols-2 gap-3">
+                <div class="col-span-1">
+                    <label class="input-label">Fecha</label>
+                    <input type="date" id="f-fecha" class="input-premium" required>
+                </div>
+                <div class="col-span-1">
+                    <label class="input-label">Patente</label>
+                    <div class="relative flex items-center">
+                        <input type="number" id="f-patente" placeholder="123456"
+                            class="input-premium" style="padding-right: 2.75rem;">
+                        <button type="button" onclick="copiarPatente()"
+                            class="absolute right-2 p-1.5 rounded-lg active:scale-95"
+                            style="color: var(--accent-blue); background: rgba(59,130,246,0.1);"
+                            title="Copiar patente">
+                            <!-- stroke-width unificado a 2 -->
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="col-span-1">
+                    <label class="input-label">Tipo</label>
+                    <select id="f-tipo" class="input-premium">
+                        <option value="Normal">Normal</option>
+                        <option value="Bipicker">Bipicking</option>
+                    </select>
+                </div>
+                <div class="col-span-1">
+                    <label class="input-label">SKU</label>
+                    <input type="number" id="f-sku" placeholder="0" class="input-premium">
+                </div>
+
+                <!-- Campo Bono -->
+                <div class="col-span-1">
+                    <label class="input-label bono">Tipo Bono</label>
+                    <select id="f-bono-tipo" onchange="toggleBonoOpciones()" class="input-premium"
+                        style="color: var(--accent-green);">
+                        <option value="">Ninguno</option>
+                        <option value="Pedido">Por Pedido</option>
+                        <option value="Día">Por Día</option>
+                    </select>
+                </div>
+                <div class="col-span-1">
+                    <label class="input-label bono">Monto Bono</label>
+                    <input type="number" id="f-bono" placeholder="Ej: 600" class="input-premium"
+                        style="color: var(--accent-green);">
+                </div>
+
+                <!-- Banner de Opciones de Bono -->
+                <div id="box-bono-opciones" class="col-span-2 hidden flex-col gap-2 mt-1 bono-box">
+                    <p class="text-[11px] font-bold uppercase tracking-widest mb-1"
+                        style="color: var(--accent-blue);">Opciones del Bono por Pedido</p>
+
+                    <label class="flex items-start gap-2.5 cursor-pointer">
+                        <input type="checkbox" id="f-bono-recordar"
+                            class="w-4 h-4 mt-0.5 rounded cursor-pointer" checked>
+                        <span class="text-[13px] font-semibold leading-tight" style="color: var(--text-primary-light);">
+                            Mantener activado para mis <b>siguientes</b> pedidos. <br><span
+                                class="text-[11px] tracking-wide font-normal" style="opacity:0.65;">(Desmarca esto cuando el bono
+                                se deje de pagar en el día)</span>
+                        </span>
+                    </label>
+
+                    <label class="flex items-start gap-2.5 cursor-pointer mt-1">
+                        <input type="checkbox" id="f-bono-masivo"
+                            class="w-4 h-4 mt-0.5 rounded cursor-pointer">
+                        <span class="text-[13px] font-semibold leading-tight" style="color: var(--text-primary-light);">
+                            Aplicar también a TODOS los pedidos <b>anteriores</b> de hoy.
+                        </span>
+                    </label>
+                </div>
+
+                <!-- Botón CTA Principal -->
+                <button type="submit" class="col-span-2 btn-cta mt-1">Agregar Registro</button>
+            </form>
+        </div>
+
+        <!-- Dashboard Premium -->
+        <div class="grid grid-cols-2 gap-2">
+            <!-- Card principal: Resumen del Ciclo -->
+            <div class="card-premium p-4 col-span-2 flex justify-between">
+
+                <!-- Lado Izquierdo: Resumen del Ciclo y Tramos -->
+                <div class="flex-1 pr-3">
+                    <p class="text-[11px] font-bold uppercase tracking-widest" style="color: var(--text-secondary-light);">Líquido Mes (6 al 5)</p>
+                    <h2 id="t-neto" class="text-3xl font-black leading-tight mt-1" style="color: var(--text-primary-light);">$0</h2>
+
+                    <!-- Tramos -->
+                    <div class="mt-3 space-y-1 text-xs font-bold">
+                        <div id="box-t1"
+                            class="flex justify-between items-center w-full px-2.5 py-1.5 rounded-lg gap-2"
+                            style="color: var(--text-secondary-light);">
+                            <span class="truncate">Tramo 1 (6-20):</span>
+                            <span id="t-tramo1" class="shrink-0 font-black" style="color: var(--text-primary-light);">$0</span>
+                        </div>
+                        <div id="box-t2"
+                            class="flex justify-between items-center w-full px-2.5 py-1.5 rounded-lg gap-2"
+                            style="color: var(--text-secondary-light);">
+                            <span class="truncate">Tramo 2 (21-5):</span>
+                            <span id="t-tramo2" class="shrink-0 font-black" style="color: var(--text-primary-light);">$0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Lado Derecho: Métricas de Hoy y Mes -->
+                <div class="text-right space-y-2 pl-3 flex flex-col justify-end"
+                    style="border-left: 1px solid var(--border-light);">
+                    <div class="flex flex-col items-end leading-tight">
+                        <span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-secondary-light);">Hoy (Líq)</span>
+                        <span id="t-hoy" class="font-black text-[15px] leading-none mt-0.5" style="color: var(--text-primary-light);">$0</span>
+                    </div>
+                    <div class="flex flex-col items-end leading-tight">
+                        <span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--accent-blue);">Registros Hoy</span>
+                        <span id="t-count-hoy" class="font-black text-[15px] leading-none mt-0.5" style="color: var(--text-primary-light);">0</span>
+                    </div>
+                    <div class="flex flex-col items-end leading-tight pt-2"
+                        style="border-top: 1px solid var(--border-light); margin-top: 4px;">
+                        <span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-secondary-light);">Bruto Mes</span>
+                        <span id="t-bruto" class="font-black text-[15px] leading-none mt-0.5" style="color: var(--text-primary-light);">$0</span>
+                    </div>
+                    <div class="flex flex-col items-end leading-tight">
+                        <span class="text-[10px] font-bold uppercase tracking-wider" style="color: var(--text-secondary-light);">Registros Mes</span>
+                        <span id="t-count" class="font-black text-[15px] leading-none mt-0.5" style="color: var(--text-primary-light);">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Badges Normal / Bipicking -->
+            <div class="badge-stat card-premium"
+                style="border-color: rgba(139,92,246,0.2); background: rgba(139,92,246,0.05);">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider" style="color: #7c3aed;">Normal</p>
+                </div>
+                <p id="count-normal" class="text-lg font-black" style="color: #6d28d9;">0</p>
+            </div>
+            <div class="badge-stat card-premium"
+                style="border-color: rgba(234,88,12,0.2); background: rgba(234,88,12,0.05);">
+                <div>
+                    <p class="text-[10px] font-bold uppercase tracking-wider" style="color: #c2410c;">Bipicking</p>
+                </div>
+                <p id="count-bipicker" class="text-lg font-black" style="color: #ea580c;">0</p>
+            </div>
+        </div>
+
+        <!-- Toolbar: Selector de Ciclo + Toggle Tabla -->
+        <div class="flex justify-between items-center px-1 mt-1 gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+                <h3 class="text-[10px] font-bold uppercase tracking-widest hidden sm:block" style="color: var(--text-secondary-light);">Historial</h3>
+                <!-- SELECTOR DE MESES (CICLOS) -->
+                <select id="month-selector" onchange="clearSel(); draw()"
+                    class="input-premium text-[11px] py-1.5 cursor-pointer uppercase truncate max-w-[160px] sm:max-w-xs"
+                    style="font-size: 0.7rem; padding: 0.35rem 2rem 0.35rem 0.6rem; font-weight: 700;">
+                    <!-- Opciones generadas automáticamente -->
+                </select>
+            </div>
+            <button onclick="toggleTable()" id="btn-toggle-table"
+                class="px-3 py-1.5 rounded-xl text-[11px] font-bold uppercase tracking-wider active:scale-95 whitespace-nowrap shrink-0"
+                style="background: var(--bg-muted-light); color: var(--text-secondary-light); border: 1px solid var(--border-light);">
+                Ocultar Planilla
+            </button>
+        </div>
+
+        <!-- Tabla de Registros -->
+        <div id="table-container" class="card-premium overflow-hidden relative">
+            <!-- Barra de borrado masivo - Glassmorphism -->
+            <div id="bulk-bar"
+                class="hidden absolute top-0 left-0 right-0 z-50 bulk-bar-inner p-3 flex justify-between items-center animate-in slide-in-from-top-4"
+                style="border-bottom: 1px solid rgba(59,130,246,0.2);">
+                <span class="text-white text-xs font-bold ml-2 uppercase tracking-wider"><span id="sel-count">0</span> Marcados</span>
+                <div class="flex gap-2">
+                    <button onclick="clearSel()"
+                        class="text-zinc-300 text-xs font-bold px-2 uppercase tracking-wider">Cancelar</button>
+                    <button onclick="delSel()"
+                        class="text-white text-[12px] font-bold px-3 py-1.5 rounded-lg uppercase tracking-wider active:scale-95"
+                        style="background: linear-gradient(135deg, #ef4444, #dc2626);">Eliminar
+                        Todo</button>
+                </div>
+            </div>
+
+            <!-- Barra de búsqueda + Export -->
+            <div class="p-3 flex gap-2" style="background: var(--bg-muted-light); border-bottom: 1px solid var(--border-light);">
+                <div class="relative flex-1">
+                    <input type="text" id="search" oninput="draw()" placeholder="Buscar por patente o SKU..."
+                        class="input-premium" style="padding-left: 2.25rem; font-size: 0.75rem; font-weight: 500;">
+                    <!-- stroke-width unificado a 2 -->
+                    <svg class="absolute left-2.5 top-1/2 -translate-y-1/2" width="14" height="14"
+                        viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" style="color: var(--text-secondary-light);">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                </div>
+                <button onclick="exportCSV()"
+                    class="btn-icon active:scale-95"
+                    style="background: var(--bg-surface-light); border: 1px solid var(--border-light); color: var(--text-secondary-light); flex-shrink: 0;"
+                    title="Exportar a CSV">
+                    <!-- stroke-width unificado a 2 -->
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="overflow-x-auto no-scrollbar">
+                <table class="w-full text-xs text-left table-responsive">
+                    <thead class="text-[11px] font-bold uppercase tracking-wider"
+                        style="background: var(--bg-muted-light); color: var(--text-secondary-light); border-bottom: 1px solid var(--border-light);">
+                        <tr>
+                            <th class="p-2 w-8 text-center"><input type="checkbox" id="master-check"
+                                    onclick="toggleAll(this.checked)"></th>
+                            <th class="p-2 text-center">N°</th>
+                            <th class="p-2">Fecha</th>
+                            <th class="p-2">Patente</th>
+                            <th class="p-2 text-center">SKU</th>
+                            <th class="p-2 text-right">Ped.</th>
+                            <th class="p-2 text-right">SKU$</th>
+                            <th class="p-2 text-right" style="color: var(--accent-blue);">Bono</th>
+                            <th class="p-2 text-right">Bruto</th>
+                            <th class="p-2 text-right" style="color: var(--accent-green);">Líquido</th>
+                            <th class="p-2 text-center">#</th>
+                        </tr>
+                    </thead>
+                    <tbody id="p-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- FUNCIONES INTELIGENTES DE CICLO (6 al 5) ---
+        // Calcula a qué ciclo pertenece una fecha (Ej: "2026-05") y a qué tramo (1 o 2)
+        function getCycle(dateStr) {
+            if (!dateStr) return { cycleStr: "", tramo: 0 };
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return { cycleStr: dateStr, tramo: 0 };
+
+            let y = parseInt(parts[0], 10);
+            let m = parseInt(parts[1], 10);
+            let d = parseInt(parts[2], 10);
+
+            let cycleM = m;
+            let cycleY = y;
+            let tramo = 1;
+
+            if (d <= 5) {
+                // Si es entre el 1 y el 5, pertenece al pago (mes) anterior. Tramo 2.
+                cycleM = m - 1;
+                if (cycleM === 0) {
+                    cycleM = 12;
+                    cycleY -= 1;
+                }
+                tramo = 2;
+            } else if (d >= 6 && d <= 20) {
+                // Entre el 6 y el 20, pertenece al mes actual. Tramo 1.
+                tramo = 1;
+            } else if (d >= 21) {
+                // Del 21 en adelante, pertenece al mes actual. Tramo 2.
+                tramo = 2;
+            }
+
+            const cycleStr = `${cycleY}-${String(cycleM).padStart(2, '0')}`;
+            return { cycleStr, tramo };
+        }
+
+        // Convierte el "Ciclo" en un texto bonito para el usuario. Ej: "Mayo (6 May - 5 Jun)"
+        function getCycleLabel(cycleStr) {
+            if (!cycleStr) return "Sin Fecha";
+            const parts = cycleStr.split('-');
+            if (parts.length !== 2) return cycleStr;
+            const mesIndex = parseInt(parts[1], 10) - 1;
+            const nextMesIndex = (mesIndex + 1) % 12;
+
+            // Usamos nombres cortos para que quepa bien
+            const mNombres = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+            const mes = mNombres[mesIndex];
+            const nextMes = mNombres[nextMesIndex];
+
+            return `${mes} (6 ${mes} a 5 ${nextMes})`;
+        }
+
+
+        // ESTADO GLOBAL
+        let url = localStorage.getItem('script_v2') || '';
+        let peds = JSON.parse(sessionStorage.getItem('peds_v2')) || [];
+        let sel = [];
+        let pId = null;
+        let isTableVisible = true;
+
+        const tzInitDate = new Date();
+        document.getElementById('f-fecha').value = `${tzInitDate.getFullYear()}-${String(tzInitDate.getMonth() + 1).padStart(2, '0')}-${String(tzInitDate.getDate()).padStart(2, '0')}`;
+
+        // APLICAR VARIABLES CSS AL HTML ELEMENT según el tema
+        function applyThemeVars(isDark) {
+            const root = document.documentElement;
+            const body = document.getElementById('app-body');
+            if (isDark) {
+                root.style.setProperty('--bg-base-current', 'var(--bg-base-dark)');
+                if (body) body.style.backgroundColor = 'var(--bg-base-dark)';
+            } else {
+                if (body) body.style.backgroundColor = 'var(--bg-base-light)';
+            }
+        }
+
+        // INICIALIZACIÓN MODO OSCURO (LOGICA INVERTIDA DE ICONOS)
+        function initThemeIcon() {
+            const isDark = document.documentElement.classList.contains('dark');
+            const iconContainer = document.getElementById('theme-icon');
+            applyThemeVars(isDark);
+            if (isDark) {
+                // Modo oscuro: Muestra el sol para cambiar a claro (stroke-width 2)
+                iconContainer.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+            } else {
+                // Modo claro: Muestra la luna para cambiar a oscuro (stroke-width 2)
+                iconContainer.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+            }
+        }
+
+        function toggleTheme() {
+            const applyThemeChange = () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.theme = isDark ? 'dark' : 'light';
+                applyThemeVars(isDark);
+                initThemeIcon();
+            };
+
+            // Usar View Transitions API nativa si está disponible (Chromium, Safari 18+) para un crossfade perfecto.
+            if (document.startViewTransition) {
+                document.startViewTransition(() => applyThemeChange());
+            } else {
+                applyThemeChange();
+            }
+        }
+
+        function toggleTable() {
+            isTableVisible = !isTableVisible;
+            const container = document.getElementById('table-container');
+            const btn = document.getElementById('btn-toggle-table');
+            if (isTableVisible) {
+                container.classList.remove('table-hidden');
+                btn.innerText = "Ocultar Planilla";
+            } else {
+                container.classList.add('table-hidden');
+                btn.innerText = "Mostrar Planilla";
+            }
+        }
+
+        // FORMATOS (Moneda y Fecha DD/MM/YYYY)
+        const fmt = (n) => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n);
+        const fmtD = (s) => {
+            if (!s) return '-';
+            const [y, m, d] = s.split('-');
+            return `${d}/${m}/${y}`;
+        };
+
+        // TOGGLE OPCIONES DE BONO Y BLOQUEO DE CAMPOS PARA "DÍA"
+        function toggleBonoOpciones() {
+            const tipo = document.getElementById('f-bono-tipo').value;
+            const box = document.getElementById('box-bono-opciones');
+
+            // Bloquea los campos innecesarios si es Bono por Día
+            const isDia = (tipo === 'Día');
+            ['f-patente', 'f-tipo', 'f-sku'].forEach(id => {
+                const el = document.getElementById(id);
+                el.disabled = isDia;
+            });
+
+            if (tipo === 'Pedido') {
+                box.classList.remove('hidden');
+                box.classList.add('flex');
+            } else {
+                box.classList.add('hidden');
+                box.classList.remove('flex');
+                const masivoCheckbox = document.getElementById('f-bono-masivo');
+                if (masivoCheckbox) masivoCheckbox.checked = false;
+            }
+        }
+
+        // SELECTOR DE CICLOS (MESES)
+        function updateMonthSelector() {
+            const selector = document.getElementById('month-selector');
+            const currentVal = selector.value;
+
+            const uniqueCycles = new Set();
+
+            // Siempre asegurarnos de que exista el ciclo actual de "Hoy"
+            const todayObj = new Date();
+            const todayStr = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+            uniqueCycles.add(getCycle(todayStr).cycleStr);
+
+            peds.forEach(p => {
+                if (p.fecha) uniqueCycles.add(getCycle(p.fecha).cycleStr);
+            });
+
+            const sortedCycles = Array.from(uniqueCycles).sort().reverse();
+
+            selector.innerHTML = '';
+            sortedCycles.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m;
+                opt.innerText = getCycleLabel(m);
+                selector.appendChild(opt);
+            });
+
+            if (sortedCycles.includes(currentVal)) {
+                selector.value = currentVal;
+            } else {
+                selector.selectedIndex = 0;
+            }
+        }
+
+        // RENDERIZADO
+        function draw() {
+            updateMonthSelector();
+            const currentCycleFilter = document.getElementById('month-selector').value;
+            const b = document.getElementById('p-body');
+            if (!b) return;
+
+            // Orden estricto global
+            peds.sort((a, b) => {
+                const numA = Number(String(a.id).replace('id-', '')) || 0;
+                const numB = Number(String(b.id).replace('id-', '')) || 0;
+                return numB - numA;
+            });
+
+            const q = document.getElementById('search').value.toLowerCase();
+
+            // 1. OBTENEMOS TODOS LOS PEDIDOS DEL CICLO SELECCIONADO
+            const pedsDelCiclo = peds.filter(x => {
+                return getCycle(x.fecha).cycleStr === currentCycleFilter;
+            });
+
+            // 2. APLICAMOS EL BUSCADOR (Lo que se mostrará en pantalla)
+            const filteredPeds = pedsDelCiclo.filter(x => {
+                const patenteTexto = String(x.patente || "").toLowerCase();
+                const skuTexto = String(x.sku || "").toLowerCase();
+                return patenteTexto.includes(q) || skuTexto.includes(q);
+            });
+
+            b.innerHTML = filteredPeds.length ? '' : `<tr><td colspan="11" class="p-10 text-center text-gray-400 dark:text-zinc-500 italic font-medium">Lista vacía en este ciclo de pago</td></tr>`;
+
+            filteredPeds.forEach(x => {
+                const isSelected = sel.includes(String(x.id));
+                const r = document.createElement('tr');
+
+                // Destacar si es un Bono Diario
+                if (x.tipo === 'Bono') {
+                    r.className = isSelected ? "bg-zinc-200 dark:bg-zinc-800" : "bg-blue-50/50 dark:bg-blue-900/10 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors";
+                } else {
+                    r.className = isSelected ? "bg-zinc-200 dark:bg-zinc-800" : "hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors";
+                }
+
+                const pVal = x.valorPedido !== undefined ? x.valorPedido : (x.tipo === 'Bipicker' ? 1080 : 1350);
+                const sVal = x.valorSku !== undefined ? x.valorSku : ((Number(x.sku) || 0) * 65);
+                const bonoVal = x.bono || 0;
+                const bTipo = x.bonoTipo || '';
+
+                // Muestra el monto y abajito en letra pequeña si es por Día o por Pedido
+                const bonoText = bonoVal > 0 ? `${fmt(bonoVal)} <span class="text-[8px] block mt-0.5 opacity-75">${bTipo}</span>` : '-';
+
+                // EL NÚMERO CORRELATIVO SE REINICIA CADA CICLO
+                const numCorr = pedsDelCiclo.length - pedsDelCiclo.indexOf(x);
+
+                r.innerHTML = `
+                    <td class="p-2 text-center"><input type="checkbox" onclick="toggleOne('${x.id}')" ${isSelected ? 'checked' : ''}></td>
+                    <td class="p-2 text-center font-bold text-gray-400 dark:text-zinc-500 text-[13px] font-medium">${numCorr}</td>
+                    <td class="p-2 text-zinc-500 dark:text-zinc-400 font-bold text-[12px] tracking-wider">${fmtD(x.fecha)}</td>
+                    <td class="p-2 font-black text-gray-800 dark:text-zinc-200 uppercase sm:text-sm tracking-tighter ${x.tipo === 'Bono' ? 'text-blue-600 dark:text-blue-400' : ''}">${x.patente}</td>
+                    <td class="p-2 text-center font-bold text-zinc-600 dark:text-zinc-300">${x.tipo === 'Bono' ? '-' : x.sku + '<span class="inline sm:hidden"> SKU</span>'}</td>
+                    <td class="p-2 text-right text-zinc-500 dark:text-zinc-400 text-[12px] tracking-wider">${x.tipo === 'Bono' ? '-' : fmt(pVal)}</td>
+                    <td class="p-2 text-right text-zinc-500 dark:text-zinc-400 text-[12px] tracking-wider">${x.tipo === 'Bono' ? '-' : fmt(sVal)}</td>
+                    <td class="p-2 text-right font-bold text-emerald-600 dark:text-emerald-400 text-[12px] tracking-wider leading-tight">${bonoText}</td>
+                    <td class="p-2 text-right font-bold text-slate-600 dark:text-zinc-300 text-[13px] font-medium">${fmt(x.total)}</td>
+                    <td class="p-2 text-right font-black text-green-600 dark:text-green-400">${fmt(x.total * 0.8475)}</td>
+                    <td class="p-2 text-center">
+                        <button onclick="askDel('${x.id}')" class="text-gray-300 dark:text-zinc-500 active:text-red-500 dark:active:text-red-400 p-1 transition-colors">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
+                    </td>
+                `;
+                b.appendChild(r);
+            });
+            updateStats(currentCycleFilter);
+            updateBar();
+        }
+
+        // ESTADÍSTICAS DEL CICLO SELECCIONADO
+        function updateStats(currentCycleFilter) {
+            let total = 0, n = 0, b = 0, totalHoy = 0, countHoy = 0;
+            let brutoT1 = 0, brutoT2 = 0;
+
+            // Obtenemos la fecha exacta de hoy en formato local
+            const todayObj = new Date();
+            const todayStr = `${todayObj.getFullYear()}-${String(todayObj.getMonth() + 1).padStart(2, '0')}-${String(todayObj.getDate()).padStart(2, '0')}`;
+            const todayCycle = getCycle(todayStr);
+
+            const currentCyclePeds = peds.filter(x => {
+                return getCycle(x.fecha).cycleStr === currentCycleFilter;
+            });
+
+            currentCyclePeds.forEach(x => {
+                const valTotal = (Number(x.total) || 0);
+                total += valTotal;
+
+                // Sumamos a los Tramos (Quincenas)
+                const cInfo = getCycle(x.fecha);
+                if (cInfo.tramo === 1) brutoT1 += valTotal;
+                if (cInfo.tramo === 2) brutoT2 += valTotal;
+
+                // Si el pedido se hizo HOY exacto, lo sumamos al pozo diario
+                if (x.fecha === todayStr) {
+                    totalHoy += valTotal;
+                    countHoy++;
+                }
+
+                if (x.tipo === 'Normal') n++;
+                else if (x.tipo === 'Bipicker') b++;
+            });
+
+            // El 15.25% de descuento (Todo se muestra en líquido para evitar enredos)
+            const netoCalculado = total * 0.8475;
+            const netoT1 = brutoT1 * 0.8475;
+            const netoT2 = brutoT2 * 0.8475;
+            const hoyLiquido = totalHoy * 0.8475;
+
+            const els = {
+                't-bruto': fmt(total),
+                't-neto': fmt(netoCalculado),
+                't-tramo1': fmt(netoT1),
+                't-tramo2': fmt(netoT2),
+                't-count': currentCyclePeds.length,
+                'count-normal': n,
+                'count-bipicker': b,
+                't-hoy': fmt(hoyLiquido),
+                't-count-hoy': countHoy
+            };
+
+            for (let k in els) {
+                const el = document.getElementById(k);
+                if (el) animateCounter(el, els[k]);
+            }
+
+            // RESALTADOR INTELIGENTE DEL TRAMO ACTUAL
+            const boxT1 = document.getElementById('box-t1');
+            const boxT2 = document.getElementById('box-t2');
+
+            // Reseteamos colores primero
+            boxT1.className = "flex justify-between items-center w-full max-w-[150px] px-2 py-1.5 rounded-md transition-colors text-zinc-400";
+            boxT2.className = "flex justify-between items-center w-full max-w-[150px] px-2 py-1.5 rounded-md transition-colors text-zinc-400";
+
+            // Solo resaltamos si el usuario está mirando el ciclo actual en el que estamos viviendo
+            if (currentCycleFilter === todayCycle.cycleStr) {
+                if (todayCycle.tramo === 1) {
+                    boxT1.classList.add('bg-blue-500/20', 'text-blue-300');
+                    boxT1.classList.remove('text-zinc-400');
+                } else {
+                    boxT2.classList.add('bg-blue-500/20', 'text-blue-300');
+                    boxT2.classList.remove('text-zinc-400');
+                }
+            }
+
+            const label = document.getElementById('sync-label');
+            if (label && url && !url.includes('.../exec')) {
+                label.innerText = "Sincronizado con Google";
+                label.className = "text-[11px] font-bold uppercase tracking-widest italic";
+                label.style.color = 'var(--accent-green)';
+                label.style.marginTop = '1px';
+            } else if (label) {
+                label.innerText = "Nube no configurada";
+                label.className = "text-[11px] font-bold uppercase tracking-widest italic";
+                label.style.color = 'var(--accent-orange)';
+                label.style.marginTop = '1px';
+            }
+        }
+
+        // ACCIONES
+        function addPedido(e) {
+            e.preventDefault();
+            const bonoTipo = document.getElementById('f-bono-tipo').value;
+            const fechaElegida = document.getElementById('f-fecha').value;
+
+            let patente = document.getElementById('f-patente').value.toUpperCase();
+            let t = document.getElementById('f-tipo').value;
+            let s = Number(document.getElementById('f-sku').value);
+
+            // Validamos que exista el checkbox de masivo antes de leerlo
+            const boxMasivo = document.getElementById('f-bono-masivo');
+            const aplicarMasivo = boxMasivo ? boxMasivo.checked : false;
+
+            // --- VALIDACIÓN Y CREACIÓN DE "BONO DIARIO" (Registro Independiente) ---
+            if (bonoTipo === 'Día') {
+                const yaExisteBonoDia = peds.some(p => p.fecha === fechaElegida && p.bonoTipo === 'Día');
+
+                if (yaExisteBonoDia) {
+                    toast("Ya registraste un Bono por Día en esta fecha", "error");
+                    return;
+                }
+
+                // Forzamos valores para que sea un registro independiente
+                patente = "BONO DIARIO";
+                t = "Bono";
+                s = 0;
+            } else {
+                // Validación Manual 
+                if (!patente) return toast("Ingresa la patente", "error");
+                if (document.getElementById('f-sku').value === '') return toast("Ingresa el SKU", "error");
+            }
+
+            const bono = (bonoTipo !== '') ? (Number(document.getElementById('f-bono').value) || 0) : 0;
+
+            // --- APLICACIÓN MASIVA A PEDIDOS ANTERIORES ---
+            if (aplicarMasivo && bonoTipo === 'Pedido') {
+                peds.forEach(p => {
+                    // Aplica a todos los de esa fecha que no sean bonos de día
+                    if (p.fecha === fechaElegida && p.bonoTipo !== 'Día') {
+                        p.bono = bono;
+                        p.bonoTipo = bonoTipo;
+                        p.total = p.valorPedido + p.valorSku + p.bono;
+                    }
+                });
+            }
+
+            let v = 0;
+            let valorS = 0;
+
+            if (bonoTipo !== 'Día') {
+                v = t === 'Bipicker' ? 1080 : 1350;
+                valorS = s * 65;
+            }
+
+            const totalCalculado = v + valorS + bono;
+
+            peds.unshift({
+                id: 'id-' + Date.now(),
+                fecha: fechaElegida,
+                patente: patente,
+                tipo: t,
+                sku: s,
+                valorPedido: v,
+                valorSku: valorS,
+                bono: bono,
+                bonoTipo: bonoTipo,
+                total: totalCalculado
+            });
+
+            // --- MEMORIA INTELIGENTE DE BONOS ---
+            const boxRecordar = document.getElementById('f-bono-recordar');
+            const recordarBono = boxRecordar ? boxRecordar.checked : false;
+
+            document.getElementById('f-sku').value = '';
+
+            if (bonoTipo === 'Día' || bonoTipo === '' || (!recordarBono && bonoTipo === 'Pedido')) {
+                // Limpiamos los campos del bono
+                document.getElementById('f-bono').value = '';
+                document.getElementById('f-bono-tipo').value = '';
+
+                // Limpiamos la patente solo si era un bono diario para no borrarla al usuario
+                if (bonoTipo === 'Día') {
+                    document.getElementById('f-patente').value = '';
+                }
+
+                // Restauramos la casilla de recordar a su estado por defecto
+                if (boxRecordar) boxRecordar.checked = true;
+                toggleBonoOpciones();
+            }
+
+            // Siempre desmarcamos la casilla masiva después de usarla por seguridad
+            if (boxMasivo) boxMasivo.checked = false;
+
+            const addedCycle = getCycle(fechaElegida).cycleStr;
+            const selector = document.getElementById('month-selector');
+            if (selector && selector.value !== addedCycle) {
+                selector.value = addedCycle;
+            }
+
+            save();
+            
+            if (pedidoPendiente) {
+                document.getElementById('f-patente').value = pedidoPendiente.patente;
+                if (pedidoPendiente.patente) navigator.clipboard.writeText(pedidoPendiente.patente).catch(()=>{});
+                document.getElementById('f-tipo').value = pedidoPendiente.tipo;
+                document.getElementById('f-sku').value = pedidoPendiente.sku;
+                pedidoPendiente = null;
+                toast("Pedido B cargado automáticamente en el formulario. Guárdalo también.", "success");
+            } else {
+                toast("¡Guardado!", "success");
+            }
+        }
+
+        function askDel(id) {
+            pId = String(id);
+            document.getElementById('m-title').innerText = "¿Eliminar Registro?";
+            document.getElementById('m-desc').innerText = "Se borrará de tu celular y de la nube.";
+            const btn = document.getElementById('m-confirm');
+            btn.innerText = "Sí, eliminar";
+            btn.onclick = () => {
+                // Animación de salida en la fila antes de eliminar
+                const rows = document.querySelectorAll('#p-body tr');
+                rows.forEach(row => {
+                    const cb = row.querySelector('input[type="checkbox"]');
+                    if (cb && cb.getAttribute('onclick') && cb.getAttribute('onclick').includes(pId)) {
+                        row.classList.add('row-exiting');
+                    }
+                });
+                setTimeout(() => {
+                    peds = peds.filter(x => String(x.id) !== pId);
+                    save(); closeModal(); toast("Registro eliminado", "success");
+                }, 180);
+            };
+            document.getElementById('modal').classList.replace('hidden', 'flex');
+        }
+
+        function toggleOne(id) {
+            const strId = String(id);
+            if (sel.includes(strId)) sel = sel.filter(i => String(i) !== strId);
+            else sel.push(strId);
+            draw();
+        }
+
+        function toggleAll(check) {
+            const currentCycleFilter = document.getElementById('month-selector').value;
+            const q = document.getElementById('search').value.toLowerCase();
+
+            const f = peds.filter(x => {
+                if (getCycle(x.fecha).cycleStr !== currentCycleFilter) return false;
+                return String(x.patente).toLowerCase().includes(q);
+            });
+
+            sel = check ? f.map(x => String(x.id)) : [];
+            draw();
+        }
+
+        function delSel() {
+            document.getElementById('m-title').innerText = `¿Borrar ${sel.length} registros?`;
+            document.getElementById('m-desc').innerText = "Se eliminarán todos los registros seleccionados de la nube.";
+            const btn = document.getElementById('m-confirm');
+            btn.innerText = "Sí, eliminar";
+            btn.onclick = () => {
+                peds = peds.filter(x => !sel.includes(String(x.id)));
+                sel = [];
+                const masterCheck = document.getElementById('master-check');
+                if (masterCheck) masterCheck.checked = false;
+
+                save(); closeModal(); toast("Registros borrados", "success");
+            };
+            document.getElementById('modal').classList.replace('hidden', 'flex');
+        }
+
+        // GUARDADO EN LA NUBE
+        function save() {
+            sessionStorage.setItem('peds_v2', JSON.stringify(peds));
+            draw();
+            if (url && !url.includes('.../exec')) {
+                fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain' },
+                    body: JSON.stringify(peds)
+                }).catch(e => console.error("Fallo silencioso:", e));
+            }
+        }
+
+        function saveConf() {
+            const val = document.getElementById('script-url').value.trim();
+            if (!val) return toast("Por favor pega un enlace", "error");
+
+            if (val.includes('docs.google.com/spreadsheets')) {
+                return toast("ERROR: Copiaste el link de la hoja de cálculo.", "error");
+            }
+
+            url = val;
+            localStorage.setItem('script_v2', val);
+            document.getElementById('conf').classList.add('hidden');
+            updateConfigUI();
+            toast("¡Vínculo guardado!", "success");
+            fetchData();
+        }
+
+        function disconnectCloud() {
+            document.getElementById('m-title').innerText = "¿Cerrar sesión?";
+            document.getElementById('m-desc').innerText = "La app se desconectará de la nube y se limpiará la pantalla actual.";
+            const btn = document.getElementById('m-confirm');
+            btn.innerText = "Sí, salir";
+            btn.onclick = () => {
+                url = '';
+                localStorage.removeItem('script_v2');
+                document.getElementById('script-url').value = '';
+                document.getElementById('conf').classList.add('hidden');
+
+                peds = [];
+                sel = [];
+                sessionStorage.removeItem('peds_v2');
+
+                draw();
+                updateConfigUI();
+                closeModal();
+
+                toast("Sesión cerrada y pantalla limpia", "success");
+            };
+            document.getElementById('modal').classList.replace('hidden', 'flex');
+        }
+
+        function updateConfigUI() {
+            const btnDisconnect = document.getElementById('btn-disconnect');
+            if (btnDisconnect) {
+                if (url && !url.includes('.../exec')) {
+                    btnDisconnect.classList.remove('hidden');
+                } else {
+                    btnDisconnect.classList.add('hidden');
+                }
+            }
+        }
+
+        // --- SISTEMA DE DESCARGA AUTO-REPARADOR ---
+        function fetchData() {
+            if (!url) return toast("Configura el enlace primero (icono de engranaje)", "error");
+
+            const icon = document.getElementById('sync-icon'), label = document.getElementById('sync-label');
+            if (icon) icon.classList.add('spinner');
+            if (label) label.innerText = "Descargando datos...";
+
+            const timeout = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error("Tiempo de espera agotado")), 30000)
+            );
+
+            Promise.race([fetch(url), timeout])
+                .then(r => {
+                    if (!r.ok) throw new Error("Status: " + r.status);
+                    return r.json();
+                })
+                .then(d => {
+                    if (Array.isArray(d)) {
+
+                        // PARCHE DE COMPATIBILIDAD PARA MESES VIEJOS
+                        d = d.map(x => {
+                            if ((!x.total || x.total === 0) && x.bono > 0) {
+                                x.total = x.bono; // Rescata el dinero al Total
+                                x.bono = 0;       // Limpia el bono falso
+                                x.bonoTipo = '';
+                            }
+
+                            if (!x.total || x.total === 0) {
+                                x.total = (Number(x.valorPedido) || 0) + (Number(x.valorSku) || 0) + (Number(x.bono) || 0);
+                            }
+                            return x;
+                        });
+
+                        peds = d;
+                        sessionStorage.setItem('peds_v2', JSON.stringify(peds));
+                        draw();
+                        toast("¡Datos actualizados!", "success");
+                    }
+                })
+                .catch(err => {
+                    console.error("Error de Red:", err);
+                    const errorMsg = String(err).includes("toLowerCase") ?
+                        "Error en formato de datos (patente numérica)" :
+                        String(err).includes("agotado") ? "Sin respuesta del servidor (timeout)" :
+                        String(err).includes("JSON") ? "Error: URL inválida o falta de permisos (respuesta no JSON)" :
+                        "Error: " + (err.message || err);
+
+                    toast(errorMsg, "error");
+                    if (label) {
+                        label.innerText = "Error: revisa datos/permisos";
+                        label.className = "text-[11px] font-bold uppercase tracking-widest italic";
+                        label.style.color = '#ef4444';
+                        label.style.marginTop = '1px';
+                    }
+                })
+                .finally(() => {
+                    if (icon) icon.classList.remove('spinner');
+                });
+        }
+
+        function updateBar() {
+            const bar = document.getElementById('bulk-bar');
+            if (!bar) return;
+            if (sel.length > 0) {
+                bar.classList.remove('hidden');
+                document.getElementById('sel-count').innerText = sel.length;
+            } else {
+                bar.classList.add('hidden');
+            }
+        }
+
+        function clearSel() {
+            sel = [];
+            const masterCheck = document.getElementById('master-check');
+            if (masterCheck) masterCheck.checked = false;
+            draw();
+        }
+        function closeModal() { document.getElementById('modal').classList.replace('flex', 'hidden'); }
+
+        // COUNTER ANIMATION — interpola números con efecto de conteo
+        function animateCounter(el, newVal) {
+            if (!el) return;
+            const isNum = typeof newVal === 'number' || (typeof newVal === 'string' && !isNaN(newVal.replace(/[^0-9.-]/g, '')));
+            if (!isNum) { el.innerText = newVal; return; }
+
+            const isCurrency = typeof newVal === 'string' && newVal.startsWith('$');
+            const endVal = parseFloat(String(newVal).replace(/[^0-9.-]/g, '')) || 0;
+            const startVal = parseFloat(String(el.innerText).replace(/[^0-9.-]/g, '')) || 0;
+            if (startVal === endVal) { el.innerText = newVal; return; }
+
+            const duration = 400;
+            const startTime = performance.now();
+            const fmt2 = (n) => isCurrency
+                ? new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', maximumFractionDigits: 0 }).format(n)
+                : Math.round(n).toString();
+
+            function step(now) {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                // ease-out cubic
+                const eased = 1 - Math.pow(1 - progress, 3);
+                el.innerText = fmt2(startVal + (endVal - startVal) * eased);
+                if (progress < 1) requestAnimationFrame(step);
+                else el.innerText = newVal;
+            }
+            requestAnimationFrame(step);
+        }
+
+        function toast(m, type) {
+            const t = document.getElementById('toast'), msg = document.getElementById('toast-msg');
+            if (t && msg) {
+                msg.innerText = m;
+                t.classList.remove('hidden');
+
+                if (type === 'error') {
+                    t.style.borderLeftColor = '#ef4444';
+                } else {
+                    t.style.borderLeftColor = document.documentElement.classList.contains('dark') ? '#60a5fa' : '#0f172a';
+                }
+
+                setTimeout(() => t.classList.add('hidden'), 2500);
+            }
+        }
+
+        function copiarPatente() {
+            const val = document.getElementById('f-patente').value;
+            if (val) {
+                navigator.clipboard.writeText(val).catch(()=>{});
+                toast('Patente copiada al portapapeles', 'success');
+            } else {
+                toast('No hay patente para copiar', 'error');
+            }
+        }
+
+        // Exportar a CSV usando el nuevo formato de Ciclo de Pago
+        function exportCSV() {
+            const currentCycleFilter = document.getElementById('month-selector').value;
+            const currentCyclePeds = peds.filter(x => {
+                return getCycle(x.fecha).cycleStr === currentCycleFilter;
+            });
+
+            const csv = "N°;ID;Fecha;Patente;Tipo;SKU;Valor Pedido;Valor SKU;Monto Bono;Tipo Bono;Bruto;Líquido\n" + currentCyclePeds.map((p, index) => {
+                const pVal = p.valorPedido !== undefined ? p.valorPedido : (p.tipo === 'Bipicker' ? 1080 : 1350);
+                const sVal = p.valorSku !== undefined ? p.valorSku : ((Number(p.sku) || 0) * 65);
+                const bonoVal = p.bono || 0;
+                const bonoTipo = p.bonoTipo || "-";
+                // El número correlativo en el CSV también coincide con el de pantalla
+                const numCorr = currentCyclePeds.length - index;
+                const liquido = p.total * 0.8475;
+
+                return `${numCorr};${p.id};${fmtD(p.fecha)};${p.patente};${p.tipo};${p.sku};${pVal};${sVal};${bonoVal};${bonoTipo};${p.total};${liquido}`;
+            }).join("\n");
+
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+            a.download = `pedidos_${currentCycleFilter}.csv`;
+            a.click();
+        }
+
+        // --- OCR LOGIC ---
+        let pedidoPendiente = null;
+
+        function extractDataMulti(textBlock) {
+            let patentes = [];
+            const mNumIter = textBlock.matchAll(/(?:pedido|pedid|n\s*°|n\s*o)[\s\S]{0,30}?([a-zA-Z0-9\-_]*\d{5,}[a-zA-Z0-9\-_]*)/gi);
+            for (const m of mNumIter) {
+                const digits = (m[1] || m[0]).match(/\d+/);
+                if (digits && digits[0].length >= 5) patentes.push(digits[0]);
+            }
+            
+            if (patentes.length === 0) {
+                patentes = (textBlock.match(/\d{8,}/g) || []);
+            }
+            patentes = [...new Set(patentes)];
+
+            const totales = [];
+            const mTotIter = textBlock.matchAll(/Total[\s\S]{0,15}?product[\s\S]{0,15}?(\d{1,3})(?!\d)/gi);
+            for (const m of mTotIter) {
+                totales.push(parseInt(m[1], 10));
+            }
+
+            const sinStocks = [];
+            const mSinIter = textBlock.matchAll(/sin\s*st[oó]ck[\s\S]{0,15}?(\d{1,3}|o|O)(?!\d)/gi);
+            for (const m of mSinIter) {
+                let val = m[1].toLowerCase() === 'o' ? 0 : parseInt(m[1], 10);
+                sinStocks.push(val);
+            }
+
+            const results = [];
+            const count = Math.max(patentes.length, totales.length);
+            
+            for(let i=0; i < count; i++) {
+                let p = patentes[i] || "";
+                let t = totales[i] !== undefined ? totales[i] : 0;
+                let s = sinStocks[i] !== undefined ? sinStocks[i] : 0;
+                
+                if (!p && t === 0 && s === 0) continue;
+                results.push({ num: p, sku: Math.max(0, t - s) });
+            }
+            
+            return results;
+        }
+
+        async function procesarImagen(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const spinner = document.getElementById('ocr-spinner');
+            spinner.classList.remove('hidden');
+            toast("Analizando imagen... espera un momento", "success");
+
+            try {
+                const worker = await Tesseract.createWorker('spa');
+                const ret = await worker.recognize(file);
+                const text = ret.data.text;
+                await worker.terminate();
+
+                const results = extractDataMulti(text);
+
+                if (results.length === 0 || (!results[0].num && results[0].sku === 0)) {
+                    toast("No se pudo extraer la información. Ingresa manual.", "error");
+                } else if (results.length === 1) {
+                    // Normal
+                    document.getElementById('f-patente').value = results[0].num;
+                    document.getElementById('f-tipo').value = "Normal";
+                    document.getElementById('f-sku').value = results[0].sku;
+                    pedidoPendiente = null;
+                    toast("Datos extraídos correctamente en el formulario.", "success");
+                } else {
+                    // Bipicking (>= 2 pedidos detectados)
+                    document.getElementById('f-patente').value = results[0].num;
+                    document.getElementById('f-tipo').value = "Bipicker";
+                    document.getElementById('f-sku').value = results[0].sku;
+                    
+                    pedidoPendiente = { patente: results[1].num, tipo: "Bipicker", sku: results[1].sku };
+                    
+                    toast("Bipicking: Pedido A cargado. Guárdalo para cargar el B.", "success");
+                }
+
+            } catch (err) {
+                console.error(err);
+                toast("Error al analizar la imagen.", "error");
+            } finally {
+                spinner.classList.add('hidden');
+                event.target.value = '';
+            }
+        }
+
+        function restoreModal() {
+            const btnB = document.getElementById('m-btn-b');
+            if (btnB) btnB.style.display = 'none';
+            const btnContainer = document.getElementById('m-confirm').parentElement;
+            btnContainer.children[0].style.display = 'block'; // Restaurar botón "No"
+        }
+
+        window.onload = () => {
+            initThemeIcon();
+
+            const urlInput = document.getElementById('script-url');
+            if (urlInput && url) {
+                urlInput.value = url;
+            }
+
+            updateConfigUI();
+            draw();
+            if (url) {
+                fetchData();
+            }
+        };
+    </script>
+</body>
+
+</html>

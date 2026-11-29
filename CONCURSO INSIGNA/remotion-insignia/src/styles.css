@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=Space+Grotesk:wght@700;800;900&family=Syne:wght@700;800&display=swap');
+
+:root {
+  --camver-sage: #7A9A76;
+  --camver-forest: #1E3B28;
+  --camver-ochre: #D96B27;
+  --camver-gold: #F2A93B;
+  --sih-crimson: #A8131A;
+  --sih-cream: #F4CEB3;
+  --bg-paper: #EAE3D2;
+  --ink-dark: #161816;
+  --text-light: #FFFFFF;
+
+  /* Tokens Urban Streetwear / Concurso Insignia */
+  --urban-bg: #0D0F10;
+  --urban-surface: #16191C;
+  --urban-elevated: #1E2328;
+  --urban-lime: #B4F556;
+  --urban-lime-bright: #C8FF3D;
+  --urban-cyan: #00E5FF;
+  --urban-flame: #FF4D2A;
+  --urban-gold: #FFC700;
+  --urban-purple: #B366FF;
+  --urban-text: #F7F8F9;
+  --urban-muted: #9BA3AE;
+  --urban-ink: #070809;
+
+  --font-display: 'Space Grotesk', -apple-system, sans-serif;
+  --font-urban: 'Syne', 'Space Grotesk', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  --font-body: 'Plus Jakarta Sans', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  background-color: var(--ink-dark);
+  color: var(--text-light);
+  font-family: var(--font-display);
+  overflow: hidden;
+}

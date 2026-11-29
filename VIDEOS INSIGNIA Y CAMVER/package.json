@@ -1,0 +1,47 @@
+{
+  "name": "camver-2027-stomp-opener",
+  "version": "1.0.0",
+  "description": "Kinetic Typography & Stomp Opener (Swiss Editorial / Neobrutalist) para CAMVER 2027 - GGSSIH (16:9 & 9:16)",
+  "private": true,
+  "scripts": {
+    "dev": "remotion studio",
+    "studio": "remotion studio",
+    "build": "remotion bundle",
+    "render:16x9": "remotion render src/index.ts Camver2027StompOpener out/camver2027-16x9.mp4",
+    "render:9x16": "remotion render src/index.ts Camver2027StompOpenerVertical out/camver2027-9x16.mp4",
+    "render:amano:16x9": "remotion render src/index.ts CategoriaAMano16x9 out/categoria-a-mano-16x9.mp4",
+    "render:amano:9x16": "remotion render src/index.ts CategoriaAMano9x16 out/categoria-a-mano-9x16.mp4",
+    "render:digital:16x9": "remotion render src/index.ts CategoriaDigital16x9 out/categoria-digital-16x9.mp4",
+    "render:digital:9x16": "remotion render src/index.ts CategoriaDigital9x16 out/categoria-digital-9x16.mp4",
+    "render:ia:16x9": "remotion render src/index.ts CategoriaIA16x9 out/categoria-ia-16x9.mp4",
+    "render:ia:9x16": "remotion render src/index.ts CategoriaIA9x16 out/categoria-ia-9x16.mp4",
+    "render:premiacion:16x9": "remotion render src/index.ts Premiacion16x9 out/premiacion-camver2027-16x9.mp4",
+    "render:premiacion:9x16": "remotion render src/index.ts Premiacion9x16 out/premiacion-camver2027-9x16.mp4",
+    "render:flipit:16x9": "remotion render src/index.ts FlipItCamver16x9 out/flip-it-camver2027-16x9.mp4",
+    "render:flipit:9x16": "remotion render src/index.ts FlipItCamver9x16 out/flip-it-camver2027-9x16.mp4",
+    "render:bus:draft": "remotion render src/index.ts BusMasterVideo out/bus-scout-draft.mp4 --scale=0.5",
+    "render:bus:final": "remotion render src/index.ts BusMasterVideo out/bus-scout-final.mp4",
+    "render:bus:16x9:draft": "remotion render src/index.ts BusMasterVideo16x9 out/bus-scout-16x9-draft.mp4 --scale=0.5",
+    "render:bus:16x9:final": "remotion render src/index.ts BusMasterVideo16x9 out/bus-scout-16x9-final.mp4",
+    "fetch-assets": "node scripts/fetch-assets.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.276",
+    "@remotion/google-fonts": "4.0.276",
+    "@remotion/media-utils": "4.0.276",
+    "@remotion/motion-blur": "4.0.276",
+    "@remotion/transitions": "4.0.276",
+    "@turf/turf": "^7.4.0",
+    "maplibre-gl": "^6.19.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.276",
+    "zod": "3.23.8"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "@types/react-dom": "18.3.1",
+    "typescript": "5.6.3"
+  }
+}
