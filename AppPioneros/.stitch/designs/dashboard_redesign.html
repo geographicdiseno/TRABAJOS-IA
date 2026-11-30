@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+
+<html lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700;800;900&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "inverse-primary": "#c285fb",
+              "on-secondary": "#d2ffc4",
+              "secondary-dim": "#005d09",
+              "inverse-surface": "#1b0425",
+              "primary-container": "#c285fb",
+              "on-primary-container": "#360061",
+              "tertiary-container": "#ffd709",
+              "primary-fixed": "#c285fb",
+              "on-tertiary-fixed-variant": "#665500",
+              "error-container": "#f74b6d",
+              "surface-tint": "#783eaf",
+              "surface-container": "#fbdfff",
+              "surface-dim": "#f3c5ff",
+              "outline-variant": "#c4a1cc",
+              "on-secondary-container": "#005808",
+              "on-tertiary": "#fff2cd",
+              "error": "#b41340",
+              "secondary": "#006b0c",
+              "on-secondary-fixed": "#004204",
+              "tertiary-fixed-dim": "#efc900",
+              "on-tertiary-fixed": "#453900",
+              "surface-variant": "#f6d0ff",
+              "on-error-container": "#510017",
+              "surface-container-highest": "#f6d0ff",
+              "secondary-fixed-dim": "#79e06c",
+              "on-surface": "#3e2548",
+              "secondary-container": "#87ef79",
+              "tertiary-dim": "#5e4e00",
+              "surface-container-high": "#f9d8ff",
+              "primary": "#783eaf",
+              "surface": "#fff3fd",
+              "tertiary": "#6c5a00",
+              "error-dim": "#a70138",
+              "secondary-fixed": "#87ef79",
+              "on-background": "#3e2548",
+              "on-primary-fixed": "#000000",
+              "background": "#fff3fd",
+              "surface-container-low": "#feebff",
+              "tertiary-fixed": "#ffd709",
+              "on-surface-variant": "#6e5177",
+              "on-error": "#ffefef",
+              "on-primary-fixed-variant": "#440076",
+              "on-tertiary-container": "#5b4b00",
+              "primary-dim": "#6c30a2",
+              "surface-container-lowest": "#ffffff",
+              "inverse-on-surface": "#b392bc",
+              "outline": "#8b6c94",
+              "on-primary": "#fbefff",
+              "primary-fixed-dim": "#b478ed",
+              "surface-bright": "#fff3fd",
+              "on-secondary-fixed-variant": "#00630a"
+            },
+            fontFamily: {
+              "headline": ["Lexend"],
+              "body": ["Plus Jakarta Sans"],
+              "label": ["Plus Jakarta Sans"]
+            },
+            borderRadius: {"DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-card {
+            background: rgba(255, 243, 253, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background font-body text-on-surface min-h-screen pb-32">
+<!-- TopAppBar -->
+<header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-6 py-4 bg-white/70 dark:bg-slate-900/70 backdrop-blur-md shadow-[0_20px_40px_-12px_rgba(62,37,72,0.08)] bg-gradient-to-b from-indigo-50/50 to-transparent">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center overflow-hidden border-2 border-primary-container">
+<img alt="Group Logo" data-alt="Stylized golden scout fleur-de-lis emblem on a deep indigo background with premium metallic finish" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCTuLgncKtfoQrXF9HOw4EJ_i_FZIvMgYrivCe3vc7yqUcnks1lttI8TQco5COo0RB1oE2tJIxPQznBgoIoWxcstKwTWiphMi6xSf4uHs0ldxGugrgyOLdalZpByQQ7nyDUovC8uzdHO_SuRrErq67gPiLfVtw4raV92zqvMhnbjZXFwlytmu_W9JfaJNxlAwpRAb3XGIO3L1_j7D1jNPHh4uN1EA0W3y38ABr3hCMa1c9wbGwMvRXMhwCxg-hx2N3pnIj9bQNZ5qw"/>
+</div>
+<h1 class="font-lexend font-bold text-xl tracking-tight text-indigo-900 dark:text-indigo-100">Pioneros</h1>
+</div>
+<div class="flex items-center gap-4">
+<button class="w-10 h-10 flex items-center justify-center rounded-full bg-surface-container-highest text-primary hover:opacity-80 transition-opacity active:scale-95 transition-transform">
+<span class="material-symbols-outlined" data-icon="search">search</span>
+</button>
+<div class="w-10 h-10 rounded-full overflow-hidden border-2 border-secondary-container">
+<img alt="User Profile" data-alt="Portrait of a young man with an adventurous look, outdoor setting, natural lighting, wearing a scout neckerchief" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDTkG4ufMLrUYiSP5nMWo9RVkrUwqfv_xTQuyPWhF3NCjpLLDRkc2d4n_hB4P3IYLqjEOONnOrtpM6LKbOGkMzMVk1h5fpWmpxDRcNiWTJMvFx4xENp-bVURKuY_IePb7p6ypG9ND_wDo9q_V5-Oz68Ru0-mH_FzGUwLOXaGxIgIe3oRPV9heie6WJkYb5-rGwEymald8SaYQ5E7VLmBii85GhsEsGVr_U7DyMYcmCM4sD31JXWxUrlQXIcshqh8yZNtDuab4AHCMM"/>
+</div>
+</div>
+</header>
+<main class="mt-24 px-6 space-y-10">
+<!-- Featured Card: Ciclo de Programa -->
+<section class="relative overflow-hidden rounded-lg bg-gradient-to-br from-primary to-primary-dim p-8 text-on-primary shadow-2xl">
+<div class="absolute -top-12 -right-12 w-48 h-48 bg-tertiary/20 rounded-full blur-3xl"></div>
+<div class="relative z-10 flex flex-col items-center gap-6">
+<div class="w-full">
+<p class="font-label text-xs uppercase tracking-[0.2em] opacity-80 mb-1">Estatus Actual</p>
+<h2 class="font-headline text-2xl font-black leading-tight">Ciclo Actual: Rumbo a la Cumbre</h2>
+</div>
+<!-- Circular Progress Gauge -->
+<div class="relative w-48 h-48 flex items-center justify-center">
+<svg class="w-full h-full -rotate-90">
+<circle class="opacity-20" cx="96" cy="96" fill="transparent" r="80" stroke="currentColor" stroke-width="8"></circle>
+<circle cx="96" cy="96" fill="transparent" r="80" stroke="#ffd709" stroke-dasharray="502" stroke-dashoffset="150" stroke-linecap="round" stroke-width="12"></circle>
+</svg>
+<div class="absolute inset-0 flex flex-col items-center justify-center">
+<span class="material-symbols-outlined text-4xl text-tertiary-container" style="font-variation-settings: 'FILL' 1;">explore</span>
+<span class="font-headline text-3xl font-bold mt-1">70%</span>
+</div>
+</div>
+<!-- Modern Stepper -->
+<div class="w-full flex items-center justify-between px-2">
+<div class="flex flex-col items-center gap-2">
+<div class="w-4 h-4 rounded-full bg-secondary-container ring-4 ring-secondary/30"></div>
+<span class="font-label text-[10px] font-bold uppercase opacity-90">Diagnóstico</span>
+</div>
+<div class="h-[2px] flex-1 bg-secondary-container/40 mx-2"></div>
+<div class="flex flex-col items-center gap-2">
+<div class="w-4 h-4 rounded-full bg-tertiary-container ring-4 ring-tertiary/30"></div>
+<span class="font-label text-[10px] font-bold uppercase opacity-100">Énfasis</span>
+</div>
+<div class="h-[2px] flex-1 bg-surface-variant/40 mx-2"></div>
+<div class="flex flex-col items-center gap-2">
+<div class="w-4 h-4 rounded-full bg-surface-container-highest"></div>
+<span class="font-label text-[10px] font-bold uppercase opacity-50">Elección</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Scout Members List -->
+<section class="space-y-6">
+<div class="flex justify-between items-end">
+<div>
+<h3 class="font-headline text-xl font-bold text-on-surface">Patrulla Halcones</h3>
+<p class="font-label text-sm text-on-surface-variant">8 miembros activos</p>
+</div>
+<button class="text-primary font-bold text-sm">Ver todos</button>
+</div>
+<div class="space-y-4">
+<!-- Scout Card 1 -->
+<div class="glass-card rounded-lg p-4 flex items-center gap-4 shadow-sm border-l-4 border-secondary">
+<div class="relative">
+<div class="w-16 h-16 rounded-full p-1 border-2 border-secondary-container">
+<img alt="Scout Avatar" class="w-full h-full rounded-full object-cover" data-alt="Close-up of a smiling young boy in a scout uniform with a forest background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAJ_yKXfYzcKZs2UlYUShpsSXf-HE0zsEeZ9UVrj7bWRGmgFKw5INeQxiP8JzROA9cBeq6LkB3B3WgW05BfHDZR7czx7R6_lZNsT1OeGSJjcK3LD14RW_KEi-o4Qi5ZyCMhdYVFdcvFfiJ07HWOonC-4wfFclNbjQx103wp_V2_8ul48ykhgw1HtneozwQFsF1O18TDZ6he6KfsC5HOJctHjgqhPo7B1_h4Z_VuDfIBLUFcxN9uZVk3enAip-n48O0v5k14uOjO29Q"/>
+</div>
+<div class="absolute -bottom-1 -right-1 bg-tertiary text-on-tertiary-container text-[10px] font-bold px-2 py-0.5 rounded-full">CUMBRE</div>
+</div>
+<div class="flex-1">
+<h4 class="font-headline font-bold text-lg leading-tight">Benjamin Morales</h4>
+<p class="font-label text-xs text-on-surface-variant uppercase tracking-wider">RUT: 21.345.678-9</p>
+</div>
+<span class="material-symbols-outlined text-outline">chevron_right</span>
+</div>
+<!-- Scout Card 2 -->
+<div class="glass-card rounded-lg p-4 flex items-center gap-4 shadow-sm border-l-4 border-primary">
+<div class="relative">
+<div class="w-16 h-16 rounded-full p-1 border-2 border-primary-container">
+<img alt="Scout Avatar" class="w-full h-full rounded-full object-cover" data-alt="Portrait of a young female scout with a focused expression, wearing a neckerchief, soft daylight" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAke_G9r9npU1D_gJytOJm59cKqhoKmQwFUv5m5vmq4LYIhTnjtFs_oZfCkyDqyLbqkcp58bbpbOhSmmf1gireMdFJuRCu2s0-AQN9ScE8QJ0aA68CzFHOK3rjs2wz96PUztPwQ3LHxiyw6xwKbWli60nr-0KpdnNm0OqmfokhPtA50EbrWXAnekoBO9cYfVkJTQrUCymRXLB7D-iQ1GsnuBUk4cSoFkqHLQTOuSjZdVfpTZlOB3GlVeL93QlfNFrNY1OJgcr-KJdY"/>
+</div>
+<div class="absolute -bottom-1 -right-1 bg-primary text-on-primary text-[10px] font-bold px-2 py-0.5 rounded-full uppercase">Sendero</div>
+</div>
+<div class="flex-1">
+<h4 class="font-headline font-bold text-lg leading-tight">Sofía Henríquez</h4>
+<p class="font-label text-xs text-on-surface-variant uppercase tracking-wider">RUT: 22.102.394-K</p>
+</div>
+<span class="material-symbols-outlined text-outline">chevron_right</span>
+</div>
+<!-- Scout Card 3 -->
+<div class="glass-card rounded-lg p-4 flex items-center gap-4 shadow-sm border-l-4 border-secondary">
+<div class="relative">
+<div class="w-16 h-16 rounded-full p-1 border-2 border-secondary-container">
+<img alt="Scout Avatar" class="w-full h-full rounded-full object-cover" data-alt="A young man in scout uniform outdoors, laughing, candid shot, bright natural lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD7PubGEQ44_aweYhcnPac2BAfOtKc5v94lXtw6jTW5AiAQchdjU_QuwKk7kcgJIWVkihYUTj5Ik6Pf8HvSje3PlhU6lG8g9vdldCh7kz2q9Z3t-evFVoBbYi5-qZBJy2doxuN6ps0pXEKzayBi0_cBbpMhq46T7tqXbrhljE3eoSqcHWVL2IDQ1U-xcgGsOn5sbDNztRlVaCeVZZIhEzuMcPr2ScU3eLPdGECa_pRfro5DhADVsprGOC1H56H6aOeeqDEtMFvJlyg"/>
+</div>
+<div class="absolute -bottom-1 -right-1 bg-tertiary text-on-tertiary-container text-[10px] font-bold px-2 py-0.5 rounded-full">CUMBRE</div>
+</div>
+<div class="flex-1">
+<h4 class="font-headline font-bold text-lg leading-tight">Lucas Jara</h4>
+<p class="font-label text-xs text-on-surface-variant uppercase tracking-wider">RUT: 21.003.112-4</p>
+</div>
+<span class="material-symbols-outlined text-outline">chevron_right</span>
+</div>
+</div>
+</section>
+<!-- Expedition Tracker Stats (Asymmetric Layout) -->
+<section class="grid grid-cols-2 gap-4">
+<div class="bg-surface-container-low rounded-lg p-6 flex flex-col justify-between aspect-square">
+<span class="material-symbols-outlined text-secondary text-3xl">workspace_premium</span>
+<div>
+<p class="font-headline text-3xl font-black text-secondary">12</p>
+<p class="font-label text-xs font-bold uppercase tracking-widest text-on-surface-variant">Insignias</p>
+</div>
+</div>
+<div class="space-y-4">
+<div class="bg-tertiary-container/30 rounded-lg p-4 h-24 flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-tertiary-container flex items-center justify-center">
+<span class="material-symbols-outlined text-on-tertiary-container">event</span>
+</div>
+<div>
+<p class="font-headline font-bold">Campamento</p>
+<p class="text-[10px] text-on-surface-variant">Próx: 15 Oct</p>
+</div>
+</div>
+<div class="bg-primary/10 rounded-lg p-4 h-24 flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-white">group_work</span>
+</div>
+<div>
+<p class="font-headline font-bold">Consejo</p>
+<p class="text-[10px] text-on-surface-variant">Activo</p>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Bottom Action Bar (Contextual) -->
+<div class="fixed bottom-24 left-6 right-6 z-40 bg-white/80 backdrop-blur-xl rounded-full px-6 py-3 flex justify-between items-center shadow-[0_10px_30px_rgba(75,0,130,0.15)] border border-indigo-100/30">
+<button class="flex items-center gap-2 text-primary font-bold transition-transform active:scale-90">
+<span class="material-symbols-outlined">call</span>
+<span class="text-xs">Llamar</span>
+</button>
+<div class="h-6 w-[1px] bg-outline-variant/30"></div>
+<button class="flex items-center gap-2 text-primary font-bold transition-transform active:scale-90">
+<span class="material-symbols-outlined">chat_bubble</span>
+<span class="text-xs">Chat</span>
+</button>
+<div class="h-6 w-[1px] bg-outline-variant/30"></div>
+<button class="flex items-center gap-2 text-primary font-bold transition-transform active:scale-90">
+<span class="material-symbols-outlined">map</span>
+<span class="text-xs">Mapa</span>
+</button>
+</div>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center px-4 pb-6 pt-3 bg-white/70 dark:bg-slate-950/70 backdrop-blur-xl rounded-t-[2rem] shadow-[0_-10px_40px_rgba(75,0,130,0.1)] border-t border-indigo-100/20">
+<a class="flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 px-6 py-2 hover:text-indigo-500 dark:hover:text-indigo-300" href="#">
+<span class="material-symbols-outlined">star</span>
+<span class="font-plus-jakarta text-[10px] font-bold uppercase tracking-widest mt-1">Datos</span>
+</a>
+<a class="flex flex-col items-center justify-center text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl px-6 py-2 shadow-[0_0_20px_rgba(120,62,175,0.3)] active:scale-110 transition-all duration-300 ease-out" href="#">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">camping</span>
+<span class="font-plus-jakarta text-[10px] font-bold uppercase tracking-widest mt-1">Ciclo</span>
+</a>
+<a class="flex flex-col items-center justify-center text-slate-400 dark:text-slate-500 px-6 py-2 hover:text-indigo-500 dark:hover:text-indigo-300" href="#">
+<span class="material-symbols-outlined">award_star</span>
+<span class="font-plus-jakarta text-[10px] font-bold uppercase tracking-widest mt-1">Progresión</span>
+</a>
+</nav>
+</body></html>

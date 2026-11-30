@@ -1,0 +1,703 @@
+<!-- Dark Theme Login Screen -->
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Scout Group Login</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#8B0000",
+                        "background-light": "#F3F4F6",
+                        "background-dark": "#000000",
+                    },
+                    fontFamily: {
+                        display: ["Inter", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.75rem",
+                    },
+                },
+            },
+        };
+    </script>
+<style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark min-h-screen flex flex-col justify-center items-center p-4">
+<div class="flex flex-col items-center mb-8">
+<div class="w-24 h-24 bg-white rounded-full flex items-center justify-center mb-4 overflow-hidden border-2 border-primary">
+<img alt="Scout Group Official Logo" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBK4Sh78zjnnR4PDIyKdWYv7eaXSv_lFHLawchD33EZNOifrd7uuA1MWMBdYJEOLw_04GY6C1Qd0S6aevWK-pn8Jyy1R0jVSFOGWus-f4hKMqmxn86gdud1ACkic_N_rR7uSKk7XgqI0NqjSIlCpohlrJwnpopc1Gxgkd-md3KIWd0Ci01P1a2VlZwWG8whnJuDdLpmyqrcPIsY_LYnesgOsHjjLfpLOQZi3GUhRkaImq_G8Xzrxoh8cwQZYwUf1K8XpOZykgmuCl5z"/>
+</div>
+<h1 class="text-2xl font-bold text-gray-900 dark:text-white mb-1">Siempre Listos</h1>
+<h2 class="text-sm font-medium text-gray-600 dark:text-gray-400 uppercase tracking-widest text-center">Santa Isabel de Hungría</h2>
+</div>
+<div class="bg-white dark:bg-gray-900 w-full max-w-sm rounded-2xl shadow-xl overflow-hidden p-6 mb-8">
+<div class="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-1 mb-6">
+<button class="flex-1 py-2 text-sm font-semibold rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm focus:outline-none transition-colors duration-200">
+                Acceder
+            </button>
+<button class="flex-1 py-2 text-sm font-semibold rounded-md text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none transition-colors duration-200">
+                Registrar
+            </button>
+</div>
+<form class="space-y-4">
+<div>
+<label class="sr-only" for="rut">RUT</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<span class="material-icons text-gray-400 dark:text-gray-500 text-sm">badge</span>
+</div>
+<input class="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-primary focus:border-primary sm:text-sm" id="rut" name="rut" placeholder="RUT (ej: 12.345.678-9)" type="text"/>
+</div>
+</div>
+<div>
+<label class="sr-only" for="password">Password</label>
+<div class="relative">
+<div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+<span class="material-icons text-gray-400 dark:text-gray-500 text-sm">lock</span>
+</div>
+<input class="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:ring-primary focus:border-primary sm:text-sm" id="password" name="password" placeholder="Contraseña" type="password"/>
+<div class="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer">
+<span class="material-icons text-gray-400 dark:text-gray-500 text-sm hover:text-gray-600 dark:hover:text-gray-300">visibility</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-end">
+<a class="text-xs font-medium text-primary hover:text-red-900 dark:hover:text-red-400" href="#">¿Olvidaste tu contraseña?</a>
+</div>
+<button class="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-primary hover:bg-red-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary focus:ring-offset-white dark:focus:ring-offset-gray-900 transition-colors duration-200" type="submit">
+                Iniciar Sesión
+            </button>
+</form>
+</div>
+<div class="w-full max-w-sm bg-gray-200/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-xl p-4 border border-gray-300/50 dark:border-gray-700/50 flex flex-col items-center">
+<div class="flex items-center text-gray-600 dark:text-gray-400 mb-2">
+<span class="material-icons text-sm mr-2">info</span>
+<span class="text-xs font-medium uppercase tracking-wide">Cuentas de Prueba</span>
+</div>
+<div class="text-sm text-gray-800 dark:text-gray-300 space-y-1 text-center font-mono bg-white/50 dark:bg-black/50 rounded p-2 w-full">
+<div>RUT: <span class="font-bold">11.111.111-1</span></div>
+<div>Pass: <span class="font-bold">demo123</span></div>
+</div>
+</div>
+<button class="fixed bottom-4 right-4 bg-gray-200 dark:bg-gray-800 text-gray-800 dark:text-white p-2 rounded-full shadow-lg z-50" onclick="document.documentElement.classList.toggle('dark')">
+<span class="material-icons block dark:hidden">dark_mode</span>
+<span class="material-icons hidden dark:block">light_mode</span>
+</button>
+
+</body></html>
+
+<!-- Branded Scout Dashboard -->
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Scout Dashboard</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#8B0000", // Dark Red
+                        "background-light": "#F7EBE5", // Warm Beige
+                        "background-dark": "#1A1A1A", // Dark Gray
+                        "card-light": "#FFFFFF",
+                        "card-dark": "#2D2D2D",
+                        "text-light": "#333333",
+                        "text-dark": "#F3F4F6",
+                        "muted-light": "#6B7280",
+                        "muted-dark": "#9CA3AF",
+                        "border-light": "#E5E7EB",
+                        "border-dark": "#4B5563"
+                    },
+                    fontFamily: {
+                        display: ["Inter", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.75rem", // 12px
+                    },
+                },
+            },
+        };
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-text-light dark:text-text-dark font-display antialiased min-h-screen flex flex-col">
+<header class="bg-primary px-6 py-6 pt-12 flex justify-between items-center relative overflow-hidden rounded-b-3xl shadow-md z-10">
+<div class="relative z-10">
+<h1 class="text-white text-2xl font-bold">¡Hola, Scout!</h1>
+<p class="text-white/80 text-sm mt-1">Siempre Listo</p>
+</div>
+<div class="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-lg relative z-10 overflow-hidden border-2 border-white">
+<img alt="Scout Logo" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAaMXAlbcyofN_9kzA_qsTypsX3ZCBxbMxKE7_21eiHLZ3wsJgWX74I8kbR5yi6_vhXAs_rLDsTc2ndp-dH_6Y-Fbm6XHwjCggPzNa4n6JZHnwl3MQC97vJllz1F9BS83Jd3mwQseSjMU_tZ4t6ajVdfU77dVkEIcYFpbETVg2ecLTH99hRLlOziFy3HSB1KUtqrvTpMEXWqeLPB4mkQlbyZpQIuTYHktVGCW06gVTon6W7d54qy1xRT_KRnAVH1-WlhdgteiWSwfQZ"/>
+</div>
+<div class="absolute -right-10 -top-10 w-40 h-40 bg-white opacity-10 rounded-full blur-2xl"></div>
+</header>
+<main class="flex-1 px-5 py-6 overflow-y-auto pb-24 space-y-8">
+<section>
+<h2 class="text-lg font-semibold mb-3">Próxima Actividad</h2>
+<div class="rounded-xl overflow-hidden shadow-md relative bg-gradient-to-br from-primary to-gray-800 text-white">
+<div class="absolute inset-0 opacity-20 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/40 via-transparent to-transparent"></div>
+<div class="p-5 relative z-10 flex flex-col h-40 justify-between">
+<div class="flex justify-between items-start">
+<div>
+<span class="inline-block px-2 py-1 bg-white/20 backdrop-blur-sm rounded text-xs font-medium mb-2 uppercase tracking-wide">Campamento</span>
+<h3 class="text-xl font-bold leading-tight">Campamento de Invierno</h3>
+</div>
+<div class="bg-white/20 backdrop-blur-sm w-12 h-12 rounded-lg flex flex-col items-center justify-center text-center">
+<span class="text-xs font-semibold uppercase leading-none mb-1">Jul</span>
+<span class="text-lg font-bold leading-none">15</span>
+</div>
+</div>
+<div class="flex items-center text-sm font-medium mt-auto">
+<span class="material-icons text-sm mr-1.5 opacity-80">location_on</span>
+<span>Parque Nacional</span>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div class="flex justify-between items-end mb-4">
+<h2 class="text-lg font-semibold">Noticias del Grupo</h2>
+<a class="text-primary dark:text-[#FFA0A0] text-sm font-medium hover:underline" href="#">Ver todas</a>
+</div>
+<div class="space-y-4">
+<article class="bg-card-light dark:bg-card-dark rounded-xl p-4 shadow-sm border border-border-light dark:border-border-dark flex gap-4 items-center">
+<div class="w-16 h-16 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+<span class="material-icons text-blue-600 dark:text-blue-400">campaign</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-1">
+<span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+<span class="text-xs font-semibold text-muted-light dark:text-muted-dark uppercase">Bandada</span>
+<span class="text-xs text-muted-light dark:text-muted-dark ml-auto">Hace 2h</span>
+</div>
+<h4 class="font-semibold text-base leading-snug line-clamp-2">Reunión de apoderados este sábado</h4>
+</div>
+</article>
+<article class="bg-card-light dark:bg-card-dark rounded-xl p-4 shadow-sm border border-border-light dark:border-border-dark flex gap-4 items-center">
+<div class="w-16 h-16 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
+<span class="material-icons text-red-600 dark:text-red-400">groups</span>
+</div>
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-1">
+<span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+<span class="text-xs font-semibold text-muted-light dark:text-muted-dark uppercase">Grupo</span>
+<span class="text-xs text-muted-light dark:text-muted-dark ml-auto">Ayer</span>
+</div>
+<h4 class="font-semibold text-base leading-snug line-clamp-2">Nuevos protocolos de seguridad aprobados</h4>
+</div>
+</article>
+</div>
+</section>
+</main>
+<nav class="bg-card-light dark:bg-card-dark border-t border-border-light dark:border-border-dark px-6 py-3 pb-8 fixed bottom-0 w-full flex justify-between items-center shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] z-20">
+<a class="flex flex-col items-center gap-1 text-primary" href="#">
+<div class="w-12 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+<span class="material-icons">home</span>
+</div>
+<span class="text-[10px] font-semibold">Inicio</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-muted-light dark:text-muted-dark hover:text-primary dark:hover:text-[#FFA0A0] transition-colors" href="#">
+<div class="w-12 h-8 rounded-full flex items-center justify-center">
+<span class="material-icons">calendar_today</span>
+</div>
+<span class="text-[10px] font-medium">Calendario</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-muted-light dark:text-muted-dark hover:text-primary dark:hover:text-[#FFA0A0] transition-colors" href="#">
+<div class="w-12 h-8 rounded-full flex items-center justify-center">
+<span class="material-icons">folder_shared</span>
+</div>
+<span class="text-[10px] font-medium">Documentos</span>
+</a>
+<a class="flex flex-col items-center gap-1 text-muted-light dark:text-muted-dark hover:text-primary dark:hover:text-[#FFA0A0] transition-colors" href="#">
+<div class="w-12 h-8 rounded-full flex items-center justify-center">
+<span class="material-icons">person</span>
+</div>
+<span class="text-[10px] font-medium">Perfil</span>
+</a>
+</nav>
+
+</body></html>
+
+<!-- Branded Profile and Documents -->
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Member Profile - Santa Isabel de Hungría</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#D32F2F", // A scout-red primary color
+                        "background-light": "#F5F5DC", // Warm beige
+                        "background-dark": "#121212", // Standard dark mode bg
+                    },
+                    fontFamily: {
+                        display: ["Inter", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.5rem",
+                    },
+                },
+            },
+        };
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-gray-900 dark:text-gray-100 font-display min-h-screen">
+<div class="max-w-md mx-auto min-h-screen flex flex-col relative bg-white dark:bg-gray-900 overflow-hidden shadow-lg">
+<div class="bg-background-light dark:bg-gray-800 p-6 flex flex-col items-center justify-center border-b border-gray-200 dark:border-gray-700">
+<div class="relative mb-4">
+<img alt="Profile photo of Martín Pérez" class="w-24 h-24 rounded-full object-cover border-4 border-white dark:border-gray-700 shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1_Zqsa0swdqoWm82eXOD5UHO_wx8h-JwI6ENRcLG8idsOSPYPXu772r388aak6LwEOjW6zX_ertYDuAajFDwpz6WgQo7V0-Nd1VBA665pytiEgasKuayIAXsVGRLAGoS-FswjQLgQw27zDInNd6VP03RlG6NP4wHEVYGNeFShAsk6MjJvAuF0Pg6PMnMHeaUlgncGMZYfQj2Pw3cIf2cwK_kdY9_dhYjoy82PTSPE_4IckkZWPVFMs_INjod6TERJC4MS1A6ObheG"/>
+<button class="absolute bottom-0 right-0 bg-primary text-white rounded-full p-1.5 shadow-md flex items-center justify-center">
+<span class="material-icons text-sm">camera_alt</span>
+</button>
+</div>
+<h1 class="text-xl font-bold text-gray-900 dark:text-white mb-1">Martín Pérez</h1>
+<p class="text-sm text-gray-500 dark:text-gray-400 font-medium">Santa Isabel de Hungría</p>
+<div class="mt-2 bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
+                Scout Activo
+            </div>
+</div>
+<div class="flex-1 overflow-y-auto p-4 space-y-6">
+<section class="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-100 dark:border-gray-700">
+<div class="flex justify-between items-center mb-4">
+<h2 class="text-base font-semibold text-gray-800 dark:text-gray-200">Progresión Personal</h2>
+<span class="text-sm text-primary font-medium">Etapa 2</span>
+</div>
+<div class="relative w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full">
+<div class="absolute top-0 left-0 h-2 bg-primary rounded-full w-1/2"></div>
+<div class="absolute top-1/2 left-1/2 transform -translate-y-1/2 -translate-x-1/2 w-8 h-8 bg-white dark:bg-gray-800 border-2 border-primary rounded-full flex items-center justify-center shadow-md cursor-pointer">
+<span class="material-icons text-primary text-sm">spa</span>
+</div>
+</div>
+<div class="flex justify-between mt-3 text-xs text-gray-500 dark:text-gray-400">
+<span>Inicio</span>
+<span>Promesa</span>
+</div>
+</section>
+<section class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+<div class="p-4 bg-gray-50 dark:bg-gray-750 flex justify-between items-center border-b border-gray-100 dark:border-gray-700">
+<div class="flex items-center gap-2">
+<span class="material-icons text-gray-500 dark:text-gray-400">folder_shared</span>
+<h2 class="text-base font-semibold text-gray-800 dark:text-gray-200">Documentos Personales</h2>
+</div>
+<span class="material-icons text-gray-400 dark:text-gray-500 transform rotate-180">expand_more</span>
+</div>
+<div class="divide-y divide-gray-100 dark:divide-gray-700">
+<div class="p-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="p-2 bg-red-50 dark:bg-red-900/20 rounded-lg text-primary">
+<span class="material-icons">medical_information</span>
+</div>
+<div>
+<h3 class="text-sm font-medium text-gray-800 dark:text-gray-200">Ficha Médica</h3>
+<p class="text-xs text-gray-500 dark:text-gray-400">Requerido para campamentos</p>
+</div>
+</div>
+<button class="px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 rounded border border-primary/20 hover:bg-primary/20 transition-colors">
+                            Subir
+                        </button>
+</div>
+<div class="p-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-blue-600 dark:text-blue-400">
+<span class="material-icons">camera_alt</span>
+</div>
+<div>
+<h3 class="text-sm font-medium text-gray-800 dark:text-gray-200">Uso de Imagen</h3>
+<p class="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+<span class="material-icons text-[10px]">check_circle</span> Completado
+                                </p>
+</div>
+</div>
+<button class="px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center gap-1">
+<span class="material-icons text-[14px]">visibility</span> Ver
+                        </button>
+</div>
+<div class="p-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg text-green-600 dark:text-green-400">
+<span class="material-icons">assignment</span>
+</div>
+<div>
+<h3 class="text-sm font-medium text-gray-800 dark:text-gray-200">Autorización General</h3>
+<p class="text-xs text-gray-500 dark:text-gray-400">Firma del apoderado</p>
+</div>
+</div>
+<button class="px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 rounded border border-primary/20 hover:bg-primary/20 transition-colors">
+                            Subir
+                        </button>
+</div>
+</div>
+</section>
+</div>
+<div class="p-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+<button class="w-full py-3 flex items-center justify-center gap-2 text-primary bg-white dark:bg-gray-900 border border-primary rounded-lg font-semibold hover:bg-primary hover:text-white transition-colors duration-200">
+<span class="material-icons">logout</span>
+                Cerrar Sesión
+            </button>
+</div>
+<div class="absolute inset-0 bg-black/60 z-50 flex flex-col justify-end">
+<div class="bg-white dark:bg-gray-800 rounded-t-3xl overflow-hidden shadow-2xl w-full">
+<div class="bg-red-900 text-white p-5 flex justify-between items-center">
+<h3 class="font-bold text-lg">Actualizar Foto</h3>
+<button class="text-white hover:text-red-200 transition-colors flex items-center justify-center p-1 rounded-full">
+<span class="material-icons">close</span>
+</button>
+</div>
+<div class="p-6 space-y-4">
+<button class="w-full flex items-center gap-4 p-4 rounded-2xl bg-red-900 text-white text-left shadow-md hover:bg-red-800 transition-colors">
+<div class="bg-white/20 p-3 rounded-full flex items-center justify-center">
+<span class="material-icons text-2xl">camera_alt</span>
+</div>
+<div>
+<h4 class="font-bold text-lg leading-tight">Tomar foto</h4>
+<p class="text-sm text-red-200 mt-0.5">Usar la cámara de tu dispositivo</p>
+</div>
+</button>
+<button class="w-full flex items-center gap-4 p-4 rounded-2xl bg-[#FFDAB9] text-gray-900 text-left shadow-md hover:bg-[#FFCBA4] transition-colors">
+<div class="bg-white/60 p-3 rounded-full flex items-center justify-center text-red-900">
+<span class="material-icons text-2xl">photo_library</span>
+</div>
+<div>
+<h4 class="font-bold text-lg leading-tight">Elegir de la galería</h4>
+<p class="text-sm text-gray-700 mt-0.5">Seleccionar una imagen existente</p>
+</div>
+</button>
+</div>
+</div>
+</div>
+</div>
+</body></html>
+
+<!-- Crop and Confirm Photo Screen -->
+<!DOCTYPE html>
+
+<html class="dark" lang="es"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Crop and Confirm Photo Screen</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#b91c1c", // Dark red branding
+                        "background-light": "#fff1f2", // Peach/pinkish light background
+                        "background-dark": "#450a0a", // Very dark red/brown background
+                    },
+                    fontFamily: {
+                        "display": ["Plus Jakarta Sans"]
+                    },
+                    borderRadius: {"DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark font-display text-slate-900 dark:text-slate-100 min-h-screen flex justify-center">
+<div class="relative flex h-screen w-full max-w-md flex-col overflow-hidden bg-black">
+<!-- Top App Bar (Overlaid on image) -->
+<div class="absolute top-0 left-0 right-0 z-10 flex items-center p-4 bg-black/50 justify-between">
+<button class="flex items-center gap-1 text-white hover:text-gray-300 transition-colors">
+<span class="material-symbols-outlined text-[24px]">close</span>
+<span class="text-sm font-medium">Cancelar</span>
+</button>
+</div>
+<!-- Image Area with Crop Mask -->
+<div class="flex-1 relative bg-black flex items-center justify-center overflow-hidden">
+<!-- Background Image -->
+<div class="absolute inset-0 bg-center bg-no-repeat bg-cover opacity-60" data-alt="Scout member profile portrait photo" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuBGz-RtRlfod-5yzvUqdpLCnieW9BS-dBxkfBT0e0_Nu3KqY74YX72TpLmv9zz1kkMg94UNzoxwb7XwDaPtEPWUmFuD4kNTShW0Ap_haEMdwjN-04XArkP46FYuOw1W_93DGCS-jFj8Y1zh2mTC-4NPBBTy7UNpwfy07E9TsfvIJYo6Fwa3E3F9TMXqxWBHzbDh_IxkyZHHpLc_HjcB1wprpYVvkMugPLYYqSZcxrXVhhgQwzgoBGXrPPNypgnUULhXQnyJ97gDQiuz');">
+</div>
+<!-- Crop Area (Visual only for layout) -->
+<div class="relative w-72 h-72 z-20">
+<!-- Circular Mask (simulated by a box shadow covering the rest) -->
+<div class="absolute inset-0 rounded-full border-2 border-white/50" style="box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.7);"></div>
+<!-- Corner Markers -->
+<div class="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-white -translate-x-1 -translate-y-1"></div>
+<div class="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-white translate-x-1 -translate-y-1"></div>
+<div class="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-white -translate-x-1 translate-y-1"></div>
+<div class="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-white translate-x-1 translate-y-1"></div>
+</div>
+</div>
+<!-- Bottom Controls -->
+<div class="bg-black/90 pb-8 pt-4 px-4 shrink-0 rounded-t-3xl border-t border-white/10 z-10">
+<div class="@container mb-6">
+<div class="flex justify-center gap-8">
+<button class="flex flex-col items-center gap-2 text-center group">
+<div class="rounded-full bg-white/10 p-3 group-hover:bg-white/20 transition-colors">
+<span class="material-symbols-outlined text-white text-[24px]">rotate_right</span>
+</div>
+<p class="text-white text-xs font-medium leading-normal opacity-80 group-hover:opacity-100">Rotar</p>
+</button>
+<button class="flex flex-col items-center gap-2 text-center group">
+<div class="rounded-full bg-white/10 p-3 group-hover:bg-white/20 transition-colors">
+<span class="material-symbols-outlined text-white text-[24px]">flip</span>
+</div>
+<p class="text-white text-xs font-medium leading-normal opacity-80 group-hover:opacity-100">Voltear</p>
+</button>
+</div>
+</div>
+<div class="flex w-full">
+<button class="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-full h-14 px-5 bg-primary hover:bg-red-800 transition-colors text-white text-base font-bold leading-normal tracking-wide shadow-lg shadow-primary/30">
+<span class="truncate">Confirmar Foto</span>
+</button>
+</div>
+</div>
+</div>
+</body></html>
+
+<!-- Branded Profile and Documents -->
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Member Profile - Santa Isabel de Hungría</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+<script>
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        primary: "#D32F2F", // A scout-red primary color
+                        "background-light": "#F5F5DC", // Warm beige
+                        "background-dark": "#121212", // Standard dark mode bg
+                    },
+                    fontFamily: {
+                        display: ["Inter", "sans-serif"],
+                    },
+                    borderRadius: {
+                        DEFAULT: "0.5rem",
+                    },
+                },
+            },
+        };
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-gray-900 dark:text-gray-100 font-display min-h-screen">
+<div class="max-w-md mx-auto min-h-screen flex flex-col relative bg-white dark:bg-gray-900 overflow-hidden shadow-lg">
+<div class="bg-background-light dark:bg-gray-800 p-6 flex flex-col items-center justify-center border-b border-gray-200 dark:border-gray-700">
+<div class="relative mb-4">
+<img alt="Profile photo of Martín Pérez" class="w-24 h-24 rounded-full object-cover border-4 border-white dark:border-gray-700 shadow-sm" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC1_Zqsa0swdqoWm82eXOD5UHO_wx8h-JwI6ENRcLG8idsOSPYPXu772r388aak6LwEOjW6zX_ertYDuAajFDwpz6WgQo7V0-Nd1VBA665pytiEgasKuayIAXsVGRLAGoS-FswjQLgQw27zDInNd6VP03RlG6NP4wHEVYGNeFShAsk6MjJvAuF0Pg6PMnMHeaUlgncGMZYfQj2Pw3cIf2cwK_kdY9_dhYjoy82PTSPE_4IckkZWPVFMs_INjod6TERJC4MS1A6ObheG"/>
+<button class="absolute bottom-0 right-0 bg-primary text-white rounded-full p-1.5 shadow-md flex items-center justify-center">
+<span class="material-icons text-sm">edit</span>
+</button>
+</div>
+<h1 class="text-xl font-bold text-gray-900 dark:text-white mb-1">Martín Pérez</h1>
+<p class="text-sm text-gray-500 dark:text-gray-400 font-medium">Santa Isabel de Hungría</p>
+<div class="mt-2 bg-primary/10 text-primary px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider">
+                Scout Activo
+            </div>
+</div>
+<div class="flex-1 overflow-y-auto p-4 space-y-6">
+<section class="bg-white dark:bg-gray-800 rounded-lg p-4 shadow-sm border border-gray-100 dark:border-gray-700">
+<div class="flex justify-between items-center mb-4">
+<h2 class="text-base font-semibold text-gray-800 dark:text-gray-200">Progresión Personal</h2>
+<span class="text-sm text-primary font-medium">Etapa 2</span>
+</div>
+<div class="relative w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-2 mb-2">
+<div class="absolute top-0 left-0 h-2 bg-primary rounded-full w-1/2"></div>
+<div class="absolute top-1/2 left-1/2 transform -translate-y-1/2 -translate-x-1/2 w-9 h-9 bg-primary border-[2px] border-white rounded-full flex items-center justify-center shadow-lg cursor-pointer">
+<svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 512 512">
+<path d="M256,0C256,0,214.5,56,214.5,135.5c0,45.2,22,81.4,41.5,108.3c19.5-26.9,41.5-63.1,41.5-108.3 C297.5,56,256,0,256,0z M127.1,162.1c-34.9,0-63.3,31.7-63.3,70.8c0,42.5,35.6,80.7,78.3,105.7c20.3,11.9,41.8,20.8,59.3,27 c-16.7-18.4-33.6-43.1-45.7-72.1C135.1,244.7,143.8,188.5,127.1,162.1z M384.9,162.1c-16.6,26.4-8,82.5-28.5,131.3 c-12.1,29.1-29.1,53.8-45.7,72.1c17.5-6.2,39.1-15.1,59.3-27c42.7-25,78.3-63.2,78.3-105.7C448.2,193.8,419.8,162.1,384.9,162.1z M256,290.4c-8.9,0-17.7,1.8-25.9,5.2c-15.8,20.3-33.3,46.5-47.5,76.5c-4.8,10.2-9,20.6-12.6,31.2c21.8,7.9,50,13.6,86.1,13.6 c36.1,0,64.3-5.7,86.1-13.6c-3.6-10.6-7.8-21-12.6-31.2c-14.3-30-31.8-56.2-47.5-76.5C273.7,292.2,265,290.4,256,290.4z M176,442.2 c-15.4-8.7-33-21.2-50.6-36.4c-2.3,6.2-3.7,12.7-3.7,19.3c0,35.3,42.1,64,94.2,64c9.9,0,19.4-1.2,28.4-3.3 C223.7,476,200.7,460.6,176,442.2z M336,442.2c-24.7,18.3-47.7,33.7-68.3,43.5c9,2.1,18.4,3.3,28.4,3.3c52.1,0,94.2-28.7,94.2-64 c0-6.6-1.4-13.1-3.7-19.3C369.1,421,351.4,433.5,336,442.2z"></path>
+</svg>
+</div>
+</div>
+<div class="flex justify-between mt-3 text-xs text-gray-500 dark:text-gray-400">
+<span>Inicio</span>
+<span>Promesa</span>
+</div>
+</section>
+<section class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+<div class="p-4 bg-gray-50 dark:bg-gray-750 flex justify-between items-center border-b border-gray-100 dark:border-gray-700">
+<div class="flex items-center gap-2">
+<span class="material-icons text-gray-500 dark:text-gray-400">folder_shared</span>
+<h2 class="text-base font-semibold text-gray-800 dark:text-gray-200">Documentos Personales</h2>
+</div>
+<span class="material-icons text-gray-400 dark:text-gray-500 transform rotate-180">expand_more</span>
+</div>
+<div class="divide-y divide-gray-100 dark:divide-gray-700">
+<div class="p-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="p-2 bg-red-50 dark:bg-red-900/20 rounded-lg text-primary">
+<span class="material-icons">medical_information</span>
+</div>
+<div>
+<h3 class="text-sm font-medium text-gray-800 dark:text-gray-200">Ficha Médica</h3>
+<p class="text-xs text-gray-500 dark:text-gray-400">Requerido para campamentos</p>
+</div>
+</div>
+<button class="px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 rounded border border-primary/20 hover:bg-primary/20 transition-colors">
+                            Subir
+                        </button>
+</div>
+<div class="p-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-blue-600 dark:text-blue-400">
+<span class="material-icons">camera_alt</span>
+</div>
+<div>
+<h3 class="text-sm font-medium text-gray-800 dark:text-gray-200">Uso de Imagen</h3>
+<p class="text-xs text-green-600 dark:text-green-400 flex items-center gap-1">
+<span class="material-icons text-[10px]">check_circle</span> Completado
+                                </p>
+</div>
+</div>
+<button class="px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-700 rounded hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors flex items-center gap-1">
+<span class="material-icons text-[14px]">visibility</span> Ver
+                        </button>
+</div>
+<div class="p-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg text-green-600 dark:text-green-400">
+<span class="material-icons">assignment</span>
+</div>
+<div>
+<h3 class="text-sm font-medium text-gray-800 dark:text-gray-200">Autorización General</h3>
+<p class="text-xs text-gray-500 dark:text-gray-400">Firma del apoderado</p>
+</div>
+</div>
+<button class="px-3 py-1.5 text-xs font-medium text-primary bg-primary/10 rounded border border-primary/20 hover:bg-primary/20 transition-colors">
+                            Subir
+                        </button>
+</div>
+</div>
+</section>
+</div>
+<div class="p-4 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-gray-900">
+<button class="w-full py-3 flex items-center justify-center gap-2 text-primary bg-white dark:bg-gray-900 border border-primary rounded-lg font-semibold hover:bg-primary hover:text-white transition-colors duration-200">
+<span class="material-icons">logout</span>
+                Cerrar Sesión
+            </button>
+</div>
+</div>
+</body></html>
+
+<!-- Dark Theme Login Screen -->
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Live Camera Capture</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                colors: {
+                    primary: "#8B0000",
+                },
+                fontFamily: {
+                    display: ["Inter", "sans-serif"],
+                },
+            },
+        },
+    };
+</script>
+<style>
+    body {
+        font-family: 'Inter', sans-serif;
+        min-height: max(884px, 100dvh);
+        overscroll-behavior-y: none;
+    }
+</style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-black min-h-screen relative overflow-hidden flex flex-col select-none">
+<div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1470240731273-7821a6eeb6bd?ixlib=rb-4.0.3&amp;auto=format&amp;fit=crop&amp;w=1080&amp;q=80')] bg-cover bg-center"></div>
+<div class="absolute top-0 w-full bg-black/40 backdrop-blur-sm px-4 py-4 flex items-center justify-between z-10 safe-top">
+<button class="flex items-center justify-center p-2 text-white hover:text-primary transition-colors focus:outline-none">
+<span class="material-symbols-outlined text-2xl drop-shadow-md">arrow_back_ios</span>
+</button>
+<button class="flex items-center justify-center p-2 text-white hover:text-primary transition-colors focus:outline-none">
+<span class="material-symbols-outlined text-2xl drop-shadow-md">flash_off</span>
+</button>
+</div>
+<div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-0">
+<div class="w-64 h-64 md:w-80 md:h-80 border-2 border-white/60 border-dashed rounded-full shadow-[0_0_0_9999px_rgba(0,0,0,0.3)]"></div>
+<p class="text-white/80 text-sm font-medium mt-8 drop-shadow-md tracking-wide uppercase">Encuadra el rostro</p>
+</div>
+<div class="absolute bottom-0 w-full h-36 bg-black/60 backdrop-blur-md flex items-center justify-between px-8 pb-4 z-10 safe-bottom">
+<button class="w-14 h-14 rounded-lg overflow-hidden bg-gray-800 border-2 border-white/20 active:opacity-70 transition-opacity focus:outline-none">
+<img alt="Gallery Preview" class="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBK4Sh78zjnnR4PDIyKdWYv7eaXSv_lFHLawchD33EZNOifrd7uuA1MWMBdYJEOLw_04GY6C1Qd0S6aevWK-pn8Jyy1R0jVSFOGWus-f4hKMqmxn86gdud1ACkic_N_rR7uSKk7XgqI0NqjSIlCpohlrJwnpopc1Gxgkd-md3KIWd0Ci01P1a2VlZwWG8whnJuDdLpmyqrcPIsY_LYnesgOsHjjLfpLOQZi3GUhRkaImq_G8Xzrxoh8cwQZYwUf1K8XpOZykgmuCl5z"/>
+</button>
+<button class="w-20 h-20 rounded-full border-[3px] border-white/80 p-1 bg-transparent flex items-center justify-center active:scale-95 transition-transform focus:outline-none group">
+<div class="w-full h-full bg-white rounded-full group-active:bg-gray-200 transition-colors"></div>
+</button>
+<button class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center text-white active:bg-white/20 transition-colors focus:outline-none border border-white/10 group">
+<span class="material-symbols-outlined text-3xl group-active:text-primary transition-colors">flip_camera_ios</span>
+</button>
+</div>
+
+</body></html>

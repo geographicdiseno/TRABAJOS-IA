@@ -1,0 +1,858 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  IdCard, Lock, Eye, EyeOff, Info, Moon, Sun, 
+  MapPin, Megaphone, Users, Home, Calendar, 
+  FolderOpen, User, Pencil, Leaf, ChevronDown, 
+  FileHeart, Camera, CheckCircle, ClipboardList, LogOut,
+  X, ZapOff, RefreshCcw, Check, Image as ImageIcon, RotateCw, FlipHorizontal
+} from 'lucide-react';
+
+export default function App() {
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [currentTab, setCurrentTab] = useState('home');
+  const [isCameraOpen, setIsCameraOpen] = useState(false);
+  const [isPhotoMenuOpen, setIsPhotoMenuOpen] = useState(false);
+  const [imageToCrop, setImageToCrop] = useState(null);
+  
+  // Estado para guardar la foto de perfil globalmente
+  const [profileImage, setProfileImage] = useState(
+    "https://lh3.googleusercontent.com/aida-public/AB6AXuC1_Zqsa0swdqoWm82eXOD5UHO_wx8h-JwI6ENRcLG8idsOSPYPXu772r388aak6LwEOjW6zX_ertYDuAajFDwpz6WgQo7V0-Nd1VBA665pytiEgasKuayIAXsVGRLAGoS-FswjQLgQw27zDInNd6VP03RlG6NP4wHEVYGNeFShAsk6MjJvAuF0Pg6PMnMHeaUlgncGMZYfQj2Pw3cIf2cwK_kdY9_dhYjoy82PTSPE_4IckkZWPVFMs_INjod6TERJC4MS1A6ObheG"
+  );
+
+  // Toggle dark mode class on the root element
+  useEffect(() => {
+    if (isDarkMode) {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+  }, [isDarkMode]);
+
+  const handleLogin = (e) => {
+    e.preventDefault();
+    setIsAuthenticated(true);
+    setCurrentTab('home');
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    setCurrentTab('home');
+  };
+
+  const handleSavePhoto = (newPhotoDataUrl) => {
+    setProfileImage(newPhotoDataUrl);
+    setIsCameraOpen(false);
+    setImageToCrop(null);
+  };
+
+  return (
+    <div className={`min-h-screen bg-gray-100 dark:bg-black flex justify-center font-sans ${isDarkMode ? 'dark' : ''}`}>
+      {/* Mobile App Container */}
+      <div className="w-full max-w-md bg-[#F3F4F6] dark:bg-[#121212] min-h-screen shadow-2xl relative flex flex-col overflow-hidden transition-colors duration-300">
+        
+        {/* Global Dark Mode Toggle (Absolute top right) */}
+        {!isAuthenticated && (
+          <button 
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            className="absolute top-4 right-4 bg-white dark:bg-gray-800 text-gray-800 dark:text-white p-2 rounded-full shadow-lg z-50 transition-colors"
+          >
+            {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+        )}
+
+        {!isAuthenticated ? (
+          <LoginScreen onLogin={handleLogin} />
+        ) : (
+          <>
+            <div className="flex-1 overflow-y-auto pb-20">
+              {currentTab === 'home' && <DashboardScreen onThemeToggle={() => setIsDarkMode(!isDarkMode)} isDarkMode={isDarkMode} />}
+              {currentTab === 'profile' && (
+                <ProfileScreen 
+                  onLogout={handleLogout} 
+                  onOpenPhotoMenu={() => setIsPhotoMenuOpen(true)} 
+                  profileImage={profileImage}
+                />
+              )}
+              {/* Placeholders for other tabs */}
+              {currentTab === 'calendar' && <div className="p-6 text-center text-gray-500 dark:text-gray-400 mt-20">Calendario (Próximamente)</div>}
+              {currentTab === 'documents' && <div className="p-6 text-center text-gray-500 dark:text-gray-400 mt-20">Documentos del Grupo (Próximamente)</div>}
+            </div>
+            <BottomNav currentTab={currentTab} setCurrentTab={setCurrentTab} />
+          </>
+        )}
+
+        {/* Bottom Sheet para elegir foto */}
+        {isPhotoMenuOpen && (
+          <PhotoMenuBottomSheet 
+            onClose={() => setIsPhotoMenuOpen(false)}
+            onOpenCamera={() => {
+              setIsPhotoMenuOpen(false);
+              setIsCameraOpen(true);
+            }}
+            onImageSelected={(imgData) => {
+              setIsPhotoMenuOpen(false);
+              setImageToCrop(imgData);
+            }}
+          />
+        )}
+
+        {/* Pantalla de Recorte y Confirmación (Galería) */}
+        {imageToCrop && (
+          <CropConfirmScreen
+            imageUrl={imageToCrop}
+            onClose={() => setImageToCrop(null)}
+            onConfirm={handleSavePhoto}
+          />
+        )}
+
+        {/* Fullscreen Camera Overlay */}
+        {isCameraOpen && (
+          <CameraScreen 
+            onClose={() => setIsCameraOpen(false)} 
+            onSavePhoto={handleSavePhoto}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// --- Login Screen Component ---
+function LoginScreen({ onLogin }) {
+  const [showPassword, setShowPassword] = useState(false);
+  const [rut, setRut] = useState('');
+  const [password, setPassword] = useState('');
+
+  // Demo auto-fill
+  const fillDemo = () => {
+    setRut('11.111.111-1');
+    setPassword('demo123');
+  };
+
+  return (
+    <div className="flex-1 flex flex-col justify-center items-center p-6">
+      <div className="flex flex-col items-center mb-8">
+        <div className="w-24 h-24 bg-white rounded-full flex items-center justify-center mb-4 overflow-hidden border-2 border-[#8B0000] shadow-md">
+          <img 
+            alt="Scout Group Official Logo" 
+            className="w-full h-full object-cover" 
+            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBK4Sh78zjnnR4PDIyKdWYv7eaXSv_lFHLawchD33EZNOifrd7uuA1MWMBdYJEOLw_04GY6C1Qd0S6aevWK-pn8Jyy1R0jVSFOGWus-f4hKMqmxn86gdud1ACkic_N_rR7uSKk7XgqI0NqjSIlCpohlrJwnpopc1Gxgkd-md3KIWd0Ci01P1a2VlZwWG8whnJuDdLpmyqrcPIsY_LYnesgOsHjjLfpLOQZi3GUhRkaImq_G8Xzrxoh8cwQZYwUf1K8XpOZykgmuCl5z"
+          />
+        </div>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-white mb-1">Siempre Listos</h1>
+        <h2 className="text-sm font-medium text-gray-600 dark:text-gray-400 uppercase tracking-widest text-center">Santa Isabel de Hungría</h2>
+      </div>
+
+      <div className="bg-white dark:bg-gray-900 w-full rounded-2xl shadow-xl overflow-hidden p-6 mb-8 border border-gray-100 dark:border-gray-800">
+        <div className="flex bg-gray-100 dark:bg-gray-800 rounded-lg p-1 mb-6">
+          <button className="flex-1 py-2 text-sm font-semibold rounded-md bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm focus:outline-none transition-colors duration-200">
+            Acceder
+          </button>
+          <button className="flex-1 py-2 text-sm font-semibold rounded-md text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 focus:outline-none transition-colors duration-200">
+            Registrar
+          </button>
+        </div>
+
+        <form className="space-y-4" onSubmit={onLogin}>
+          <div>
+            <label className="sr-only" htmlFor="rut">RUT</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <IdCard className="text-gray-400 dark:text-gray-500 w-5 h-5" />
+              </div>
+              <input 
+                id="rut" 
+                name="rut" 
+                value={rut}
+                onChange={(e) => setRut(e.target.value)}
+                placeholder="RUT (ej: 12.345.678-9)" 
+                type="text"
+                className="block w-full pl-10 pr-3 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-[#8B0000] focus:border-transparent outline-none sm:text-sm transition-all" 
+                required
+              />
+            </div>
+          </div>
+          <div>
+            <label className="sr-only" htmlFor="password">Password</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Lock className="text-gray-400 dark:text-gray-500 w-5 h-5" />
+              </div>
+              <input 
+                id="password" 
+                name="password" 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Contraseña" 
+                type={showPassword ? "text" : "password"}
+                className="block w-full pl-10 pr-10 py-3 border border-gray-300 dark:border-gray-700 rounded-lg bg-gray-50 dark:bg-gray-800 text-gray-900 dark:text-white placeholder-gray-500 focus:ring-2 focus:ring-[#8B0000] focus:border-transparent outline-none sm:text-sm transition-all" 
+                required
+              />
+              <div 
+                className="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? (
+                  <EyeOff className="text-gray-400 dark:text-gray-500 w-5 h-5 hover:text-gray-600" />
+                ) : (
+                  <Eye className="text-gray-400 dark:text-gray-500 w-5 h-5 hover:text-gray-600" />
+                )}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center justify-end">
+            <a className="text-xs font-medium text-[#8B0000] hover:text-red-900 dark:text-red-400 dark:hover:text-red-300" href="#!">¿Olvidaste tu contraseña?</a>
+          </div>
+          <button 
+            type="submit"
+            className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-[#8B0000] hover:bg-red-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#8B0000] transition-colors duration-200"
+          >
+            Iniciar Sesión
+          </button>
+        </form>
+      </div>
+
+      <div 
+        onClick={fillDemo}
+        className="w-full cursor-pointer hover:scale-[1.02] transition-transform bg-gray-200/50 dark:bg-gray-800/50 backdrop-blur-sm rounded-xl p-4 border border-gray-300/50 dark:border-gray-700/50 flex flex-col items-center"
+      >
+        <div className="flex items-center text-gray-600 dark:text-gray-400 mb-2">
+          <Info className="w-4 h-4 mr-2" />
+          <span className="text-xs font-medium uppercase tracking-wide">Cuentas de Prueba (Clic para llenar)</span>
+        </div>
+        <div className="text-sm text-gray-800 dark:text-gray-300 space-y-1 text-center font-mono bg-white/50 dark:bg-black/50 rounded p-2 w-full">
+          <div>RUT: <span className="font-bold">11.111.111-1</span></div>
+          <div>Pass: <span className="font-bold">demo123</span></div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Dashboard Screen Component ---
+function DashboardScreen({ onThemeToggle, isDarkMode }) {
+  return (
+    <div className="flex flex-col animate-in fade-in duration-300">
+      <header className="bg-[#8B0000] px-6 py-6 pt-12 flex justify-between items-center relative overflow-hidden rounded-b-3xl shadow-md z-10">
+        <div className="relative z-10">
+          <h1 className="text-white text-2xl font-bold">¡Hola, Scout!</h1>
+          <p className="text-white/80 text-sm mt-1">Siempre Listo</p>
+        </div>
+        <div className="flex items-center gap-4 relative z-10">
+          <button onClick={onThemeToggle} className="text-white/80 hover:text-white transition-colors">
+            {isDarkMode ? <Sun size={20} /> : <Moon size={20} />}
+          </button>
+          <div className="w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-lg overflow-hidden border-2 border-white">
+            <img 
+              alt="Scout Logo" 
+              className="w-full h-full object-cover" 
+              src="https://lh3.googleusercontent.com/aida-public/AB6AXuAaMXAlbcyofN_9kzA_qsTypsX3ZCBxbMxKE7_21eiHLZ3wsJgWX74I8kbR5yi6_vhXAs_rLDsTc2ndp-dH_6Y-Fbm6XHwjCggPzNa4n6JZHnwl3MQC97vJllz1F9BS83Jd3mwQseSjMU_tZ4t6ajVdfU77dVkEIcYFpbETVg2ecLTH99hRLlOziFy3HSB1KUtqrvTpMEXWqeLPB4mkQlbyZpQIuTYHktVGCW06gVTon6W7d54qy1xRT_KRnAVH1-WlhdgteiWSwfQZ"
+            />
+          </div>
+        </div>
+        <div className="absolute -right-10 -top-10 w-40 h-40 bg-white opacity-10 rounded-full blur-2xl"></div>
+      </header>
+
+      <main className="px-5 py-6 space-y-8">
+        <section>
+          <h2 className="text-lg font-semibold mb-3 text-gray-900 dark:text-white">Próxima Actividad</h2>
+          <div className="rounded-xl overflow-hidden shadow-md relative bg-gradient-to-br from-[#8B0000] to-gray-800 text-white">
+            <div className="absolute inset-0 opacity-20 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-white/40 via-transparent to-transparent"></div>
+            <div className="p-5 relative z-10 flex flex-col h-40 justify-between">
+              <div className="flex justify-between items-start">
+                <div>
+                  <span className="inline-block px-2 py-1 bg-white/20 backdrop-blur-sm rounded text-xs font-medium mb-2 uppercase tracking-wide">Campamento</span>
+                  <h3 className="text-xl font-bold leading-tight">Campamento de Invierno</h3>
+                </div>
+                <div className="bg-white/20 backdrop-blur-sm w-12 h-12 rounded-lg flex flex-col items-center justify-center text-center">
+                  <span className="text-[10px] font-semibold uppercase leading-none mb-1">Jul</span>
+                  <span className="text-lg font-bold leading-none">15</span>
+                </div>
+              </div>
+              <div className="flex items-center text-sm font-medium mt-auto">
+                <MapPin className="w-4 h-4 mr-1.5 opacity-80" />
+                <span>Parque Nacional</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <div className="flex justify-between items-end mb-4">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Noticias del Grupo</h2>
+            <button className="text-[#8B0000] dark:text-red-400 text-sm font-medium hover:underline">Ver todas</button>
+          </div>
+          <div className="space-y-4">
+            <article className="bg-white dark:bg-gray-900 rounded-xl p-4 shadow-sm border border-gray-200 dark:border-gray-800 flex gap-4 items-center transition-all hover:shadow-md cursor-pointer">
+              <div className="w-14 h-14 rounded-lg bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
+                <Megaphone className="text-blue-600 dark:text-blue-400 w-6 h-6" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+                  <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Bandada</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400 ml-auto">Hace 2h</span>
+                </div>
+                <h4 className="font-semibold text-sm leading-snug line-clamp-2 text-gray-900 dark:text-white">Reunión de apoderados este sábado</h4>
+              </div>
+            </article>
+
+            <article className="bg-white dark:bg-gray-900 rounded-xl p-4 shadow-sm border border-gray-200 dark:border-gray-800 flex gap-4 items-center transition-all hover:shadow-md cursor-pointer">
+              <div className="w-14 h-14 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center flex-shrink-0">
+                <Users className="text-red-600 dark:text-red-400 w-6 h-6" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="w-2 h-2 rounded-full bg-red-500"></span>
+                  <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">Grupo</span>
+                  <span className="text-xs text-gray-500 dark:text-gray-400 ml-auto">Ayer</span>
+                </div>
+                <h4 className="font-semibold text-sm leading-snug line-clamp-2 text-gray-900 dark:text-white">Nuevos protocolos de seguridad aprobados</h4>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+// --- Profile Screen Component ---
+function ProfileScreen({ onLogout, onOpenPhotoMenu, profileImage }) {
+  const [docExpanded, setDocExpanded] = useState(true);
+
+  return (
+    <div className="flex flex-col animate-in slide-in-from-right-4 duration-300">
+      <div className="bg-[#F3F4F6] dark:bg-gray-800 p-6 pt-12 flex flex-col items-center justify-center border-b border-gray-200 dark:border-gray-700">
+        <div className="relative mb-4">
+          <img 
+            alt="Profile photo of Martín Pérez" 
+            className="w-24 h-24 rounded-full object-cover border-4 border-white dark:border-gray-700 shadow-sm" 
+            src={profileImage}
+          />
+          <button 
+            onClick={onOpenPhotoMenu}
+            className="absolute bottom-0 right-0 bg-[#8B0000] text-white rounded-full p-1.5 shadow-md flex items-center justify-center hover:bg-red-800 transition-colors"
+          >
+            <Camera className="w-4 h-4" />
+          </button>
+        </div>
+        <h1 className="text-xl font-bold text-gray-900 dark:text-white mb-1">Martín Pérez</h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400 font-medium">Santa Isabel de Hungría</p>
+        <div className="mt-2 bg-[#8B0000]/10 text-[#8B0000] dark:text-red-400 dark:bg-red-900/30 px-3 py-1 rounded-full text-[10px] font-semibold uppercase tracking-wider border border-[#8B0000]/20">
+          Scout Activo
+        </div>
+      </div>
+
+      <div className="flex-1 p-5 space-y-6">
+        {/* Progression Section */}
+        <section className="bg-white dark:bg-gray-900 rounded-xl p-5 shadow-sm border border-gray-200 dark:border-gray-800">
+          <div className="flex justify-between items-center mb-6">
+            <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Progresión Personal</h2>
+            <span className="text-xs text-[#8B0000] dark:text-red-400 font-bold bg-red-50 dark:bg-red-900/20 px-2 py-1 rounded">Etapa 2</span>
+          </div>
+          <div className="relative w-full h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-2 mb-2">
+            <div className="absolute top-0 left-0 h-2 bg-[#8B0000] rounded-full w-1/2 transition-all duration-1000 ease-out"></div>
+            <div className="absolute top-1/2 left-1/2 transform -translate-y-1/2 -translate-x-1/2 w-9 h-9 bg-[#8B0000] border-[2px] border-white dark:border-gray-800 rounded-full flex items-center justify-center shadow-lg cursor-pointer hover:scale-110 transition-transform">
+              <svg className="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 512 512">
+                <path d="M256,0C256,0,214.5,56,214.5,135.5c0,45.2,22,81.4,41.5,108.3c19.5-26.9,41.5-63.1,41.5-108.3 C297.5,56,256,0,256,0z M127.1,162.1c-34.9,0-63.3,31.7-63.3,70.8c0,42.5,35.6,80.7,78.3,105.7c20.3,11.9,41.8,20.8,59.3,27 c-16.7-18.4-33.6-43.1-45.7-72.1C135.1,244.7,143.8,188.5,127.1,162.1z M384.9,162.1c-16.6,26.4-8,82.5-28.5,131.3 c-12.1,29.1-29.1,53.8-45.7,72.1c17.5-6.2,39.1-15.1,59.3-27c42.7-25,78.3-63.2,78.3-105.7C448.2,193.8,419.8,162.1,384.9,162.1z M256,290.4c-8.9,0-17.7,1.8-25.9,5.2c-15.8,20.3-33.3,46.5-47.5,76.5c-4.8,10.2-9,20.6-12.6,31.2c21.8,7.9,50,13.6,86.1,13.6 c36.1,0,64.3-5.7,86.1-13.6c-3.6-10.6-7.8-21-12.6-31.2c-14.3-30-31.8-56.2-47.5-76.5C273.7,292.2,265,290.4,256,290.4z M176,442.2 c-15.4-8.7-33-21.2-50.6-36.4c-2.3,6.2-3.7,12.7-3.7,19.3c0,35.3,42.1,64,94.2,64c9.9,0,19.4-1.2,28.4-3.3 C223.7,476,200.7,460.6,176,442.2z M336,442.2c-24.7,18.3-47.7,33.7-68.3,43.5c9,2.1,18.4,3.3,28.4,3.3c52.1,0,94.2-28.7,94.2-64 c0-6.6-1.4-13.1-3.7-19.3C369.1,421,351.4,433.5,336,442.2z"></path>
+              </svg>
+            </div>
+          </div>
+          <div className="flex justify-between mt-4 text-[10px] uppercase font-bold text-gray-400 dark:text-gray-500">
+            <span>Inicio</span>
+            <span>Promesa</span>
+          </div>
+        </section>
+
+        {/* Documents Section */}
+        <section className="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-800 overflow-hidden">
+          <div 
+            className="p-4 bg-gray-50 dark:bg-gray-800/50 flex justify-between items-center border-b border-gray-100 dark:border-gray-800 cursor-pointer"
+            onClick={() => setDocExpanded(!docExpanded)}
+          >
+            <div className="flex items-center gap-2">
+              <FolderOpen className="text-gray-500 dark:text-gray-400 w-5 h-5" />
+              <h2 className="text-sm font-semibold text-gray-800 dark:text-gray-200">Documentos Personales</h2>
+            </div>
+            <ChevronDown className={`text-gray-400 w-5 h-5 transition-transform duration-300 ${docExpanded ? 'rotate-180' : ''}`} />
+          </div>
+          
+          <div className={`divide-y divide-gray-100 dark:divide-gray-800 transition-all duration-300 overflow-hidden ${docExpanded ? 'max-h-96' : 'max-h-0'}`}>
+            <div className="p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-red-50 dark:bg-red-900/20 rounded-lg text-[#8B0000] dark:text-red-400">
+                  <FileHeart className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium text-gray-800 dark:text-gray-200">Ficha Médica</h3>
+                  <p className="text-[10px] text-gray-500 dark:text-gray-400">Requerido para campamentos</p>
+                </div>
+              </div>
+              <button className="px-3 py-1.5 text-xs font-medium text-[#8B0000] dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded border border-[#8B0000]/20 hover:bg-[#8B0000] hover:text-white transition-colors">
+                Subir
+              </button>
+            </div>
+            
+            <div className="p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-blue-50 dark:bg-blue-900/20 rounded-lg text-blue-600 dark:text-blue-400">
+                  <Camera className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium text-gray-800 dark:text-gray-200">Uso de Imagen</h3>
+                  <p className="text-[10px] text-green-600 dark:text-green-400 flex items-center gap-1 font-medium mt-0.5">
+                    <CheckCircle className="w-3 h-3" /> Completado
+                  </p>
+                </div>
+              </div>
+              <button className="px-3 py-1.5 text-xs font-medium text-gray-600 dark:text-gray-300 bg-gray-100 dark:bg-gray-800 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors flex items-center gap-1 border border-transparent">
+                <Eye className="w-3 h-3" /> Ver
+              </button>
+            </div>
+            
+            <div className="p-4 flex items-center justify-between hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-green-50 dark:bg-green-900/20 rounded-lg text-green-600 dark:text-green-400">
+                  <ClipboardList className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-medium text-gray-800 dark:text-gray-200">Autorización General</h3>
+                  <p className="text-[10px] text-gray-500 dark:text-gray-400">Firma del apoderado</p>
+                </div>
+              </div>
+              <button className="px-3 py-1.5 text-xs font-medium text-[#8B0000] dark:text-red-400 bg-red-50 dark:bg-red-900/20 rounded border border-[#8B0000]/20 hover:bg-[#8B0000] hover:text-white transition-colors">
+                Subir
+              </button>
+            </div>
+          </div>
+        </section>
+        
+        {/* Logout Button */}
+        <div className="pt-4 pb-8">
+          <button 
+            onClick={onLogout}
+            className="w-full py-3.5 flex items-center justify-center gap-2 text-[#8B0000] dark:text-red-400 bg-white dark:bg-gray-900 border border-[#8B0000]/30 rounded-xl font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors duration-200 shadow-sm"
+          >
+            <LogOut className="w-5 h-5" />
+            Cerrar Sesión
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Bottom Navigation Component ---
+function BottomNav({ currentTab, setCurrentTab }) {
+  const navItems = [
+    { id: 'home', icon: Home, label: 'Inicio' },
+    { id: 'calendar', icon: Calendar, label: 'Calendario' },
+    { id: 'documents', icon: FolderOpen, label: 'Documentos' },
+    { id: 'profile', icon: User, label: 'Perfil' },
+  ];
+
+  return (
+    <nav className="bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800 px-6 py-3 pb-8 absolute bottom-0 w-full flex justify-between items-center shadow-[0_-4px_15px_-3px_rgba(0,0,0,0.05)] z-20">
+      {navItems.map((item) => {
+        const isActive = currentTab === item.id;
+        const Icon = item.icon;
+        
+        return (
+          <button 
+            key={item.id}
+            onClick={() => setCurrentTab(item.id)}
+            className={`flex flex-col items-center gap-1 transition-colors ${
+              isActive 
+                ? 'text-[#8B0000] dark:text-red-400' 
+                : 'text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300'
+            }`}
+          >
+            <div className={`w-12 h-8 rounded-full flex items-center justify-center transition-all ${
+              isActive ? 'bg-[#8B0000]/10 dark:bg-red-900/20' : ''
+            }`}>
+              <Icon className="w-5 h-5" strokeWidth={isActive ? 2.5 : 2} />
+            </div>
+            <span className={`text-[10px] ${isActive ? 'font-bold' : 'font-medium'}`}>
+              {item.label}
+            </span>
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+// --- Camera Screen Component ---
+function CameraScreen({ onClose, onSavePhoto }) {
+  const videoRef = useRef(null);
+  const canvasRef = useRef(null);
+  
+  const [hasPermission, setHasPermission] = useState(null);
+  const [facingMode, setFacingMode] = useState('user'); // 'user' (frontal) o 'environment' (trasera)
+  const [capturedImage, setCapturedImage] = useState(null);
+  const [isFlashing, setIsFlashing] = useState(false);
+
+  // Inicializar y detener la cámara
+  useEffect(() => {
+    let stream = null;
+
+    const startCamera = async () => {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode }
+        });
+        
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+        setHasPermission(true);
+      } catch (err) {
+        console.error("Error al acceder a la cámara: ", err);
+        setHasPermission(false);
+      }
+    };
+
+    startCamera();
+
+    // Cleanup: detener los tracks de video cuando el componente se desmonte o cambie el modo
+    return () => {
+      if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+      }
+    };
+  }, [facingMode]);
+
+  // Capturar el frame actual del video y convertirlo a imagen base64
+  const takePhoto = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+
+    // Efecto de flash
+    setIsFlashing(true);
+    setTimeout(() => setIsFlashing(false), 150);
+
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    
+    // Ajustar el canvas al tamaño del video real
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const context = canvas.getContext('2d');
+
+    // Si es la cámara frontal, invertir la imagen horizontalmente como en un espejo
+    if (facingMode === 'user') {
+      context.translate(canvas.width, 0);
+      context.scale(-1, 1);
+    }
+
+    // Dibujar el cuadro en el canvas
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    // Extraer la imagen
+    const imageUrl = canvas.toDataURL('image/jpeg', 0.8);
+    setCapturedImage(imageUrl);
+  };
+
+  const toggleCamera = () => {
+    setFacingMode(prev => prev === 'user' ? 'environment' : 'user');
+  };
+
+  // Pantalla de error si no hay permisos
+  if (hasPermission === false) {
+    return (
+      <div className="absolute inset-0 z-[100] bg-black flex flex-col items-center justify-center p-6 text-center animate-in fade-in">
+        <Camera className="w-16 h-16 text-gray-500 mb-4" />
+        <h2 className="text-xl font-bold text-white mb-2">Acceso Denegado</h2>
+        <p className="text-gray-400 mb-8">Por favor, permite el acceso a la cámara en tu navegador para poder tomar la foto de perfil.</p>
+        <button 
+          onClick={onClose}
+          className="px-6 py-3 bg-white text-black font-semibold rounded-lg"
+        >
+          Volver al perfil
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="absolute inset-0 z-[100] bg-black flex flex-col animate-in fade-in duration-300">
+      
+      {/* Contenedor principal de la cámara o foto capturada */}
+      <div className="relative flex-1 overflow-hidden flex items-center justify-center">
+        
+        {/* Feed de video en vivo (oculto si hay foto capturada) */}
+        <video 
+          ref={videoRef}
+          autoPlay 
+          playsInline 
+          muted 
+          className={`absolute inset-0 w-full h-full object-cover transition-opacity ${capturedImage ? 'opacity-0' : 'opacity-100'} ${facingMode === 'user' ? '-scale-x-100' : ''}`}
+        />
+
+        {/* Imagen Capturada (visible si se tomó la foto) */}
+        {capturedImage && (
+          <img 
+            src={capturedImage} 
+            alt="Captured profile" 
+            className="absolute inset-0 w-full h-full object-cover z-20"
+          />
+        )}
+
+        {/* Flash blanco superpuesto */}
+        <div className={`absolute inset-0 bg-white z-50 pointer-events-none transition-opacity duration-150 ${isFlashing ? 'opacity-100' : 'opacity-0'}`}></div>
+
+        {/* Canvas oculto para el procesamiento */}
+        <canvas ref={canvasRef} className="hidden" />
+
+        {/* Cutout overlay circular (solo visible durante la captura) */}
+        {!capturedImage && (
+          <>
+            <div className="absolute inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-10">
+              <div className="w-72 h-72 rounded-full border-2 border-white/60 shadow-[0_0_0_9999px_rgba(0,0,0,0.6)]"></div>
+            </div>
+            <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
+              <p className="text-white/90 text-sm font-medium mt-80 drop-shadow-lg tracking-wide bg-black/40 px-3 py-1 rounded-full backdrop-blur-sm">
+                Posiciona tu rostro en el círculo
+              </p>
+            </div>
+          </>
+        )}
+      </div>
+      
+      {/* Controles Superiores */}
+      <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/60 to-transparent pt-14 pb-8 px-4 flex justify-between items-start z-30">
+        <button 
+          onClick={onClose}
+          className="p-2 text-white hover:bg-white/20 rounded-full transition-colors flex items-center justify-center outline-none bg-black/20 backdrop-blur-md"
+        >
+          <X className="w-6 h-6 drop-shadow-sm" />
+        </button>
+        {!capturedImage && (
+          <button className="p-2 text-white hover:bg-white/20 rounded-full transition-colors flex items-center justify-center outline-none bg-black/20 backdrop-blur-md">
+            <ZapOff className="w-5 h-5 drop-shadow-sm" />
+          </button>
+        )}
+      </div>
+      
+      {/* Controles Inferiores */}
+      <div className="absolute bottom-0 left-0 right-0 p-8 pb-12 bg-gradient-to-t from-black via-black/80 to-transparent flex justify-between items-center z-30">
+        
+        {capturedImage ? (
+          // Controles de Revisión (Guardar / Reintentar)
+          <div className="w-full flex justify-between items-center px-4">
+            <button 
+              onClick={() => setCapturedImage(null)}
+              className="px-6 py-3 rounded-full bg-white/20 backdrop-blur-md text-white font-medium hover:bg-white/30 transition-colors"
+            >
+              Reintentar
+            </button>
+            <button 
+              onClick={() => onSavePhoto(capturedImage)}
+              className="px-6 py-3 rounded-full bg-[#8B0000] text-white font-bold shadow-lg hover:bg-red-800 transition-colors flex items-center gap-2"
+            >
+              <Check className="w-5 h-5" /> Guardar
+            </button>
+          </div>
+        ) : (
+          // Controles de Captura
+          <>
+            <div className="w-14 h-14 rounded-xl overflow-hidden border-[1.5px] border-white/50 shadow-lg relative group bg-black/50">
+              <div className="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors z-10"></div>
+              {/* Miniatura - Muestra la cámara como una preview vacía si no hay fotos */}
+              <div className="w-full h-full flex items-center justify-center text-white/50">
+                <User className="w-6 h-6" />
+              </div>
+            </div>
+            
+            {/* Botón Obturador */}
+            <button 
+              onClick={takePhoto}
+              className="w-20 h-20 rounded-full bg-transparent border-[3px] border-white flex items-center justify-center active:scale-95 transition-transform outline-none group drop-shadow-lg shadow-white/20"
+            >
+              <div className="w-[68px] h-[68px] rounded-full bg-white group-active:bg-gray-300 transition-colors"></div>
+            </button>
+            
+            {/* Cambiar cámara (Frontal / Trasera) */}
+            <button 
+              onClick={toggleCamera}
+              className="w-14 h-14 rounded-full bg-black/30 backdrop-blur-xl flex items-center justify-center border border-white/20 text-white active:scale-95 transition-transform outline-none hover:bg-black/50 shadow-lg"
+            >
+              <RefreshCcw className="w-6 h-6" />
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// --- Photo Menu Bottom Sheet Component ---
+function PhotoMenuBottomSheet({ onClose, onOpenCamera, onImageSelected }) {
+  const fileInputRef = useRef(null);
+
+  const handleFileChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        onImageSelected(event.target.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  return (
+    <div className="absolute inset-0 bg-black/60 z-50 flex flex-col justify-end animate-in fade-in duration-200">
+      <div 
+        className="absolute inset-0" 
+        onClick={onClose}
+      ></div>
+      <div className="bg-white dark:bg-gray-800 rounded-t-3xl overflow-hidden shadow-2xl w-full relative animate-in slide-in-from-bottom-full duration-300">
+        <div className="bg-red-900 text-white p-5 flex justify-between items-center">
+          <h3 className="font-bold text-lg">Actualizar Foto</h3>
+          <button 
+            onClick={onClose}
+            className="text-white hover:text-red-200 transition-colors flex items-center justify-center p-1 rounded-full"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <div className="p-6 space-y-4">
+          <button 
+            onClick={onOpenCamera}
+            className="w-full flex items-center gap-4 p-4 rounded-2xl bg-red-900 text-white text-left shadow-md hover:bg-red-800 transition-colors"
+          >
+            <div className="bg-white/20 p-3 rounded-full flex items-center justify-center">
+              <Camera className="w-6 h-6" />
+            </div>
+            <div>
+              <h4 className="font-bold text-lg leading-tight">Tomar foto</h4>
+              <p className="text-sm text-red-200 mt-0.5">Usar la cámara de tu dispositivo</p>
+            </div>
+          </button>
+          
+          <button 
+            onClick={() => fileInputRef.current?.click()}
+            className="w-full flex items-center gap-4 p-4 rounded-2xl bg-[#FFDAB9] text-gray-900 text-left shadow-md hover:bg-[#FFCBA4] transition-colors"
+          >
+            <div className="bg-white/60 p-3 rounded-full flex items-center justify-center text-red-900">
+              <ImageIcon className="w-6 h-6" />
+            </div>
+            <div>
+              <h4 className="font-bold text-lg leading-tight">Elegir de la galería</h4>
+              <p className="text-sm text-gray-700 mt-0.5">Seleccionar una imagen existente</p>
+            </div>
+          </button>
+          <input 
+            type="file" 
+            ref={fileInputRef} 
+            className="hidden" 
+            accept="image/*"
+            onChange={handleFileChange}
+          />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// --- Crop and Confirm Photo Screen ---
+function CropConfirmScreen({ imageUrl, onClose, onConfirm }) {
+  const [rotation, setRotation] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+
+  const handleConfirm = () => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const img = new window.Image();
+    
+    img.onload = () => {
+      // Recortar en forma de cuadrado basado en la dimensión más pequeña
+      const size = Math.min(img.width, img.height);
+      canvas.width = size;
+      canvas.height = size;
+      
+      // Mover al centro, aplicar transformaciones (rotar/voltear) y dibujar
+      ctx.translate(size / 2, size / 2);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.scale(isFlipped ? -1 : 1, 1);
+      
+      // Dibujar imagen centrada
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      
+      onConfirm(canvas.toDataURL('image/jpeg', 0.9));
+    };
+    img.src = imageUrl;
+  };
+
+  return (
+    <div className="absolute inset-0 z-[100] flex flex-col overflow-hidden bg-black animate-in fade-in duration-300">
+      {/* Top App Bar */}
+      <div className="absolute top-0 left-0 right-0 z-30 flex items-center p-4 bg-black/50 justify-between">
+        <button 
+          onClick={onClose}
+          className="flex items-center gap-1 text-white hover:text-gray-300 transition-colors"
+        >
+          <X className="w-6 h-6" />
+          <span className="text-sm font-medium">Cancelar</span>
+        </button>
+      </div>
+      
+      {/* Image Area with Crop Mask */}
+      <div className="flex-1 relative bg-black flex items-center justify-center overflow-hidden">
+        {/* Background Image */}
+        <div 
+          className="absolute inset-0 bg-center bg-no-repeat bg-cover opacity-60 transition-transform duration-300"
+          style={{ 
+            backgroundImage: `url(${imageUrl})`,
+            transform: `rotate(${rotation}deg) scaleX(${isFlipped ? -1 : 1})`
+          }}
+        />
+        
+        {/* Crop Area (Visual only for layout) */}
+        <div className="relative w-72 h-72 z-20 pointer-events-none">
+          <div className="absolute inset-0 rounded-full border-2 border-white/50" style={{ boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.7)' }}></div>
+          <div className="absolute top-0 left-0 w-6 h-6 border-t-4 border-l-4 border-white -translate-x-1 -translate-y-1"></div>
+          <div className="absolute top-0 right-0 w-6 h-6 border-t-4 border-r-4 border-white translate-x-1 -translate-y-1"></div>
+          <div className="absolute bottom-0 left-0 w-6 h-6 border-b-4 border-l-4 border-white -translate-x-1 translate-y-1"></div>
+          <div className="absolute bottom-0 right-0 w-6 h-6 border-b-4 border-r-4 border-white translate-x-1 translate-y-1"></div>
+        </div>
+      </div>
+      
+      {/* Bottom Controls */}
+      <div className="bg-black/90 pb-8 pt-4 px-4 shrink-0 rounded-t-3xl border-t border-white/10 z-30">
+        <div className="mb-6">
+          <div className="flex justify-center gap-8">
+            <button 
+              onClick={() => setRotation((prev) => prev + 90)}
+              className="flex flex-col items-center gap-2 text-center group outline-none"
+            >
+              <div className="rounded-full bg-white/10 p-3 group-hover:bg-white/20 transition-colors">
+                <RotateCw className="text-white w-6 h-6" />
+              </div>
+              <p className="text-white text-xs font-medium leading-normal opacity-80 group-hover:opacity-100">Rotar</p>
+            </button>
+            <button 
+              onClick={() => setIsFlipped(!isFlipped)}
+              className="flex flex-col items-center gap-2 text-center group outline-none"
+            >
+              <div className="rounded-full bg-white/10 p-3 group-hover:bg-white/20 transition-colors">
+                <FlipHorizontal className="text-white w-6 h-6" />
+              </div>
+              <p className="text-white text-xs font-medium leading-normal opacity-80 group-hover:opacity-100">Voltear</p>
+            </button>
+          </div>
+        </div>
+        <div className="flex w-full">
+          <button 
+            onClick={handleConfirm}
+            className="flex w-full cursor-pointer items-center justify-center overflow-hidden rounded-full h-14 px-5 bg-[#b91c1c] hover:bg-red-800 transition-colors text-white text-base font-bold leading-normal tracking-wide shadow-lg shadow-red-900/30"
+          >
+            <span className="truncate">Confirmar Foto</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

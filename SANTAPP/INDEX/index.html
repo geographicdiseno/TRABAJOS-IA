@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>App Grupo Scout</title>
+    
+    <!-- Tailwind CSS para los estilos -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React y ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Babel para poder leer el código React dentro del HTML -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Ajustes para móviles */
+        body { -webkit-tap-highlight-color: transparent; }
+        .pb-safe { padding-bottom: env(safe-area-inset-bottom, 20px); }
+        .animate-fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(5px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        /* Animación para el menú de opciones inferior en móviles */
+        .animate-slide-up { animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        /* Ocultar barra de desplazamiento en la lista de lugares */
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        /* Estilo para el input range personalizado */
+        input[type=range]::-webkit-slider-thumb {
+            pointer-events: all;
+            width: 30px;
+            height: 30px;
+            -webkit-appearance: none;
+        }
+    </style>
+</head>
+<body class="bg-[#F5F5DC]">
+    
+    <!-- Aquí se cargará la app -->
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Extraemos las herramientas de React
+        const { useState, useRef, useEffect } = React;
+
+        // --- SAFE STORAGE UTILITY ---
+        // FIX: Evita que la app colapse si el navegador bloquea localStorage y fuerza guardados síncronos
+        const safeStorage = {
+            getItem: (key) => {
+                try { return localStorage.getItem(key); } catch (e) { return null; }
+            },
+            setItem: (key, value) => {
+                try { localStorage.setItem(key, value); } catch (e) { console.warn("Storage bloqueado"); }
+            },
+            removeItem: (key) => {
+                try { localStorage.removeItem(key); } catch (e) { }
+            }
+        };
+
+        // --- ICONOS INLINE (SVG) ---
+        const Icon = ({ children, className = "", size = 24, style = {} }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
+                {children}
+            </svg>
+        );
+
+        const Home = (p) => <Icon {...p}><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></Icon>;
+        const Calendar = (p) => <Icon {...p}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></Icon>;
+        const BookOpen = (p) => <Icon {...p}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></Icon>;
+        const User = (p) => <Icon {...p}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></Icon>;
+        const MapIcon = (p) => <Icon {...p}><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></Icon>;
+        const Tent = (p) => <Icon {...p}><path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/></Icon>;
+        const MapPin = (p) => <Icon {...p}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></Icon>;
+        const Clock = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></Icon>;
+        const Award = (p) => <Icon {...p}><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></Icon>;
+        const ChevronRight = (p) => <Icon {...p}><path d="m9 18 6-6-6-6"/></Icon>;
+        const Flame = (p) => <Icon {...p}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></Icon>;
+        const Compass = (p) => <Icon {...p}><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></Icon>;
+        const Plus = (p) => <Icon {...p}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></Icon>;
+        const Minus = (p) => <Icon {...p}><line x1="5" y1="12" x2="19" y2="12"/></Icon>;
+        const Camera = (p) => <Icon {...p}><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></Icon>;
+        const ImageIcon = (p) => <Icon {...p}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></Icon>;
+        const XIcon = (p) => <Icon {...p}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></Icon>;
+        
+        // FIX: Nuevos íconos para la sección de Documentos Personales
+        const FileText = (p) => <Icon {...p}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></Icon>;
+        const UploadCloud = (p) => <Icon {...p}><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/><polyline points="16 16 12 12 8 16"/></Icon>;
+        const CheckCircle = (p) => <Icon {...p}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></Icon>;
+
+        // Icono especial Flor de Lis Scout
+        const FlorDeLis = (p) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width={p.size || 24} height={p.size || 24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className={p.className}>
+                <path d="M12 2C12 2 8 5.5 8 10C8 12.5 10 14.5 12 16C14 14.5 16 12.5 16 10C16 5.5 12 2 12 2Z" fill="currentColor" fillOpacity="0.1"/>
+                <path d="M8 10C6 10 4 11.5 4 14C4 16.5 7 18 8.5 18.5C7 15.5 7.5 12 8 10Z" fill="currentColor" fillOpacity="0.1"/>
+                <path d="M16 10C18 10 20 11.5 20 14C20 16.5 17 18 15.5 18.5C17 15.5 16.5 12 16 10Z" fill="currentColor" fillOpacity="0.1"/>
+                <line x1="7.5" y1="16" x2="16.5" y2="16" strokeWidth="2" />
+                <path d="M12 16L10 21.5H14L12 16Z" fill="currentColor" fillOpacity="0.1"/>
+            </svg>
+        );
+
+        // --- LÓGICA DE UNIDADES Y COLORES ---
+        const colorClasses = {
+          blue: { bg: 'bg-blue-600', text: 'text-blue-600', border: 'border-blue-600', lightBg: 'bg-blue-100', badge: 'bg-blue-500' },
+          yellow: { bg: 'bg-yellow-500', text: 'text-yellow-600', border: 'border-yellow-500', lightBg: 'bg-yellow-100', badge: 'bg-yellow-400' },
+          green: { bg: 'bg-green-600', text: 'text-green-600', border: 'border-green-600', lightBg: 'bg-green-100', badge: 'bg-green-500' },
+          cyan: { bg: 'bg-cyan-500', text: 'text-cyan-600', border: 'border-cyan-500', lightBg: 'bg-cyan-100', badge: 'bg-cyan-400' },
+          indigo: { bg: 'bg-indigo-600', text: 'text-indigo-600', border: 'border-indigo-600', lightBg: 'bg-indigo-100', badge: 'bg-indigo-500' },
+          red: { bg: 'bg-red-600', text: 'text-red-600', border: 'border-red-600', lightBg: 'bg-red-100', badge: 'bg-red-500' },
+          gray: { bg: 'bg-gray-600', text: 'text-gray-600', border: 'border-gray-600', lightBg: 'bg-gray-100', badge: 'bg-gray-500' }
+        };
+
+        const getUnitAndColor = (edad, genero, rol = 'Asistente', unidadAsignada = 'Tropa') => {
+          const e = parseInt(edad) || 0;
+          if (e >= 7 && e < 11) {
+            return genero === 'Femenino' ? { unidad: 'Bandada', colorKey: 'blue' } : { unidad: 'Manada', colorKey: 'yellow' };
+          }
+          if (e >= 11 && e < 15) {
+            return genero === 'Femenino' ? { unidad: 'Compañía', colorKey: 'cyan' } : { unidad: 'Tropa', colorKey: 'green' };
+          }
+          if (e >= 15 && e < 18) {
+            return { unidad: 'Avanzada', colorKey: 'indigo' };
+          }
+          if (e >= 18 && e < 21) {
+            return { unidad: 'Clan de Caminantes', colorKey: 'red' };
+          }
+          if (e >= 21) {
+            const unitColors = {
+              'Bandada': 'blue',
+              'Manada': 'yellow',
+              'Compañía': 'cyan',
+              'Tropa': 'green',
+              'Avanzada': 'indigo',
+              'Clan de Caminantes': 'red',
+              'Grupo': 'gray'
+            };
+            return { 
+                unidad: `${rol} de ${unidadAsignada}`, 
+                colorKey: unitColors[unidadAsignada] || 'gray' 
+            };
+          }
+          return { unidad: 'Dirigencia / Familia', colorKey: 'gray' };
+        };
+
+        // --- COMPONENTES DE VISTA ---
+
+        const InicioView = () => (
+          <div className="space-y-6 pb-20 animate-fade-in">
+            {/* Tarjeta de Próxima Actividad */}
+            <div className="bg-gradient-to-br from-green-600 to-green-800 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden">
+              <div className="absolute top-0 right-0 opacity-10 transform translate-x-4 -translate-y-4">
+                <Tent size={120} />
+              </div>
+              <h2 className="text-lg font-semibold mb-1 opacity-90">Próxima Actividad</h2>
+              <h3 className="text-2xl font-bold mb-4">Campamento de Invierno</h3>
+              
+              <div className="space-y-2">
+                <div className="flex items-center text-sm">
+                  <Calendar className="w-4 h-4 mr-2 opacity-80" />
+                  <span>15 al 17 de Julio, 2026</span>
+                </div>
+                <div className="flex items-center text-sm">
+                  <MapPin className="w-4 h-4 mr-2 opacity-80" />
+                  <span>Reserva Nacional, Cajón del Maipo</span>
+                </div>
+              </div>
+              
+              <button className="mt-5 bg-white text-green-700 px-4 py-2 rounded-full text-sm font-bold w-full hover:bg-green-50 transition-colors">
+                Ver Detalles de la Salida
+              </button>
+            </div>
+
+            {/* Novedades */}
+            <div>
+              <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                <Flame className="w-5 h-5 mr-2 text-orange-500" />
+                Novedades del Grupo
+              </h3>
+              <div className="space-y-4">
+                {[
+                  {
+                    titulo: "Taller de Vuelo",
+                    fecha: "Hace 2 horas",
+                    desc: "Las Golondrinas tendrán un taller especial este sábado para preparar sus etapas de progresión.",
+                    unidad: "Bandada",
+                    color: "bg-blue-100 text-blue-800"
+                  },
+                  {
+                    titulo: "Campaña del Kilo: ¡Meta superada!",
+                    fecha: "Hace 2 días",
+                    desc: "Agradecemos a todos los apoderados y beneficiarios por su gran esfuerzo.",
+                    unidad: "Grupo",
+                    color: "bg-purple-100 text-purple-800"
+                  },
+                  {
+                    titulo: "Nuevas especialidades aprobadas",
+                    fecha: "Hace 5 días",
+                    desc: "Felicitaciones a la patrulla Lobos por conseguir su especialidad de pionerismo.",
+                    unidad: "Tropa",
+                    color: "bg-green-100 text-green-800"
+                  },
+                  {
+                    titulo: "Reunión de Apoderados",
+                    fecha: "Hace 1 semana",
+                    desc: "Recordatorio: este sábado a las 15:30 hrs tenemos reunión obligatoria.",
+                    unidad: "Manada",
+                    color: "bg-yellow-100 text-yellow-800"
+                  }
+                ].map((news, i) => (
+                  <div key={i} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col">
+                    <div className="flex justify-between items-start mb-2">
+                      <span className={`text-xs font-semibold px-2 py-1 rounded-md ${news.color}`}>
+                        {news.unidad}
+                      </span>
+                      <span className="text-xs text-gray-500">{news.fecha}</span>
+                    </div>
+                    <h4 className="font-bold text-gray-800">{news.titulo}</h4>
+                    <p className="text-sm text-gray-600 mt-1">{news.desc}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+
+        const CalendarioView = () => {
+          const eventos = [
+            { fecha: "Sáb, 18 Jul", titulo: "Reunión Normal", hora: "15:00 - 18:00", lugar: "Local de Grupo", tipo: "reunion" },
+            { fecha: "Dom, 19 Jul", titulo: "Caza y Vuelo de Bandada", hora: "09:30 - 13:30", lugar: "Parque Metropolitano", tipo: "especial" },
+            { fecha: "Sáb, 25 Jul", titulo: "Juego Amplio de Ciudad", hora: "14:30 - 18:30", lugar: "Parque Bicentenario", tipo: "especial" },
+            { fecha: "Sáb, 1 Ago", titulo: "Reunión Normal", hora: "15:00 - 18:00", lugar: "Local de Grupo", tipo: "reunion" },
+            { fecha: "15-17 Ago", titulo: "Campamento de Unidad", hora: "Salida 08:00", lugar: "Hacienda Picarquín", tipo: "campamento" },
+          ];
+
+          return (
+            <div className="pb-20 animate-fade-in">
+              <h2 className="text-2xl font-bold text-gray-800 mb-6">Calendario</h2>
+              
+              <div className="relative border-l-2 border-green-200 ml-3 space-y-8">
+                {eventos.map((evento, index) => (
+                  <div key={index} className="relative pl-6">
+                    <div className={`absolute -left-[9px] top-1 w-4 h-4 rounded-full border-2 border-white ${
+                      evento.tipo === 'campamento' ? 'bg-orange-500' : 
+                      evento.tipo === 'especial' ? 'bg-blue-500' : 'bg-green-500'
+                    }`}></div>
+                    
+                    <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="font-bold text-green-700">{evento.fecha}</span>
+                        <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded-full capitalize">
+                          {evento.tipo}
+                        </span>
+                      </div>
+                      <h3 className="font-bold text-gray-800 text-lg mb-2">{evento.titulo}</h3>
+                      <div className="flex items-center text-sm text-gray-600 mb-1">
+                        <Clock className="w-4 h-4 mr-2" /> {evento.hora}
+                      </div>
+                      <div className="flex items-center text-sm text-gray-600">
+                        <MapPin className="w-4 h-4 mr-2" /> {evento.lugar}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        };
+
+        const MapaView = ({ lugares, setLugares, themeColor }) => {
+          const [mostrarFormulario, setMostrarFormulario] = useState(false);
+          const [nuevoNombre, setNuevoNombre] = useState('');
+          const [nuevoDesc, setNuevoDesc] = useState('');
+          
+          // Nuevos estados para el autocompletado del mapa
+          const [sugerencias, setSugerencias] = useState([]);
+          const [buscando, setBuscando] = useState(false);
+          const searchTimeout = React.useRef(null);
+
+          const manejarCambioNombre = (e) => {
+            const val = e.target.value;
+            setNuevoNombre(val);
+
+            // Limpiamos el temporizador para no saturar la API mientras escribe
+            if (searchTimeout.current) clearTimeout(searchTimeout.current);
+
+            if (val.length > 2) {
+              setBuscando(true);
+              // Esperamos 600ms después de que deje de escribir para buscar
+              searchTimeout.current = setTimeout(async () => {
+                try {
+                  // Usamos la API gratuita de OpenStreetMap enfocada en Santiago
+                  const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(val + ' Santiago Chile')}&limit=4`);
+                  const data = await res.json();
+                  setSugerencias(data);
+                } catch (err) {
+                  setSugerencias([]);
+                } finally {
+                  setBuscando(false);
+                }
+              }, 600);
+            } else {
+              setSugerencias([]);
+            }
+          };
+
+          const seleccionarSugerencia = (lugar) => {
+            // El nombre principal suele venir en "name" o al inicio de la dirección
+            const nombreCorto = lugar.name || lugar.display_name.split(',')[0];
+            setNuevoNombre(nombreCorto);
+            setNuevoDesc(lugar.display_name); // Usamos la dirección completa como descripción
+            setSugerencias([]);
+          };
+
+          const agregarLugar = (e) => {
+            e.preventDefault();
+            if (!nuevoNombre.trim()) return;
+            
+            // FIX: Usamos la URL oficial multiplataforma de Google Maps
+            const query = encodeURIComponent(`${nuevoNombre} Santiago Chile`);
+            const urlMaps = `https://www.google.com/maps/search/?api=1&query=${query}`;
+            
+            const nuevoLugar = {
+              id: Date.now(),
+              nombre: nuevoNombre,
+              desc: nuevoDesc || "Añadido por la comunidad",
+              url: urlMaps
+            };
+            
+            setLugares([...lugares, nuevoLugar]);
+            setNuevoNombre('');
+            setNuevoDesc('');
+            setMostrarFormulario(false);
+            setSugerencias([]);
+          };
+
+          return (
+            <div className="pb-20 animate-fade-in">
+              <h2 className="text-2xl font-bold text-gray-800 mb-6">Mapa y Parques</h2>
+              
+              {/* Mapa incrustado de Santiago */}
+              <div className="w-full h-56 bg-gray-200 rounded-xl overflow-hidden mb-6 shadow-md border border-gray-300 relative">
+                <iframe 
+                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d106437.45789179047!2d-70.6504496!3d-33.4488896!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x9662c5410425af2f%3A0x8475d53c400f0931!2sSantiago%2C%20Regi%C3%B3n%20Metropolitana!5e0!3m2!1ses!2scl!4v1700000000000!5m2!1ses!2scl" 
+                  width="100%" 
+                  height="100%" 
+                  style={{border:0}} 
+                  allowFullScreen="" 
+                  loading="lazy" 
+                  referrerPolicy="no-referrer-when-downgrade">
+                </iframe>
+              </div>
+
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-bold text-gray-800 text-lg">Lugares Frecuentes</h3>
+                <button 
+                  onClick={() => setMostrarFormulario(!mostrarFormulario)}
+                  className={`flex items-center text-sm font-bold ${themeColor.text} bg-white px-3 py-1.5 rounded-full border border-gray-200 shadow-sm`}
+                >
+                  <Plus className="w-4 h-4 mr-1" />
+                  Añadir
+                </button>
+              </div>
+
+              {/* Formulario para añadir lugares */}
+              {mostrarFormulario && (
+                <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 animate-fade-in">
+                  <form onSubmit={agregarLugar} className="space-y-3">
+                    <div className="relative">
+                      <label className="block text-xs font-bold text-gray-600 mb-1">Nombre del Parque/Lugar</label>
+                      <input 
+                        type="text" 
+                        required 
+                        className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" 
+                        placeholder="Escribe para buscar..." 
+                        value={nuevoNombre} 
+                        onChange={manejarCambioNombre} 
+                      />
+                      
+                      {/* Dropdown de Sugerencias Autocompletado */}
+                      {(sugerencias.length > 0 || buscando) && (
+                        <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-xl max-h-48 overflow-y-auto hide-scrollbar">
+                          {buscando ? (
+                            <div className="p-3 text-sm text-gray-500 text-center flex items-center justify-center">
+                              <Compass className="w-4 h-4 mr-2 animate-spin" /> Buscando...
+                            </div>
+                          ) : (
+                            sugerencias.map((s, i) => (
+                              <div 
+                                key={i} 
+                                className="p-3 border-b border-gray-100 hover:bg-green-50 cursor-pointer transition-colors"
+                                onClick={() => seleccionarSugerencia(s)}
+                              >
+                                <div className="font-bold text-sm text-gray-800 flex items-center">
+                                  <MapPin className="w-3 h-3 mr-1 text-red-500" /> 
+                                  {s.name || s.display_name.split(',')[0]}
+                                </div>
+                                <div className="text-xs text-gray-500 truncate mt-0.5">{s.display_name}</div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-600 mb-1">Descripción breve / Dirección</label>
+                      <input 
+                        type="text" 
+                        className="w-full border border-gray-300 rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-green-500" 
+                        placeholder="Ej: Ideal para caminatas al cerro" 
+                        value={nuevoDesc} 
+                        onChange={e => setNuevoDesc(e.target.value)} 
+                      />
+                    </div>
+                    <div className="flex gap-2 mt-2">
+                      <button type="button" onClick={() => setMostrarFormulario(false)} className="flex-1 bg-gray-100 text-gray-700 font-bold rounded-lg p-2 text-sm">
+                        Cancelar
+                      </button>
+                      <button type="submit" className={`flex-1 ${themeColor.bg} text-white font-bold rounded-lg p-2 text-sm`}>
+                        Guardar
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {/* Lista de lugares */}
+              <div className="space-y-3">
+                {lugares.map((lugar) => (
+                  <div key={lugar.id} className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col">
+                    <div className="flex items-start justify-between">
+                      <div className="pr-4">
+                        <h4 className="font-bold text-gray-800 flex items-center">
+                          <MapPin className="w-4 h-4 mr-1 text-red-500" />
+                          {lugar.nombre}
+                        </h4>
+                        <p className="text-sm text-gray-600 mt-1">{lugar.desc}</p>
+                      </div>
+                    </div>
+                    {/* FIX: Usar enlace web estándar con target="_blank". 
+                        Es la única forma de eludir el bloqueo de seguridad del entorno de prueba (iframe). */}
+                    <a 
+                      href={lugar.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`mt-3 w-full py-2 rounded-lg text-sm font-bold bg-gray-50 text-gray-700 border border-gray-200 hover:bg-gray-100 flex items-center justify-center transition-colors`}
+                    >
+                      <MapIcon className="w-4 h-4 mr-2" />
+                      Abrir en Mapas
+                    </a>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        };
+
+        const BibliotecaView = () => {
+          const [seccionExpandida, setSeccionExpandida] = useState(null);
+
+          const secciones = [
+            { 
+              titulo: "Ley y Promesa Scout", 
+              icon: <Award className="text-yellow-500" />,
+              contenido: (
+                <div className="text-sm text-gray-700 space-y-3 mt-3 border-t border-gray-100 pt-3">
+                  <div>
+                    <strong className="text-gray-800">La Promesa:</strong>
+                    <p className="italic mt-1">"Por mi honor prometo hacer cuanto de mí dependa para cumplir mis deberes para con Dios y la Patria, ayudar al prójimo en toda circunstancia y cumplir fielmente la Ley Scout."</p>
+                  </div>
+                  <div>
+                    <strong className="text-gray-800">La Ley Scout:</strong>
+                    <ul className="list-decimal pl-5 mt-1 space-y-1">
+                      <li>El Scout cifra su honor en ser digno de confianza.</li>
+                      <li>El Scout es leal.</li>
+                      <li>El Scout es útil y ayuda a los demás sin pensar en recompensa.</li>
+                      <li>El Scout es amigo de todos y hermano de cualquier otro Scout.</li>
+                      <li>El Scout es cortés y caballeroso.</li>
+                      <li>El Scout ve en la naturaleza la obra de Dios y protege a los animales y las plantas.</li>
+                      <li>El Scout obedece sin replicar y no hace nada a medias.</li>
+                      <li>El Scout sonríe y canta en sus dificultades.</li>
+                      <li>El Scout es económico, trabajador y cuidadoso del bien ajeno.</li>
+                      <li>El Scout es limpio y sano en sus pensamientos, palabras y acciones.</li>
+                    </ul>
+                  </div>
+                </div>
+              )
+            },
+            { 
+              titulo: "Nudos y Amarres", 
+              icon: <Tent className="text-green-600" />,
+              contenido: (
+                <div className="text-sm text-gray-700 space-y-3 mt-3 border-t border-gray-100 pt-3">
+                  <p><strong>Rizo o Llano:</strong> Sirve para unir dos cuerdas del mismo grosor. No se desliza ni se afloja fácilmente.</p>
+                  <p><strong>As de Guía:</strong> Forma una gaza fija en el extremo de una cuerda. Es muy seguro y no se aprieta bajo tensión, ideal para rescates.</p>
+                  <p><strong>Ballestrinque:</strong> Útil para atar una cuerda a un poste o tronco. Es el nudo inicial para la mayoría de los amarres.</p>
+                  <p><strong>Amarre Cuadrado:</strong> Se utiliza para unir dos troncos que se cruzan en un ángulo de 90 grados (ángulo recto).</p>
+                </div>
+              )
+            },
+            { 
+              titulo: "Primeros Auxilios", 
+              icon: <Flame className="text-red-500" />,
+              contenido: (
+                <div className="text-sm text-gray-700 space-y-3 mt-3 border-t border-gray-100 pt-3">
+                  <p><strong>Regla PAS:</strong><br/>1. <b>P</b>roteger (el lugar del accidente)<br/>2. <b>A</b>visar (a los servicios de emergencia)<br/>3. <b>S</b>ocorrer (a las víctimas).</p>
+                  <p><strong>Botiquín Básico:</strong> Debe incluir gasas estériles, vendas, suero fisiológico, cinta adhesiva, tijeras, pinzas y guantes desechables.</p>
+                  <p><strong>Quemaduras leves:</strong> Enfriar la zona con agua corriente a temperatura ambiente durante al menos 10-15 minutos. No aplicar hielo directo.</p>
+                </div>
+              )
+            },
+            { 
+              titulo: "Cancionero Scout", 
+              icon: <Compass className="text-blue-500" />,
+              contenido: (
+                <div className="text-sm text-gray-700 space-y-3 mt-3 border-t border-gray-100 pt-3">
+                  <p><strong>Canción de Despedida:</strong><br/>"Llegó la hora de decir adiós, <br/>nuestra reunión terminó. <br/>Demos gracias a Dios, <br/>nuestra reunión terminó."</p>
+                  <p><strong>Ani Kuni:</strong><br/>"Ani kuni chaouani, <br/>Ani kuni chaouani. <br/>Awawa bikana caïna, <br/>Awawa bikana caïna. <br/>Eaouni bissini, eaouni bissini."</p>
+                </div>
+              )
+            },
+            { 
+              titulo: "Historia del Escultismo", 
+              icon: <BookOpen className="text-purple-500" />,
+              contenido: (
+                <div className="text-sm text-gray-700 space-y-3 mt-3 border-t border-gray-100 pt-3">
+                  <p><strong>El Fundador:</strong> Robert Baden-Powell (B.P.), un general del ejército británico, fundó el movimiento scout.</p>
+                  <p><strong>El Primer Campamento:</strong> Se realizó en la Isla de Brownsea, Inglaterra, del 1 al 9 de agosto de 1907.</p>
+                  <p><strong>Escultismo para Muchachos:</strong> Es el libro escrito por B.P. en 1908 que sentó las bases del movimiento mundial.</p>
+                </div>
+              )
+            },
+          ];
+
+          return (
+            <div className="pb-20 animate-fade-in">
+              <h2 className="text-2xl font-bold text-gray-800 mb-6">Biblioteca Scout</h2>
+              
+              <div className="grid grid-cols-1 gap-4">
+                {secciones.map((seccion, i) => (
+                  <div key={i} className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <button 
+                      onClick={() => setSeccionExpandida(seccionExpandida === i ? null : i)}
+                      className="w-full p-4 flex items-center justify-between hover:bg-gray-50 transition-colors text-left"
+                    >
+                      <div className="flex items-center">
+                        <div className="w-10 h-10 rounded-full bg-gray-50 flex items-center justify-center mr-4 shrink-0">
+                          {seccion.icon}
+                        </div>
+                        <span className="font-bold text-gray-800">{seccion.titulo}</span>
+                      </div>
+                      <ChevronRight className={`text-gray-400 shrink-0 transition-transform duration-300 ${seccionExpandida === i ? 'rotate-90' : ''}`} />
+                    </button>
+                    
+                    {/* Contenido desplegable */}
+                    {seccionExpandida === i && (
+                      <div className="px-4 pb-4 bg-gray-50/50 animate-fade-in">
+                        {seccion.contenido}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-8 bg-blue-50 p-5 rounded-xl border border-blue-100">
+                <h3 className="font-bold text-blue-800 mb-2">Dato Útil</h3>
+                <p className="text-sm text-blue-700">
+                  ¿Sabías que el nudo "As de Guía" es conocido como el rey de los nudos porque no se corre ni se aprieta bajo tensión? Es ideal para rescates.
+                </p>
+              </div>
+            </div>
+          );
+        };
+
+        const PerfilView = ({ userData, onLogin, onRegister, onLogout, onUpdateUser }) => {
+          const [isLoginMode, setIsLoginMode] = useState(true);
+          const [loginEmail, setLoginEmail] = useState('');
+          const [loginError, setLoginError] = useState('');
+          const [showPhotoMenu, setShowPhotoMenu] = useState(false);
+          const [isCameraActive, setIsCameraActive] = useState(false);
+          
+          // FIX: Estados para controlar la pestaña de documentos y las subidas
+          const [docsExpanded, setDocsExpanded] = useState(false);
+          const [uploadStatus, setUploadStatus] = useState({});
+          
+          const videoRef = useRef(null);
+          const canvasRef = useRef(null);
+
+          const [formData, setFormData] = useState({ 
+            correo: '', 
+            nombre: '', 
+            edad: '', 
+            genero: 'Femenino',
+            rol: 'Asistente',
+            unidadAsignada: 'Tropa'
+          });
+
+          // --- FUNCIONES Y EFECTOS (Movidos hacia arriba para evitar error de React #310) ---
+          const handleFotoUpload = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+              const reader = new FileReader();
+              reader.onloadend = () => {
+                if (onUpdateUser) {
+                  onUpdateUser({ ...userData, foto: reader.result });
+                }
+              };
+              reader.readAsDataURL(file);
+            }
+            setShowPhotoMenu(false); // Cerramos el menú tras seleccionar
+          };
+
+          const startCamera = async () => {
+            setShowPhotoMenu(false);
+            setIsCameraActive(true);
+            try {
+              // FIX: Limitar resolución para evitar colapso de RAM en celulares
+              const stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { 
+                    facingMode: "user",
+                    width: { ideal: 640 },
+                    height: { ideal: 480 }
+                } 
+              });
+              if (videoRef.current) {
+                videoRef.current.srcObject = stream;
+                videoRef.current.play().catch(e => console.error("Error al reproducir video:", e));
+              }
+            } catch (err) {
+              console.error("Error al acceder a la cámara: ", err);
+              alert("No se pudo acceder a la cámara. Por favor, revisa los permisos del navegador.");
+              setIsCameraActive(false);
+            }
+          };
+
+          const stopCamera = () => {
+            if (videoRef.current && videoRef.current.srcObject) {
+              const tracks = videoRef.current.srcObject.getTracks();
+              tracks.forEach(track => track.stop()); // Apagamos la luz de la webcam
+              videoRef.current.srcObject = null;
+            }
+            setIsCameraActive(false);
+          };
+
+          const capturePhoto = () => {
+            if (videoRef.current && canvasRef.current) {
+              const video = videoRef.current;
+              const canvas = canvasRef.current;
+              
+              // FIX: Evitar capturas si el video aún no tiene dimensiones
+              if (video.videoWidth === 0 || video.videoHeight === 0) return;
+              
+              // FIX: Reducir la resolución de la foto para evitar que la app se caiga 
+              // por falta de memoria (muy común en celulares con fotos en Base64)
+              const MAX_WIDTH = 600;
+              let width = video.videoWidth;
+              let height = video.videoHeight;
+              
+              if (width > MAX_WIDTH) {
+                height = Math.floor(height * (MAX_WIDTH / width));
+                width = MAX_WIDTH;
+              }
+              
+              canvas.width = width;
+              canvas.height = height;
+              
+              // Dibujamos el fotograma actual en el canvas redimensionado
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(video, 0, 0, width, height);
+              
+              // Convertimos la imagen a Base64 (bajamos la calidad a 0.7 para ahorrar memoria)
+              const photoData = canvas.toDataURL('image/jpeg', 0.7);
+              
+              if (onUpdateUser) {
+                onUpdateUser({ ...userData, foto: photoData });
+              }
+              
+              stopCamera(); // Cerramos la cámara
+            }
+          };
+
+          // FIX: Cleanup seguro sin modificar el estado para evitar loops de React
+          useEffect(() => {
+            return () => {
+              if (videoRef.current && videoRef.current.srcObject) {
+                const tracks = videoRef.current.srcObject.getTracks();
+                tracks.forEach(track => track.stop());
+              }
+            };
+          }, []);
+          // ---------------------------------------------------------------------------------
+
+          if (!userData) {
+            return (
+              <div className="pb-20 animate-fade-in">
+                <h2 className="text-2xl font-bold text-gray-800 mb-6">{isLoginMode ? 'Iniciar Sesión' : 'Registro Nuevo'}</h2>
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
+                  
+                  <div className="flex bg-gray-100 p-1 rounded-xl mb-6">
+                    <button 
+                      type="button"
+                      className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${isLoginMode ? 'bg-white shadow-sm text-green-700' : 'text-gray-500 hover:text-gray-700'}`} 
+                      onClick={() => setIsLoginMode(true)}
+                    >
+                      Ingresar
+                    </button>
+                    <button 
+                      type="button"
+                      className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${!isLoginMode ? 'bg-white shadow-sm text-green-700' : 'text-gray-500 hover:text-gray-700'}`} 
+                      onClick={() => setIsLoginMode(false)}
+                    >
+                      Registrarse
+                    </button>
+                  </div>
+
+                  {isLoginMode ? (
+                    <form onSubmit={(e) => { 
+                      e.preventDefault(); 
+                      const success = onLogin(loginEmail);
+                      if (!success) setLoginError('No se encontró una cuenta con este correo.');
+                    }} className="space-y-4">
+                      <p className="text-sm text-gray-600 mb-4">Ingresa con tu correo registrado para cargar tus datos.</p>
+                      {loginError && <p className="text-sm text-red-600 bg-red-50 p-3 rounded-lg border border-red-100">{loginError}</p>}
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico</label>
+                        <input type="email" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="correo@ejemplo.com" value={loginEmail} onChange={e => setLoginEmail(e.target.value)} />
+                      </div>
+                      <button type="submit" className="w-full bg-green-600 text-white font-bold rounded-xl p-3 mt-4 hover:bg-green-700 transition-colors">
+                        Ingresar
+                      </button>
+                    </form>
+                  ) : (
+                    <form onSubmit={(e) => { e.preventDefault(); onRegister(formData); }} className="space-y-4">
+                      <p className="text-sm text-gray-600 mb-4">Crea tu perfil para adaptar la app a tu unidad.</p>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Correo Electrónico</label>
+                        <input type="email" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="correo@ejemplo.com" value={formData.correo} onChange={e => setFormData({...formData, correo: e.target.value})} />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Nombre y Apellido</label>
+                        <input type="text" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="Ej: Martín Pérez" value={formData.nombre} onChange={e => setFormData({...formData, nombre: e.target.value})} />
+                      </div>
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Edad</label>
+                          <input type="number" min="7" max="99" required className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-500" placeholder="Ej: 12" value={formData.edad} onChange={e => setFormData({...formData, edad: e.target.value})} />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-1">Género</label>
+                          <select className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-500" value={formData.genero} onChange={e => setFormData({...formData, genero: e.target.value})}>
+                            <option value="Femenino">Femenino</option>
+                            <option value="Masculino">Masculino</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      {/* Menú condicional para adultos de 21 años o más */}
+                      {parseInt(formData.edad) >= 21 && (
+                        <div className="grid grid-cols-2 gap-4 animate-fade-in mt-2">
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Cargo</label>
+                            <select className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-500" value={formData.rol} onChange={e => setFormData({...formData, rol: e.target.value})}>
+                              <option value="Asistente">Asistente</option>
+                              <option value="Responsable">Responsable</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Unidad a cargo</label>
+                            <select className="w-full border border-gray-300 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-green-500" value={formData.unidadAsignada} onChange={e => setFormData({...formData, unidadAsignada: e.target.value})}>
+                              <option value="Bandada">Bandada</option>
+                              <option value="Manada">Manada</option>
+                              <option value="Compañía">Compañía</option>
+                              <option value="Tropa">Tropa</option>
+                              <option value="Avanzada">Avanzada</option>
+                              <option value="Clan de Caminantes">Clan de Caminantes</option>
+                              <option value="Grupo">Jefatura de Grupo</option>
+                            </select>
+                          </div>
+                        </div>
+                      )}
+
+                      <button type="submit" className="w-full bg-green-600 text-white font-bold rounded-xl p-3 mt-4 hover:bg-green-700 transition-colors">
+                        Completar Registro
+                      </button>
+                    </form>
+                  )}
+                </div>
+                
+                <div className="mt-6 text-center text-sm text-gray-500 bg-white p-3 rounded-xl shadow-sm border border-gray-100">
+                  <p>Cuenta beneficiario: <b>scout@ejemplo.com</b></p>
+                  <p>Cuenta dirigente: <b>akela@ejemplo.com</b></p>
+                </div>
+              </div>
+            );
+          }
+
+          const theme = colorClasses[userData.colorKey] || colorClasses.gray;
+
+          // --- LOGICA DE PROGRESO ---
+          const esAdulto = parseInt(userData.edad) >= 21;
+          const progreso = userData.progresion || (esAdulto ? 50 : 35);
+          
+          const getEtapas = () => {
+            if (esAdulto) return ['Inicial', 'Medio', 'Avanzado'];
+            switch (userData.unidad) {
+              case 'Bandada': return ['Pichón', 'Aprendiz', 'Viajera', 'Guía de Vuelo'];
+              case 'Manada': return ['Lobezno', 'Saltador', 'Diestro', 'Cazador'];
+              case 'Tropa': return ['Cernícalo', 'Halcón', 'Águila', 'Cóndor'];
+              case 'Compañía': return ['Alba', 'Amanecer', 'Luz', 'Resplandor'];
+              case 'Avanzada': return ['Cruz del Sur', 'Sendero', 'Cumbre'];
+              case 'Clan de Caminantes': return ['Fuego', 'Antorcha'];
+              default: return ['Inicio', 'Meta'];
+            }
+          };
+
+          const etapas = getEtapas();
+          const numEtapas = etapas.length;
+          const progresoValue = parseInt(progreso);
+          
+          const etapaActualIndex = progresoValue === 100 ? numEtapas - 1 : Math.floor((progresoValue / 100) * numEtapas);
+          const etapaActual = etapas[etapaActualIndex];
+
+          const handleUpdateProgreso = (val) => {
+            let newVal = parseInt(val);
+            if (isNaN(newVal)) return;
+            if (newVal < 0) newVal = 0;
+            if (newVal > 100) newVal = 100;
+            if (onUpdateUser) {
+              onUpdateUser({ ...userData, progresion: newVal });
+            }
+          };
+
+          return (
+            <div className="pb-20 animate-fade-in">
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 text-center relative overflow-hidden mb-6">
+                <div className="relative w-24 h-24 mx-auto mb-4 z-10">
+                  <div className={`w-full h-full ${theme.lightBg} rounded-full flex items-center justify-center border-4 border-white shadow-md overflow-hidden transition-colors duration-500`}>
+                    {userData.foto ? (
+                      <img src={userData.foto} alt="Perfil" className="w-full h-full object-cover" />
+                    ) : (
+                      <User size={40} className={theme.text} />
+                    )}
+                  </div>
+                  {/* Botón para abrir el menú modal de foto */}
+                  <button 
+                    onClick={() => setShowPhotoMenu(true)}
+                    className="absolute bottom-0 right-0 bg-white p-1.5 rounded-full shadow-md border border-gray-200 cursor-pointer hover:bg-gray-50 text-gray-600 transition-colors"
+                  >
+                    <Camera size={16} />
+                  </button>
+                </div>
+
+                {/* MODAL DE OPCIONES DE FOTO */}
+                {showPhotoMenu && (
+                  <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 backdrop-blur-sm sm:p-4 pb-safe">
+                    {/* Overlay clickeable para cerrar */}
+                    <div className="absolute inset-0" onClick={() => setShowPhotoMenu(false)}></div>
+                    
+                    <div className="bg-white rounded-t-3xl sm:rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl relative z-10 animate-slide-up sm:animate-fade-in">
+                      <div className="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                        <h3 className="font-bold text-gray-800 text-lg">Actualizar foto</h3>
+                        <button onClick={() => setShowPhotoMenu(false)} className="text-gray-400 hover:text-gray-700 bg-white shadow-sm p-1.5 rounded-full border border-gray-200 transition-colors">
+                          <XIcon size={18} />
+                        </button>
+                      </div>
+                      <div className="p-5 space-y-3 bg-white">
+                        {/* Opción 1: Cámara Activa Real */}
+                        <button onClick={startCamera} className="w-full flex items-center p-4 bg-white border-2 border-gray-100 rounded-2xl hover:border-green-400 hover:bg-green-50 transition-all shadow-sm">
+                          <div className="bg-green-100 p-3 rounded-xl mr-4 shadow-inner">
+                            <Camera className="w-6 h-6 text-green-600" />
+                          </div>
+                          <div className="text-left flex-1">
+                            <span className="block font-bold text-gray-800">Tomar foto</span>
+                            <span className="block text-xs text-gray-500 mt-0.5">Usar la cámara del dispositivo</span>
+                          </div>
+                          <ChevronRight className="w-5 h-5 text-gray-300" />
+                        </button>
+                        
+                        {/* Opción 2: Galería de Archivos */}
+                        <label className="w-full flex items-center p-4 bg-white border-2 border-gray-100 rounded-2xl hover:border-blue-400 hover:bg-blue-50 cursor-pointer transition-all shadow-sm">
+                          <div className="bg-blue-100 p-3 rounded-xl mr-4 shadow-inner">
+                            <ImageIcon className="w-6 h-6 text-blue-600" />
+                          </div>
+                          <div className="text-left flex-1">
+                            <span className="block font-bold text-gray-800">Elegir de la galería</span>
+                            <span className="block text-xs text-gray-500 mt-0.5">Buscar en tus archivos e imágenes</span>
+                          </div>
+                          <ChevronRight className="w-5 h-5 text-gray-300" />
+                          <input type="file" accept="image/*" className="hidden" onChange={handleFotoUpload} />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* VISTA DE LA CÁMARA (PANTALLA COMPLETA) */}
+                {isCameraActive && (
+                  <div className="fixed inset-0 z-[60] bg-black flex flex-col">
+                    {/* Barra superior transparente */}
+                    <div className="p-4 flex justify-between items-center bg-gradient-to-b from-black/80 to-transparent absolute top-0 w-full z-10">
+                      <h3 className="text-white font-bold text-lg">Tomar Foto</h3>
+                      <button onClick={stopCamera} className="text-white bg-black/40 hover:bg-black/60 p-2 rounded-full backdrop-blur-sm transition-colors">
+                        <XIcon size={24} />
+                      </button>
+                    </div>
+                    
+                    {/* Contenedor del video */}
+                    <div className="flex-1 relative overflow-hidden flex items-center justify-center bg-black">
+                      {/* playsInline y muted son CRÍTICOS para que iOS muestre el video y no abra el reproductor nativo */}
+                      <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover scale-x-[-1]"></video>
+                      <canvas ref={canvasRef} className="hidden"></canvas>
+                    </div>
+                    
+                    {/* Zona del botón obturador */}
+                    <div className="p-8 pb-safe bg-black flex justify-center items-center">
+                      <button onClick={capturePhoto} className="w-20 h-20 rounded-full border-4 border-white bg-white/20 flex items-center justify-center active:scale-95 transition-transform">
+                        <div className="w-14 h-14 bg-white rounded-full"></div>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <h2 className="text-2xl font-bold text-gray-800">{userData.nombre}</h2>
+                <p className={`${theme.text} font-bold mb-1 uppercase tracking-wide text-sm transition-colors duration-500`}>{userData.unidad}</p>
+                <p className="text-sm text-gray-500 mb-2">{userData.correo}</p>
+                
+                <div className="flex justify-center gap-3 mt-4">
+                  <div className="w-10 h-10 bg-yellow-100 rounded-full flex items-center justify-center border-2 border-yellow-400" title="Promesa Scout">
+                    <Award className="text-yellow-600 w-5 h-5" />
+                  </div>
+                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center border-2 border-blue-400" title="Especialidad Campismo">
+                    <Tent className="text-blue-600 w-5 h-5" />
+                  </div>
+                </div>
+              </div>
+
+              {/* BARRA DE PROGRESIÓN INTERACTIVA */}
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100 mb-6">
+                <h3 className="font-bold text-gray-800 mb-2">
+                  {esAdulto ? "Mis Cursos de Formación" : "Mi Progresión"}
+                </h3>
+                <p className="text-xs text-gray-400 mb-2 italic">Desliza o usa los botones para avanzar/retroceder</p>
+                
+                <div className="flex items-center gap-3 my-4">
+                  {/* Botón Retroceder */}
+                  <button 
+                    onClick={() => handleUpdateProgreso(progresoValue - 5)}
+                    className="w-8 h-8 flex items-center justify-center bg-gray-50 rounded-full text-gray-600 border border-gray-200 hover:bg-gray-100 active:bg-gray-200 shrink-0 transition-colors"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+
+                  {/* Contenedor del Slider Personalizado */}
+                  <div className="relative w-full h-10 flex items-center group">
+                    {/* Fondo de la barra */}
+                    <div className="absolute w-full h-3 bg-gray-200 rounded-full"></div>
+                    
+                    {/* Marcas divisorias de etapas */}
+                    {etapas.slice(1).map((_, i) => (
+                      <div 
+                        key={i} 
+                        className="absolute w-1 h-3 bg-white rounded-full z-10 opacity-70" 
+                        style={{ left: `${((i + 1) / numEtapas) * 100}%` }}
+                      ></div>
+                    ))}
+
+                    {/* Barra de progreso coloreada */}
+                    <div className={`absolute h-3 rounded-full ${theme.badge} transition-all duration-150 ease-out`} style={{ width: `${progreso}%` }}></div>
+                    
+                    {/* Icono arrastrable (Flor de Lis) */}
+                    <div 
+                      className="absolute pointer-events-none transition-all duration-150 ease-out flex items-center justify-center z-20" 
+                      style={{ left: `calc(${progreso}% - 16px)` }}
+                    >
+                      <div className={`bg-white rounded-full p-1 shadow-md border-2 ${theme.border}`}>
+                        <FlorDeLis className={`w-5 h-5 ${theme.text}`} />
+                      </div>
+                    </div>
+
+                    {/* Input HTML real (oculto pero funcional) */}
+                    <input 
+                      type="range" 
+                      min="0" 
+                      max="100" 
+                      value={progreso} 
+                      onChange={(e) => handleUpdateProgreso(e.target.value)}
+                      className="absolute w-full h-full opacity-0 cursor-pointer z-30"
+                    />
+                  </div>
+
+                  {/* Botón Avanzar */}
+                  <button 
+                    onClick={() => handleUpdateProgreso(progresoValue + 5)}
+                    className="w-8 h-8 flex items-center justify-center bg-gray-50 rounded-full text-gray-600 border border-gray-200 hover:bg-gray-100 active:bg-gray-200 shrink-0 transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="flex justify-between text-xs text-gray-500 font-medium mt-2">
+                  <span className="w-1/4 text-left truncate" title={etapas[0]}>{etapas[0]}</span>
+                  <span className={`${theme.text} font-bold text-center w-2/4`}>{etapaActual} ({progreso}%)</span>
+                  <span className="w-1/4 text-right truncate" title={etapas[numEtapas - 1]}>{etapas[numEtapas - 1]}</span>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {/* FIX: Nueva sección desplegable de Documentos Personales */}
+                <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                  <button 
+                    onClick={() => setDocsExpanded(!docsExpanded)}
+                    className="w-full p-4 flex items-center justify-between text-left hover:bg-gray-50 transition-colors"
+                  >
+                    <div className="flex items-center">
+                      <FileText className="w-5 h-5 mr-3 text-gray-500" />
+                      <span className="font-medium text-gray-700">Documentos Personales</span>
+                    </div>
+                    <ChevronRight className={`text-gray-400 w-5 h-5 transition-transform duration-300 ${docsExpanded ? 'rotate-90' : ''}`} />
+                  </button>
+                  
+                  {docsExpanded && (
+                    <div className="px-4 pb-4 pt-2 bg-gray-50/50 space-y-3 animate-fade-in border-t border-gray-100">
+                      {[
+                        { id: 'ficha', nombre: 'Ficha Médica' },
+                        { id: 'imagen', nombre: 'Uso de Imagen' },
+                        { id: 'salidas', nombre: 'Autorizaciones de Salidas' },
+                        { id: 'campamentos', nombre: 'Autorizaciones de Campamentos' }
+                      ].map(doc => (
+                        <div key={doc.id} className="flex items-center justify-between bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
+                          <span className="text-sm text-gray-700 font-medium truncate pr-2">{doc.nombre}</span>
+                          <label className={`cursor-pointer flex items-center justify-center px-3 py-1.5 rounded-md text-xs font-bold transition-colors shrink-0 ${
+                            uploadStatus[doc.id] 
+                              ? 'bg-green-50 text-green-600 hover:bg-green-100' 
+                              : `bg-blue-50 text-blue-600 hover:bg-blue-100`
+                          }`}>
+                            {uploadStatus[doc.id] ? (
+                              <><CheckCircle size={14} className="mr-1" /> Listo</>
+                            ) : (
+                              <><UploadCloud size={14} className="mr-1" /> Subir</>
+                            )}
+                            {/* Input de archivo real, oculto por diseño pero 100% funcional */}
+                            <input 
+                              type="file" 
+                              className="hidden" 
+                              accept=".pdf,.jpg,.jpeg,.png" 
+                              onChange={(e) => {
+                                if(e.target.files[0]) {
+                                  // Simular la subida al Drive actualizando el estado local
+                                  setUploadStatus(prev => ({ ...prev, [doc.id]: true }));
+                                }
+                              }}
+                            />
+                          </label>
+                        </div>
+                      ))}
+                      <p className="text-[10px] text-gray-400 text-center mt-2 italic">
+                        * Los documentos se respaldarán automáticamente en el Drive de tu unidad ({userData.unidad})
+                      </p>
+                    </div>
+                  )}
+                </div>
+
+                <button className="w-full bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between text-left hover:bg-gray-50 transition-colors">
+                  <span className="font-medium text-gray-700">Registro de Cuotas</span>
+                  <span className={`text-xs ${theme.lightBg} ${theme.text} px-2 py-1 rounded-md font-bold transition-colors duration-500`}>Al día</span>
+                </button>
+                <button onClick={onLogout} className="w-full bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between text-left text-red-600 hover:bg-red-50 transition-colors">
+                  <span className="font-medium">Cerrar Sesión</span>
+                </button>
+              </div>
+            </div>
+          );
+        };
+
+        // --- APLICACIÓN PRINCIPAL ---
+
+        function App() {
+          // FIX: Persistir la pestaña actual de forma segura
+          const [activeTab, setActiveTab] = useState(() => safeStorage.getItem('scoutActiveTab') || 'inicio');
+          
+          useEffect(() => {
+            safeStorage.setItem('scoutActiveTab', activeTab);
+          }, [activeTab]);
+
+          // FIX: Cargar la sesión del usuario a prueba de reinicios del navegador
+          const [userData, setUserData] = useState(() => {
+            const savedSession = safeStorage.getItem('scoutUserSession');
+            return savedSession ? JSON.parse(savedSession) : null;
+          });
+
+          // FIX: Restauramos la variable de estado para el resumen del perfil
+          const [showProfileSummary, setShowProfileSummary] = useState(false);
+
+          // FIX: Cargar la "base de datos" local a prueba de fallos
+          const [mockUsers, setMockUsers] = useState(() => {
+            const savedUsers = safeStorage.getItem('scoutUsersData');
+            if (savedUsers) {
+              return JSON.parse(savedUsers);
+            }
+            return [
+              { correo: 'scout@ejemplo.com', nombre: 'Martín Pérez', edad: '19', genero: 'Masculino' },
+              { correo: 'akela@ejemplo.com', nombre: 'Javiera Gómez', edad: '35', genero: 'Femenino', rol: 'Responsable', unidadAsignada: 'Manada' }
+            ];
+          });
+
+          const [lugaresMapa, setLugaresMapa] = useState([
+            { id: 1, nombre: "Parque O'Higgins", desc: "Gran explanada, sector quinchos y laguna.", url: "https://www.google.com/maps/search/?api=1&query=Parque+O'Higgins+Santiago" },
+            { id: 2, nombre: "Parque Metropolitano", desc: "Cerro San Cristóbal, ideal para caminatas y juegos amplios.", url: "https://www.google.com/maps/search/?api=1&query=Parque+Metropolitano+Santiago" },
+            { id: 3, nombre: "Parque Bicentenario", desc: "Áreas verdes extensas, Vitacura.", url: "https://www.google.com/maps/search/?api=1&query=Parque+Bicentenario+Santiago" },
+            { id: 4, nombre: "Parque Padre Hurtado", desc: "Ex Intercomunal, excelente para asados y actividades.", url: "https://www.google.com/maps/search/?api=1&query=Parque+Padre+Hurtado+Santiago" }
+          ]);
+
+          const handleRegister = (data) => {
+            const unitInfo = getUnitAndColor(data.edad, data.genero, data.rol, data.unidadAsignada);
+            const newUser = { ...data, ...unitInfo };
+            
+            // FIX: Guardado síncrono ultra-seguro. Si la cámara reinicia la app, esto ya estará en el disco.
+            const updatedUsers = [...mockUsers, newUser];
+            setMockUsers(updatedUsers);
+            safeStorage.setItem('scoutUsersData', JSON.stringify(updatedUsers));
+            
+            setUserData(newUser);
+            safeStorage.setItem('scoutUserSession', JSON.stringify(newUser));
+            safeStorage.setItem('scoutActiveTab', 'perfil');
+          };
+
+          const handleLogin = (correo) => {
+            const user = mockUsers.find(u => u.correo.toLowerCase() === correo.toLowerCase());
+            if (user) {
+              const unitInfo = getUnitAndColor(user.edad, user.genero, user.rol, user.unidadAsignada);
+              const loggedUser = { ...user, ...unitInfo };
+              setUserData(loggedUser);
+              safeStorage.setItem('scoutUserSession', JSON.stringify(loggedUser));
+              return true;
+            }
+            return false;
+          };
+
+          const handleLogout = () => {
+            setUserData(null);
+            safeStorage.removeItem('scoutUserSession');
+            setActiveTab('inicio');
+          };
+
+          // FIX: Función para actualizar usuario activo y base de datos simultáneamente
+          const handleUpdateUser = (updatedUserData) => {
+            setUserData(updatedUserData);
+            safeStorage.setItem('scoutUserSession', JSON.stringify(updatedUserData));
+
+            setMockUsers(prevUsers => {
+              // Comparamos los correos siempre en minúsculas para evitar pérdida de datos
+              const newUsers = prevUsers.map(u => 
+                u.correo.toLowerCase() === updatedUserData.correo.toLowerCase() ? updatedUserData : u
+              );
+              safeStorage.setItem('scoutUsersData', JSON.stringify(newUsers));
+              return newUsers;
+            });
+          };
+
+          const currentTheme = userData ? colorClasses[userData.colorKey] : colorClasses.green;
+          
+          // --- FIX: DEFINICIÓN DE esAdulto PARA EL RESUMEN DEL PERFIL ---
+          const esAdulto = userData ? parseInt(userData.edad) >= 21 : false;
+
+          // FIX: Función para calcular el nombre de la etapa actual en el menú superior
+          const getEtapaActualResumen = () => {
+            if (!userData) return '';
+            const progreso = userData.progresion || (esAdulto ? 50 : 35);
+            let etapas = ['Inicio', 'Meta'];
+            
+            if (esAdulto) {
+              etapas = ['Inicial', 'Medio', 'Avanzado'];
+            } else {
+              switch (userData.unidad) {
+                case 'Bandada': etapas = ['Pichón', 'Aprendiz', 'Viajera', 'Guía de Vuelo']; break;
+                case 'Manada': etapas = ['Lobezno', 'Saltador', 'Diestro', 'Cazador']; break;
+                case 'Tropa': etapas = ['Cernícalo', 'Halcón', 'Águila', 'Cóndor']; break;
+                case 'Compañía': etapas = ['Alba', 'Amanecer', 'Luz', 'Resplandor']; break;
+                case 'Avanzada': etapas = ['Cruz del Sur', 'Sendero', 'Cumbre']; break;
+                case 'Clan de Caminantes': etapas = ['Fuego', 'Antorcha']; break;
+              }
+            }
+            const progValue = parseInt(progreso);
+            const index = progValue === 100 ? etapas.length - 1 : Math.floor((progValue / 100) * etapas.length);
+            return etapas[index];
+          };
+
+          const renderContent = () => {
+            switch (activeTab) {
+              case 'inicio': return <InicioView />;
+              case 'calendario': return <CalendarioView />;
+              case 'mapa': return <MapaView lugares={lugaresMapa} setLugares={setLugaresMapa} themeColor={currentTheme} />;
+              case 'biblioteca': return <BibliotecaView />;
+              case 'perfil': return <PerfilView userData={userData} onLogin={handleLogin} onRegister={handleRegister} onLogout={handleLogout} onUpdateUser={handleUpdateUser} />;
+              default: return <InicioView />;
+            }
+          };
+
+          return (
+            <div className="min-h-screen bg-[#F5F5DC] font-sans max-w-md mx-auto relative shadow-2xl border-x border-gray-200">
+              
+              <header className={`${currentTheme.bg} text-white p-4 sticky top-0 z-50 shadow-md transition-colors duration-500`}>
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center space-x-2">
+                    {/* ICONO DEL LOGO DEL GRUPO CON FALLBACK */}
+                    <div className="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0">
+                        <img 
+                            src="logo_santa.png" 
+                            alt="Logo Santa" 
+                            className="w-full h-full object-contain"
+                            onError={(e) => {
+                                e.target.style.display = 'none';
+                                e.target.nextSibling.style.display = 'block';
+                            }}
+                        />
+                        <Tent className="w-7 h-7" style={{display: 'none'}} />
+                    </div>
+                    <div>
+                      <h1 className="text-xl font-bold leading-tight">Siempre Listos</h1>
+                      <p className="text-[10px] text-white/80 font-bold uppercase">Santa Isabel de Hungría</p>
+                    </div>
+                  </div>
+                  
+                  {userData ? (
+                    <div className="relative">
+                      <button 
+                        onClick={() => setShowProfileSummary(!showProfileSummary)}
+                        className="w-10 h-10 rounded-full border border-white/30 shadow-inner overflow-hidden flex-shrink-0 bg-white/20 flex items-center justify-center text-lg font-bold uppercase transition-transform active:scale-95"
+                      >
+                        {userData.foto ? (
+                          <img src={userData.foto} alt="Perfil" className="w-full h-full object-cover" />
+                        ) : (
+                          userData.nombre.charAt(0)
+                        )}
+                      </button>
+
+                      {showProfileSummary && (
+                        <>
+                          <div className="fixed inset-0 z-40" onClick={() => setShowProfileSummary(false)}></div>
+                          <div className="absolute right-0 mt-2 w-64 bg-white rounded-xl shadow-2xl border border-gray-100 z-50 overflow-hidden animate-fade-in text-gray-800">
+                            <div className={`p-4 ${currentTheme.lightBg} border-b border-gray-100 flex items-center space-x-3`}>
+                              <div className="w-12 h-12 rounded-full overflow-hidden bg-white/50 border-2 border-white flex-shrink-0 flex items-center justify-center font-bold text-xl">
+                                {userData.foto ? (
+                                  <img src={userData.foto} alt="Perfil" className="w-full h-full object-cover" />
+                                ) : (
+                                  userData.nombre.charAt(0)
+                                )}
+                              </div>
+                              <div>
+                                <h4 className="font-bold text-sm leading-tight text-gray-800">{userData.nombre}</h4>
+                              </div>
+                            </div>
+                            
+                            <div className="p-4 space-y-3 text-sm text-gray-600">
+                                <div className="flex items-center"><User size={14} className="mr-2 opacity-60" /> {userData.edad} años</div>
+                                <div className="flex items-center"><MapPin size={14} className="mr-2 opacity-60" /> {userData.correo}</div>
+                                <div className="flex items-center font-bold text-gray-800">
+                                    <Award size={14} className={`mr-2 ${currentTheme.text}`} /> 
+                                    Etapa: {getEtapaActualResumen()}
+                                </div>
+                                <div className="flex items-center font-bold text-gray-800">
+                                    <Tent size={14} className={`mr-2 ${currentTheme.text}`} /> 
+                                    Unidad: {userData.unidad}
+                                </div>
+                            </div>
+                            
+                            <div className="p-2 bg-gray-50 flex flex-col gap-2">
+                              <button
+                                onClick={() => { setShowProfileSummary(false); setActiveTab('perfil'); }}
+                                className={`w-full py-2 rounded-lg text-sm font-bold ${currentTheme.text} bg-white border border-gray-200 shadow-sm`}
+                              >
+                                Ver perfil completo
+                              </button>
+                              <button
+                                onClick={() => { setShowProfileSummary(false); handleLogout(); }}
+                                className="w-full py-2 rounded-lg text-sm font-bold text-red-600 bg-white border border-red-100 shadow-sm hover:bg-red-50 transition-colors"
+                              >
+                                Cerrar Sesión
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="w-10 h-10 bg-black/10 rounded-full flex items-center justify-center">
+                      <Award className="w-6 h-6 text-yellow-300" />
+                    </div>
+                  )}
+                </div>
+              </header>
+
+              <main className="p-4">
+                {renderContent()}
+              </main>
+
+              <nav className="fixed bottom-0 w-full max-w-md bg-white border-t border-gray-200 flex justify-between items-center pb-safe pt-2 px-1 shadow-[0_-5px_15px_rgba(0,0,0,0.05)] z-50">
+                <button onClick={() => setActiveTab('inicio')} className={`flex-1 flex flex-col items-center p-1 transition-colors ${activeTab === 'inicio' ? currentTheme.text : 'text-gray-400'}`}>
+                    <div className={`p-1.5 rounded-xl mb-0.5 ${activeTab === 'inicio' ? currentTheme.lightBg : ''}`}><Home size={20} /></div>
+                    <span className="text-[9px] font-bold">Inicio</span>
+                </button>
+                <button onClick={() => setActiveTab('calendario')} className={`flex-1 flex flex-col items-center p-1 transition-colors ${activeTab === 'calendario' ? currentTheme.text : 'text-gray-400'}`}>
+                    <div className={`p-1.5 rounded-xl mb-0.5 ${activeTab === 'calendario' ? currentTheme.lightBg : ''}`}><Calendar size={20} /></div>
+                    <span className="text-[9px] font-bold">Agenda</span>
+                </button>
+                <button onClick={() => setActiveTab('mapa')} className={`flex-1 flex flex-col items-center p-1 transition-colors ${activeTab === 'mapa' ? currentTheme.text : 'text-gray-400'}`}>
+                    <div className={`p-1.5 rounded-xl mb-0.5 ${activeTab === 'mapa' ? currentTheme.lightBg : ''}`}><MapIcon size={20} /></div>
+                    <span className="text-[9px] font-bold">Mapa</span>
+                </button>
+                <button onClick={() => setActiveTab('biblioteca')} className={`flex-1 flex flex-col items-center p-1 transition-colors ${activeTab === 'biblioteca' ? currentTheme.text : 'text-gray-400'}`}>
+                    <div className={`p-1.5 rounded-xl mb-0.5 ${activeTab === 'biblioteca' ? currentTheme.lightBg : ''}`}><BookOpen size={20} /></div>
+                    <span className="text-[9px] font-bold">Libros</span>
+                </button>
+                <button onClick={() => setActiveTab('perfil')} className={`flex-1 flex flex-col items-center p-1 transition-colors ${activeTab === 'perfil' ? currentTheme.text : 'text-gray-400'}`}>
+                    <div className={`p-1.5 rounded-xl mb-0.5 ${activeTab === 'perfil' ? currentTheme.lightBg : ''}`}><User size={20} /></div>
+                    <span className="text-[9px] font-bold">Perfil</span>
+                </button>
+              </nav>
+
+              <div className="h-4 bg-white max-w-md w-full fixed bottom-0 z-40 pb-safe"></div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
