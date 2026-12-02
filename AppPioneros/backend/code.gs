@@ -39,28 +39,24 @@ const CONFIG = {
   // ID de la carpeta de Google Drive donde se almacenan las fotos de pioneros.
   DRIVE_FOLDER_ID: '1roZpVSGOTBVSkpzhsnT7xaUTBoUIZeof',
 
-  // Nombres de las hojas en Google Sheets (se crean automáticamente si no existen).
-  SHEET_PIONEROS: 'Datos_Pioneros',
-  SHEET_CICLO_ITEMS: 'Ciclo_Items',
-  SHEET_CICLO_CONFIG: 'Ciclo_Config',
+  // Nombres REALES de las hojas en Google Sheets (coinciden con Apppioneros.xlsx).
+  SHEET_PIONEROS: 'Pioneros',
+  SHEET_PROGRESION: 'Progresion',
+  SHEET_CICLO_ITEMS: 'Ciclo',
+  SHEET_CICLO_CONFIG: 'Config',
 };
 
 const PIONEROS_HEADERS = [
+  'nombre',
   'RUT',
-  'Nombre',
   'FechaNacimiento',
-  'Etapa',
+  'etapa',
   'Comunidad',
-  'Direccion',
-  'Correo',
-  'Telefono',
-  'Foto',
+  'direccion',
+  'correo',
+  'telefono',
+  'foto',
   'COORDS',
-  'Competencia',
-  'Comentario',
-  'Promesa',
-  'LugarPromesa',
-  'Actualizado',
 ];
 
 const PIONEROS_FIELD_ALIASES = {
@@ -74,36 +70,46 @@ const PIONEROS_FIELD_ALIASES = {
   Telefono: ['telefono', 'celular', 'fono'],
   Foto: ['foto', 'fotourl', 'photourl', 'imagen'],
   COORDS: ['coords', 'coordenadas', 'ubicacion'],
+};
+
+const PROGRESION_HEADERS = [
+  'rut',
+  'nombre',
+  'competencia',
+  'comentario',
+  'promesa',
+  'lugarpromesa',
+];
+
+const PROGRESION_FIELD_ALIASES = {
+  RUT: ['rut'],
+  Nombre: ['nombre', 'name', 'nombrecompleto'],
   Competencia: ['competencia'],
   Comentario: ['comentario', 'comentarios', 'observaciones'],
   Promesa: ['promesa', 'estadopromesa'],
-  LugarPromesa: ['lugarpromesa', 'lugardepromesa'],
-  Actualizado: ['actualizado', 'updatedat', 'ultimaactualizacion'],
+  LugarPromesa: ['lugarpromesa', 'lugardepromesa', 'lugar'],
 };
 
 const CICLO_ITEMS_HEADERS = [
   'id',
   'seccion',
-  'titulo',
-  'descripcion',
-  'fecha',
-  'responsable',
+  'nombre',
   'estado',
-  'actualizado',
+  'fecha',
+  'descripcion',
 ];
 
 const CICLO_ITEMS_ALIASES = {
   id: ['id'],
   seccion: ['seccion', 'tipo', 'categoria'],
-  titulo: ['titulo', 'nombre', 'title'],
-  descripcion: ['descripcion', 'detalle', 'description'],
-  fecha: ['fecha', 'date'],
-  responsable: ['responsable', 'encargado', 'owner'],
+  nombre: ['nombre', 'titulo', 'title'],
   estado: ['estado', 'status'],
-  actualizado: ['actualizado', 'updatedat'],
+  fecha: ['fecha', 'date'],
+  descripcion: ['descripcion', 'detalle', 'description'],
+  responsable: ['responsable', 'encargado', 'owner'],
 };
 
-const CICLO_CONFIG_HEADERS = ['clave', 'valor', 'actualizado'];
+const CICLO_CONFIG_HEADERS = ['clave', 'valor'];
 
 // ============================================================================
 // 2. ENTRY POINTS HTTP (doGet / doPost)
@@ -301,8 +307,46 @@ function handleVerifyPin(pin) {
 }
 
 // ============================================================================
-// 4. GESTIÓN DE PIONEROS (Datos_Pioneros)
+// 4. GESTIÓN DE PIONEROS (Pioneros + Progresion)
 // ============================================================================
+
+function loadProgresionIndex() {
+  const byRut = {};
+  const byName = {};
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(CONFIG.SHEET_PROGRESION);
+  if (!sheet) return { byRut: byRut, byName: byName };
+
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow <= 1 || lastCol === 0) return { byRut: byRut, byName: byName };
+
+  const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  const colMap = buildFieldColumnMap(values[0], PROGRESION_FIELD_ALIASES);
+
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    const isRowEmpty = row.every(function (cell) {
+      return cell === '' || cell === null || cell === undefined;
+    });
+    if (isRowEmpty) continue;
+
+    const entry = {
+      Competencia: colMap.Competencia !== -1 ? String(row[colMap.Competencia] || '').trim() : '',
+      Comentario: colMap.Comentario !== -1 ? String(row[colMap.Comentario] || '').trim() : '',
+      Promesa: colMap.Promesa !== -1 ? String(row[colMap.Promesa] || '').trim() : '',
+      LugarPromesa: colMap.LugarPromesa !== -1 ? String(row[colMap.LugarPromesa] || '').trim() : '',
+    };
+
+    const rutNorm = colMap.RUT !== -1 ? normalizeRut(row[colMap.RUT]) : '';
+    const nameNorm = colMap.Nombre !== -1 ? normalizeText(row[colMap.Nombre]) : '';
+
+    if (rutNorm) byRut[rutNorm] = entry;
+    if (nameNorm) byName[nameNorm] = entry;
+  }
+
+  return { byRut: byRut, byName: byName };
+}
 
 function handleGetPioneros() {
   const sheet = getOrCreateSheet(CONFIG.SHEET_PIONEROS, PIONEROS_HEADERS);
@@ -319,6 +363,7 @@ function handleGetPioneros() {
     return resolveCanonicalHeader(header, PIONEROS_FIELD_ALIASES) || String(header || '').trim();
   });
 
+  const progIndex = loadProgresionIndex();
   const tz = getSpreadsheetTimeZone();
   const data = [];
 
@@ -335,6 +380,23 @@ function handleGetPioneros() {
       if (!key) continue;
       record[key] = formatOutputCell(row[c], key, tz);
     }
+
+    const rutNorm = normalizeRut(record.RUT || '');
+    const nameNorm = normalizeText(record.Nombre || '');
+    const prog = (rutNorm && progIndex.byRut[rutNorm]) || (nameNorm && progIndex.byName[nameNorm]) || null;
+
+    if (prog) {
+      record.Competencia = prog.Competencia || record.Competencia || '';
+      record.Comentario = prog.Comentario || record.Comentario || '';
+      record.Promesa = prog.Promesa || record.Promesa || 'No promesado';
+      record.LugarPromesa = prog.LugarPromesa || record.LugarPromesa || '';
+    } else {
+      record.Competencia = record.Competencia || '';
+      record.Comentario = record.Comentario || '';
+      record.Promesa = record.Promesa || 'No promesado';
+      record.LugarPromesa = record.LugarPromesa || '';
+    }
+
     data.push(record);
   }
 
@@ -342,6 +404,65 @@ function handleGetPioneros() {
     status: 'success',
     data: data,
   });
+}
+
+function upsertProgresionRow(rawRut, nombre, progData) {
+  const targetRutNorm = normalizeRut(rawRut);
+  const targetNameNorm = normalizeText(nombre);
+  if (!targetRutNorm && !targetNameNorm) return false;
+
+  const sheet = getOrCreateSheet(CONFIG.SHEET_PROGRESION, PROGRESION_HEADERS);
+  const headers = ensureSheetHeaders(sheet, PROGRESION_HEADERS, PROGRESION_FIELD_ALIASES);
+  const colMap = buildFieldColumnMap(headers, PROGRESION_FIELD_ALIASES);
+  const lastRow = sheet.getLastRow();
+
+  let matchRowIndex = -1;
+  let existingRow = null;
+
+  if (lastRow > 1) {
+    const allRows = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+    if (targetRutNorm && colMap.RUT !== -1) {
+      for (let i = 0; i < allRows.length; i++) {
+        if (normalizeRut(allRows[i][colMap.RUT]) === targetRutNorm) {
+          matchRowIndex = i + 2;
+          existingRow = allRows[i].slice();
+          break;
+        }
+      }
+    }
+    if (matchRowIndex === -1 && targetNameNorm && colMap.Nombre !== -1) {
+      for (let i = 0; i < allRows.length; i++) {
+        if (normalizeText(allRows[i][colMap.Nombre]) === targetNameNorm) {
+          matchRowIndex = i + 2;
+          existingRow = allRows[i].slice();
+          break;
+        }
+      }
+    }
+  }
+
+  const rowValues = existingRow ? existingRow : new Array(headers.length).fill('');
+  if (colMap.RUT !== -1 && rawRut) rowValues[colMap.RUT] = rawRut;
+  if (colMap.Nombre !== -1 && nombre) rowValues[colMap.Nombre] = nombre;
+
+  if (progData.competencia !== undefined && colMap.Competencia !== -1) {
+    rowValues[colMap.Competencia] = String(progData.competencia || '').trim();
+  }
+  if (progData.comentario !== undefined && colMap.Comentario !== -1) {
+    rowValues[colMap.Comentario] = String(progData.comentario || '').trim();
+  }
+  if (progData.promesa !== undefined && colMap.Promesa !== -1) {
+    rowValues[colMap.Promesa] = String(progData.promesa || 'No promesado').trim();
+  } else if (!existingRow && colMap.Promesa !== -1 && !rowValues[colMap.Promesa]) {
+    rowValues[colMap.Promesa] = 'No promesado';
+  }
+  if (progData.lugarPromesa !== undefined && colMap.LugarPromesa !== -1) {
+    rowValues[colMap.LugarPromesa] = String(progData.lugarPromesa || '').trim();
+  }
+
+  const targetRow = matchRowIndex !== -1 ? matchRowIndex : lastRow + 1;
+  writeRowPreservingTextColumns(sheet, targetRow, rowValues, [colMap.RUT]);
+  return true;
 }
 
 function handleSavePionero(payload) {
@@ -374,7 +495,6 @@ function handleSavePionero(payload) {
     }
   }
 
-  const nowIso = new Date().toISOString();
   const direccionNueva = String(
     payload.direccion !== undefined
       ? payload.direccion
@@ -395,9 +515,10 @@ function handleSavePionero(payload) {
     }
   }
 
+  const nombreVal = String(payload.nombre || payload.name || payload.Nombre || '').trim();
   const fields = {
     RUT: rawRut,
-    Nombre: String(payload.nombre || payload.name || payload.Nombre || '').trim(),
+    Nombre: nombreVal,
     FechaNacimiento: String(payload.fechaNacimiento || payload.FechaNacimiento || '').trim(),
     Etapa: String(payload.etapa || payload.Etapa || 'SENDERO').trim(),
     Comunidad: String(payload.comunidad || payload.Comunidad || '').trim(),
@@ -406,11 +527,6 @@ function handleSavePionero(payload) {
     Telefono: String(payload.telefono || payload.Telefono || '').trim(),
     Foto: String(payload.foto || payload.photoUrl || payload.Foto || '').trim(),
     COORDS: coordsValue,
-    Competencia: String(payload.competencia || payload.Competencia || '').trim(),
-    Comentario: String(payload.comentario || payload.Comentario || '').trim(),
-    Promesa: String(payload.promesa || payload.Promesa || 'No promesado').trim(),
-    LugarPromesa: String(payload.lugarPromesa || payload.LugarPromesa || '').trim(),
-    Actualizado: nowIso,
   };
 
   const rowValues = existingRow ? existingRow : new Array(headers.length).fill('');
@@ -428,6 +544,23 @@ function handleSavePionero(payload) {
     rowValues,
     [colMap.RUT, colMap.FechaNacimiento, colMap.Telefono, colMap.COORDS]
   );
+
+  // Sincronizar fila correspondiente en hoja Progresion
+  const hasProgFields =
+    payload.competencia !== undefined ||
+    payload.comentario !== undefined ||
+    payload.promesa !== undefined ||
+    payload.lugarPromesa !== undefined ||
+    matchRowIndex === -1;
+
+  if (hasProgFields) {
+    upsertProgresionRow(rawRut, nombreVal, {
+      competencia: payload.competencia !== undefined ? payload.competencia : payload.Competencia,
+      comentario: payload.comentario !== undefined ? payload.comentario : payload.Comentario,
+      promesa: payload.promesa !== undefined ? payload.promesa : payload.Promesa,
+      lugarPromesa: payload.lugarPromesa !== undefined ? payload.lugarPromesa : payload.LugarPromesa,
+    });
+  }
 
   return jsonResponse({
     status: 'success',
@@ -480,6 +613,21 @@ function handleDeletePionero(payload) {
     }
   }
 
+  // Limpiar también fila asociada en hoja Progresion
+  const progSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_PROGRESION);
+  if (progSheet && progSheet.getLastRow() > 1 && progSheet.getLastColumn() > 0) {
+    const pHeaders = progSheet.getRange(1, 1, 1, progSheet.getLastColumn()).getValues()[0];
+    const pMap = buildFieldColumnMap(pHeaders, PROGRESION_FIELD_ALIASES);
+    if (pMap.RUT !== -1) {
+      const pRuts = progSheet.getRange(2, pMap.RUT + 1, progSheet.getLastRow() - 1, 1).getValues();
+      for (let j = pRuts.length - 1; j >= 0; j--) {
+        if (normalizeRut(pRuts[j][0]) === targetRutNorm) {
+          progSheet.deleteRow(j + 2);
+        }
+      }
+    }
+  }
+
   if (deletedCount === 0) {
     return jsonResponse({
       status: 'error',
@@ -497,8 +645,9 @@ function handleDeletePionero(payload) {
 
 function handleUpdateProgression(payload) {
   const rawRut = String(payload.rut || payload.id || '').trim();
+  const rawNombre = String(payload.nombre || payload.name || '').trim();
   const targetRutNorm = normalizeRut(rawRut);
-  const targetNombreNorm = normalizeText(payload.nombre || payload.name || '');
+  const targetNombreNorm = normalizeText(rawNombre);
 
   if (!targetRutNorm && !targetNombreNorm) {
     return jsonResponse({
@@ -507,80 +656,34 @@ function handleUpdateProgression(payload) {
     });
   }
 
-  const sheet = getOrCreateSheet(CONFIG.SHEET_PIONEROS, PIONEROS_HEADERS);
-  const headers = ensureSheetHeaders(sheet, PIONEROS_HEADERS, PIONEROS_FIELD_ALIASES);
-  const colMap = buildFieldColumnMap(headers, PIONEROS_FIELD_ALIASES);
-  const lastRow = sheet.getLastRow();
+  // 1. Actualizar o crear fila en hoja Progresion
+  upsertProgresionRow(rawRut, rawNombre, {
+    competencia: payload.competencia !== undefined ? payload.competencia : '',
+    comentario: payload.comentario !== undefined ? payload.comentario : '',
+    promesa: payload.promesa || 'No promesado',
+    lugarPromesa: payload.lugarPromesa !== undefined ? payload.lugarPromesa : '',
+  });
 
-  if (lastRow <= 1) {
-    return jsonResponse({
-      status: 'error',
-      message: 'No se encontraron registros en ' + CONFIG.SHEET_PIONEROS + '.',
-    });
-  }
-
-  const allRows = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
-  let matchRowIndex = -1;
-  let existingRow = null;
-
-  // 1. Buscar primero por RUT normalizado
-  if (targetRutNorm && colMap.RUT !== -1) {
-    for (let i = 0; i < allRows.length; i++) {
-      if (normalizeRut(allRows[i][colMap.RUT]) === targetRutNorm) {
-        matchRowIndex = i + 2;
-        existingRow = allRows[i].slice();
-        break;
-      }
-    }
-  }
-
-  // 2. Fallback por Nombre normalizado
-  if (matchRowIndex === -1 && targetNombreNorm && colMap.Nombre !== -1) {
-    for (let i = 0; i < allRows.length; i++) {
-      if (normalizeText(allRows[i][colMap.Nombre]) === targetNombreNorm) {
-        matchRowIndex = i + 2;
-        existingRow = allRows[i].slice();
-        break;
-      }
-    }
-  }
-
-  if (matchRowIndex === -1 || !existingRow) {
-    return jsonResponse({
-      status: 'error',
-      message: 'No se encontró el pionero para actualizar su progresión.',
-    });
-  }
-
-  if (colMap.Competencia !== -1) {
-    existingRow[colMap.Competencia] = String(
-      payload.competencia !== undefined ? payload.competencia : ''
-    ).trim();
-  }
-  if (colMap.Comentario !== -1) {
-    existingRow[colMap.Comentario] = String(
-      payload.comentario !== undefined ? payload.comentario : ''
-    ).trim();
-  }
-  if (colMap.Promesa !== -1) {
-    existingRow[colMap.Promesa] = String(payload.promesa || 'No promesado').trim();
-  }
-  if (colMap.LugarPromesa !== -1) {
-    existingRow[colMap.LugarPromesa] = String(
-      payload.lugarPromesa !== undefined ? payload.lugarPromesa : ''
-    ).trim();
-  }
-
+  // 2. Si viene etapa nueva, actualizarla también en hoja Pioneros
   const etapaNueva = String(payload.etapa || '').trim();
-  if (etapaNueva && colMap.Etapa !== -1) {
-    existingRow[colMap.Etapa] = etapaNueva;
+  if (etapaNueva) {
+    const pSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_PIONEROS);
+    if (pSheet && pSheet.getLastRow() > 1 && pSheet.getLastColumn() > 0) {
+      const pHeaders = pSheet.getRange(1, 1, 1, pSheet.getLastColumn()).getValues()[0];
+      const pMap = buildFieldColumnMap(pHeaders, PIONEROS_FIELD_ALIASES);
+      if (pMap.Etapa !== -1) {
+        const allRows = pSheet.getRange(2, 1, pSheet.getLastRow() - 1, pHeaders.length).getValues();
+        for (let i = 0; i < allRows.length; i++) {
+          const matchRut = targetRutNorm && pMap.RUT !== -1 && normalizeRut(allRows[i][pMap.RUT]) === targetRutNorm;
+          const matchName = !matchRut && targetNombreNorm && pMap.Nombre !== -1 && normalizeText(allRows[i][pMap.Nombre]) === targetNombreNorm;
+          if (matchRut || matchName) {
+            pSheet.getRange(i + 2, pMap.Etapa + 1).setValue(etapaNueva);
+            break;
+          }
+        }
+      }
+    }
   }
-
-  if (colMap.Actualizado !== -1) {
-    existingRow[colMap.Actualizado] = new Date().toISOString();
-  }
-
-  sheet.getRange(matchRowIndex, 1, 1, headers.length).setValues([existingRow]);
 
   return jsonResponse({
     status: 'success',
@@ -697,9 +800,6 @@ function updatePioneroPhotoInSheet(rutNorm, photoUrl) {
       const rowIndex = i + 2;
       const previousUrl = String(allRows[i][colMap.Foto] || '').trim();
       sheet.getRange(rowIndex, colMap.Foto + 1).setValue(photoUrl);
-      if (colMap.Actualizado !== -1) {
-        sheet.getRange(rowIndex, colMap.Actualizado + 1).setValue(new Date().toISOString());
-      }
       return previousUrl || 'UPDATED_NO_PREVIOUS_URL';
     }
   }
@@ -729,20 +829,19 @@ function getExtensionFromMimeType(mimeType) {
 }
 
 // ============================================================================
-// 6. CICLO DE PROGRAMA (Ciclo_Config y Ciclo_Items)
+// 6. CICLO DE PROGRAMA (Config y Ciclo)
 // ============================================================================
 
 function getOrCreateCicloConfigSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(CONFIG.SHEET_CICLO_CONFIG);
-  const nowIso = new Date().toISOString();
 
   if (!sheet) {
     sheet = ss.insertSheet(CONFIG.SHEET_CICLO_CONFIG);
     sheet.getRange(1, 1, 3, CICLO_CONFIG_HEADERS.length).setValues([
       CICLO_CONFIG_HEADERS,
-      ['faseActual', '1', nowIso],
-      ['enfasis', 'Sin énfasis', nowIso],
+      ['faseActual', '1'],
+      ['enfasis', 'Sin énfasis'],
     ]);
     sheet.getRange(1, 1, 1, CICLO_CONFIG_HEADERS.length).setFontWeight('bold');
     sheet.setFrozenRows(1);
@@ -752,8 +851,8 @@ function getOrCreateCicloConfigSheet() {
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 3, CICLO_CONFIG_HEADERS.length).setValues([
       CICLO_CONFIG_HEADERS,
-      ['faseActual', '1', nowIso],
-      ['enfasis', 'Sin énfasis', nowIso],
+      ['faseActual', '1'],
+      ['enfasis', 'Sin énfasis'],
     ]);
     sheet.getRange(1, 1, 1, CICLO_CONFIG_HEADERS.length).setFontWeight('bold');
     sheet.setFrozenRows(1);
@@ -818,6 +917,13 @@ function handleGetCiclo() {
         item[key] = formatOutputCell(row[c], key, tz);
       }
 
+      if (item.id !== undefined && item.id !== null) {
+        item.id = String(item.id).trim();
+      }
+      const titleText = String(item.nombre || item.titulo || '').trim();
+      item.nombre = titleText;
+      item.titulo = titleText;
+
       const sec = normalizeSeccion(item.seccion);
       item.seccion = sec || item.seccion || '';
 
@@ -877,18 +983,17 @@ function handleSaveCicloItem(payload) {
   const fields = {
     id: itemId,
     seccion: seccion,
-    titulo: String(itemData.titulo || itemData.nombre || '').trim(),
-    descripcion: String(itemData.descripcion || '').trim(),
-    fecha: String(itemData.fecha || '').trim(),
-    responsable: String(itemData.responsable || '').trim(),
+    nombre: String(itemData.nombre || itemData.titulo || '').trim(),
     estado: String(itemData.estado !== undefined ? itemData.estado : '').trim(),
-    actualizado: new Date().toISOString(),
+    fecha: String(itemData.fecha || '').trim(),
+    descripcion: String(itemData.descripcion || '').trim(),
+    responsable: String(itemData.responsable || '').trim(),
   };
 
   const rowValues = existingRow ? existingRow : new Array(headers.length).fill('');
   Object.keys(fields).forEach(function (fieldKey) {
     const idx = colMap[fieldKey];
-    if (idx !== -1) {
+    if (idx !== undefined && idx !== -1) {
       rowValues[idx] = fields[fieldKey];
     }
   });
@@ -1087,7 +1192,9 @@ function ensureSheetHeaders(sheet, requiredHeaders, aliasMap) {
 
   for (let i = 0; i < requiredHeaders.length; i++) {
     const req = requiredHeaders[i];
-    if (colMap[req] === -1) {
+    const canonical = resolveCanonicalHeader(req, aliasMap) || req;
+    const mappedIdx = colMap[canonical];
+    if (mappedIdx === undefined || mappedIdx === -1) {
       missingHeaders.push(req);
     }
   }
