@@ -107,15 +107,108 @@
         </p>
       </div>
 
-      <button
-        type="button"
-        class="btn-app btn-app-primary"
-        @click="openCreateModal('actividades')"
-      >
-        <i class="fa-solid fa-plus" aria-hidden="true"></i>
-        <span>Nuevo ítem</span>
-      </button>
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <button
+          v-if="totalItems > 0"
+          type="button"
+          class="btn-app btn-app-sm"
+          :class="selectionMode ? 'btn-app-soft' : 'btn-app-ghost'"
+          @click="toggleSelectionMode"
+        >
+          <i
+            class="fa-solid"
+            :class="selectionMode ? 'fa-xmark' : 'fa-list-check'"
+            aria-hidden="true"
+          ></i>
+          <span>{{ selectionMode ? 'Salir de selección' : 'Seleccionar' }}</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-app btn-app-primary"
+          @click="openCreateModal('actividades')"
+        >
+          <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          <span>Nuevo ítem</span>
+        </button>
+      </div>
     </div>
+
+    <!-- Barra de acciones rápidas cuando el modo selección está activo -->
+    <Transition name="bar-slide">
+      <div v-if="selectionMode" class="selection-bar app-card-soft mb-3">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="selection-count tabular-nums">
+              {{ selectedCount }} {{ selectedCount === 1 ? 'seleccionado' : 'seleccionados' }}
+            </span>
+            <button
+              v-if="selectedCount < totalItems"
+              type="button"
+              class="selection-link"
+              :disabled="isDeletingBulk"
+              @click="selectAllCicloItems"
+            >
+              Seleccionar todo ({{ totalItems }})
+            </button>
+            <button
+              v-if="selectedCount > 0"
+              type="button"
+              class="selection-link"
+              :disabled="isDeletingBulk"
+              @click="clearSelection"
+            >
+              Limpiar
+            </button>
+          </div>
+
+          <div v-if="!confirmBulkDelete" class="d-flex align-items-center gap-2">
+            <button
+              type="button"
+              class="btn-app btn-app-danger btn-app-sm"
+              :disabled="selectedCount === 0 || isDeletingBulk"
+              @click="confirmBulkDelete = true"
+            >
+              <i class="fa-solid fa-trash" aria-hidden="true"></i>
+              <span class="tabular-nums">
+                Eliminar{{ selectedCount > 0 ? ` (${selectedCount})` : '' }}
+              </span>
+            </button>
+          </div>
+
+          <div
+            v-else
+            class="delete-confirm-bar d-flex flex-wrap align-items-center gap-2 px-3 py-2"
+            role="alert"
+          >
+            <span class="text-sm-app fw-semibold tabular-nums">
+              ¿Eliminar {{ selectedCount }} {{ selectedCount === 1 ? 'ítem' : 'ítems' }}?
+            </span>
+            <button
+              type="button"
+              class="btn-app btn-app-ghost btn-app-sm"
+              :disabled="isDeletingBulk"
+              @click="confirmBulkDelete = false"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              class="btn-app btn-app-danger btn-app-sm"
+              :disabled="isDeletingBulk"
+              @click="deleteSelectedItems"
+            >
+              <i
+                class="fa-solid"
+                :class="isDeletingBulk ? 'fa-spinner fa-spin' : 'fa-trash'"
+                aria-hidden="true"
+              ></i>
+              <span>{{ isDeletingBulk ? 'Eliminando...' : 'Sí, eliminar' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Transition>
 
     <!-- 3 secciones desplegables / acordeones: Actividades, Proyectos, Servicios -->
     <div class="d-flex flex-column gap-3">
@@ -166,6 +259,24 @@
         >
           <div class="accordion-collapse-inner">
             <div class="accordion-body">
+              <div
+                v-if="selectionMode && getItems(sec.key).length > 0"
+                class="ciclo-section-select-bar"
+              >
+                <span class="text-sm-app text-muted-app tabular-nums">
+                  {{ getSectionSelectedCount(sec.key) }} de {{ getItems(sec.key).length }} seleccionados en {{ sec.label }}
+                </span>
+                <button
+                  type="button"
+                  class="selection-link"
+                  :disabled="isDeletingBulk"
+                  :tabindex="openSections[sec.key] ? 0 : -1"
+                  @click="toggleSectionSelectAll(sec.key)"
+                >
+                  {{ isSectionAllSelected(sec.key) ? 'Desmarcar sección' : 'Seleccionar sección' }}
+                </button>
+              </div>
+
               <p v-if="getItems(sec.key).length === 0" class="text-sm-app text-muted-app py-3 px-3">
                 Aún no hay elementos en {{ sec.label.toLowerCase() }}.
               </p>
@@ -175,12 +286,37 @@
                   v-for="item in getItems(sec.key)"
                   :key="item.id"
                   class="ciclo-item-row"
+                  :class="{
+                    'is-selecting': selectionMode,
+                    'is-selected': selectionMode && isItemSelected(sec.key, item.id),
+                  }"
                 >
+                  <button
+                    v-if="selectionMode"
+                    type="button"
+                    class="ciclo-check-btn"
+                    :class="{ 'is-checked': isItemSelected(sec.key, item.id) }"
+                    :aria-pressed="isItemSelected(sec.key, item.id)"
+                    :aria-label="
+                      isItemSelected(sec.key, item.id)
+                        ? `Quitar selección de ${item.titulo || item.nombre || 'ítem'}`
+                        : `Seleccionar ${item.titulo || item.nombre || 'ítem'}`
+                    "
+                    :tabindex="openSections[sec.key] ? 0 : -1"
+                    @click.stop="toggleItemSelection(sec.key, item.id)"
+                  >
+                    <i
+                      v-if="isItemSelected(sec.key, item.id)"
+                      class="fa-solid fa-check"
+                      aria-hidden="true"
+                    ></i>
+                  </button>
+
                   <button
                     type="button"
                     class="ciclo-item-main"
                     :tabindex="openSections[sec.key] ? 0 : -1"
-                    @click="openEditModal(sec.key, item)"
+                    @click="handleRowMainClick(sec.key, item)"
                   >
                     <span class="ciclo-item-title">
                       {{ item.titulo || item.nombre || 'Sin título' }}
@@ -210,9 +346,10 @@
                       type="button"
                       class="status-semantic status-btn"
                       :class="getStatusMeta(item.estado).className"
-                      title="Tocar para cambiar estado"
+                      :disabled="selectionMode"
+                      :title="selectionMode ? undefined : 'Tocar para cambiar estado'"
                       :aria-label="`Estado actual: ${getStatusMeta(item.estado).label}. Toca para cambiar.`"
-                      :tabindex="openSections[sec.key] ? 0 : -1"
+                      :tabindex="openSections[sec.key] && !selectionMode ? 0 : -1"
                       @click.stop="cycleEstado(sec.key, item)"
                     >
                       <i class="fa-solid" :class="getStatusMeta(item.estado).icon" aria-hidden="true"></i>
@@ -461,7 +598,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useAppStore } from '../stores/useAppStore';
 
 const store = useAppStore();
@@ -503,6 +640,11 @@ const itemModalMode = ref('create');
 const confirmDelete = ref(false);
 const isSubmitting = ref(false);
 
+const selectionMode = ref(false);
+const selectedKeys = ref(new Set());
+const confirmBulkDelete = ref(false);
+const isDeletingBulk = ref(false);
+
 const itemForm = reactive({
   id: null,
   seccion: 'actividades',
@@ -527,6 +669,8 @@ const allItems = computed(() => [
 ]);
 
 const totalItems = computed(() => allItems.value.length);
+
+const selectedCount = computed(() => selectedKeys.value.size);
 
 const completadosCount = computed(
   () => allItems.value.filter((item) => normalizeEstado(item.estado) === 'completado').length
@@ -570,6 +714,142 @@ function selectFase(numero) {
 function toggleSection(key) {
   openSections[key] = !openSections[key];
 }
+
+function makeItemKey(seccion, id) {
+  return `${seccion}::${String(id)}`;
+}
+
+function isItemSelected(seccion, id) {
+  return selectedKeys.value.has(makeItemKey(seccion, id));
+}
+
+function clearSelection() {
+  selectedKeys.value = new Set();
+  confirmBulkDelete.value = false;
+}
+
+function toggleSelectionMode() {
+  const next = !selectionMode.value;
+  selectionMode.value = next;
+  clearSelection();
+
+  if (next) {
+    const anyOpen = SECCIONES.some((sec) => openSections[sec.key]);
+    if (!anyOpen) {
+      SECCIONES.forEach((sec) => {
+        if (getItems(sec.key).length > 0) {
+          openSections[sec.key] = true;
+        }
+      });
+    }
+  }
+}
+
+function toggleItemSelection(seccion, id) {
+  const key = makeItemKey(seccion, id);
+  const next = new Set(selectedKeys.value);
+  if (next.has(key)) {
+    next.delete(key);
+  } else {
+    next.add(key);
+  }
+  selectedKeys.value = next;
+  confirmBulkDelete.value = false;
+}
+
+function getSectionSelectedCount(seccion) {
+  return getItems(seccion).filter((item) => isItemSelected(seccion, item.id)).length;
+}
+
+function isSectionAllSelected(seccion) {
+  const items = getItems(seccion);
+  return items.length > 0 && getSectionSelectedCount(seccion) === items.length;
+}
+
+function toggleSectionSelectAll(seccion) {
+  const items = getItems(seccion);
+  if (items.length === 0) return;
+
+  const next = new Set(selectedKeys.value);
+  const allMarked = isSectionAllSelected(seccion);
+  items.forEach((item) => {
+    const key = makeItemKey(seccion, item.id);
+    if (allMarked) {
+      next.delete(key);
+    } else {
+      next.add(key);
+    }
+  });
+  selectedKeys.value = next;
+  confirmBulkDelete.value = false;
+}
+
+function selectAllCicloItems() {
+  const next = new Set();
+  SECCIONES.forEach((sec) => {
+    getItems(sec.key).forEach((item) => {
+      next.add(makeItemKey(sec.key, item.id));
+    });
+  });
+  selectedKeys.value = next;
+  confirmBulkDelete.value = false;
+}
+
+function handleRowMainClick(seccion, item) {
+  if (selectionMode.value) {
+    toggleItemSelection(seccion, item.id);
+    return;
+  }
+  openEditModal(seccion, item);
+}
+
+async function deleteSelectedItems() {
+  if (selectedKeys.value.size === 0 || isDeletingBulk.value) return;
+
+  const entries = [];
+  SECCIONES.forEach((sec) => {
+    getItems(sec.key).forEach((item) => {
+      if (isItemSelected(sec.key, item.id)) {
+        entries.push({ seccion: sec.key, id: item.id });
+      }
+    });
+  });
+
+  if (entries.length === 0) {
+    clearSelection();
+    return;
+  }
+
+  isDeletingBulk.value = true;
+  try {
+    const { failed } = await store.deleteCicloItems(entries);
+    if (failed === 0) {
+      selectionMode.value = false;
+      clearSelection();
+    } else {
+      const remaining = new Set();
+      SECCIONES.forEach((sec) => {
+        getItems(sec.key).forEach((item) => {
+          const key = makeItemKey(sec.key, item.id);
+          if (selectedKeys.value.has(key)) {
+            remaining.add(key);
+          }
+        });
+      });
+      selectedKeys.value = remaining;
+      confirmBulkDelete.value = false;
+    }
+  } finally {
+    isDeletingBulk.value = false;
+  }
+}
+
+watch(totalItems, (count) => {
+  if (count === 0 && selectionMode.value) {
+    selectionMode.value = false;
+    clearSelection();
+  }
+});
 
 async function cycleEstado(seccion, item) {
   const current = normalizeEstado(item.estado);
@@ -679,6 +959,10 @@ function handleKeydown(event) {
     closeItemModal();
   } else if (showEnfasisModal.value) {
     closeEnfasisModal();
+  } else if (confirmBulkDelete.value) {
+    confirmBulkDelete.value = false;
+  } else if (selectionMode.value) {
+    toggleSelectionMode();
   }
 }
 
@@ -1102,5 +1386,105 @@ onBeforeUnmount(() => {
   color: var(--danger);
   border: 1px solid rgba(180, 35, 24, 0.24);
   border-radius: var(--radius-sm);
+}
+
+/* Selección múltiple en Ciclo */
+.selection-bar {
+  padding: 0.75rem 0.95rem;
+}
+
+.selection-count {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--indigo-deep);
+}
+
+.selection-link {
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0.35rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--indigo-accent);
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.selection-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.selection-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.selection-link:focus-visible {
+  outline: 2px solid var(--gold-main);
+  outline-offset: 2px;
+}
+
+.ciclo-section-select-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  background: var(--bg-app);
+  border-bottom: 1px solid var(--border);
+}
+
+.ciclo-check-btn {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--indigo-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+
+.ciclo-check-btn.is-checked {
+  background: var(--gold-bright);
+  border-color: var(--gold-main);
+  color: var(--indigo-deep);
+}
+
+.ciclo-check-btn:active {
+  transform: scale(0.94);
+}
+
+.ciclo-check-btn:focus-visible {
+  outline: 2px solid var(--gold-main);
+  outline-offset: 2px;
+}
+
+.ciclo-item-row.is-selected {
+  background: rgba(241, 236, 248, 0.72);
+}
+
+.ciclo-item-row.is-selecting .status-btn {
+  opacity: 0.65;
+  cursor: default;
+}
+
+.bar-slide-enter-active,
+.bar-slide-leave-active {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+.bar-slide-enter-from,
+.bar-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-6px);
 }
 </style>

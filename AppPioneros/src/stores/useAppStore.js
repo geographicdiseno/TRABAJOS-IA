@@ -97,7 +97,7 @@ function mapRawPionero(p, index) {
     email: getFieldCI(p, 'Correo', 'correo', 'Email', 'email'),
     telefono,
     comunidad: rawComunidad ? normalizarComunidad(rawComunidad) : '',
-    etapa: getFieldCI(p, 'Etapa', 'etapa') || 'SENDERO',
+    etapa: getFieldCI(p, 'Etapa', 'etapa') || '',
     fechaNacimiento: getFieldCI(p, 'FechaNacimiento', 'fechanacimiento', 'Fecha_Nacimiento'),
     comuna: getFieldCI(p, 'Direccion', 'direccion', 'Dirección', 'Comuna', 'comuna', 'Address'),
     photoUrl: getDriveThumbUrl(rawFoto, 400) || null,
@@ -378,12 +378,13 @@ function createStore() {
       const target = prev.find((p) => p.id === id || p.rut === id);
       if (!target) return false;
 
+      const nextEtapa = etapa !== undefined ? etapa : target.etapa;
       const updatedFields = {
         competencia: competencia ?? target.competencia ?? '',
         comentario: comentario ?? target.comentario ?? '',
         promesa: promesa || target.promesa || 'No promesado',
         lugarPromesa: lugarPromesa ?? target.lugarPromesa ?? '',
-        ...(etapa ? { etapa } : {}),
+        etapa: nextEtapa,
       };
 
       state.pioneros = prev.map((p) => (p.id === target.id ? { ...p, ...updatedFields } : p));
@@ -396,7 +397,7 @@ function createStore() {
             id: target.id,
             rut: target.rut,
             name: target.name,
-            etapa: updatedFields.etapa || target.etapa,
+            etapa: updatedFields.etapa,
             competencia: updatedFields.competencia,
             comentario: updatedFields.comentario,
             promesa: updatedFields.promesa,
@@ -584,6 +585,82 @@ function createStore() {
         state.ciclo = prevCiclo;
         state.showToast('No se pudo eliminar el elemento.', 'error');
         return false;
+      }
+    },
+
+    async deleteCicloItems(entries) {
+      if (!Array.isArray(entries) || entries.length === 0) {
+        return { deleted: 0, failed: 0 };
+      }
+
+      const validEntries = entries.filter(
+        (e) => e?.seccion && e?.id !== undefined && e?.id !== null
+      );
+      if (validEntries.length === 0) {
+        return { deleted: 0, failed: 0 };
+      }
+
+      const prevCiclo = { ...state.ciclo };
+      const toRemoveBySec = validEntries.reduce((acc, { seccion, id }) => {
+        if (!acc[seccion]) acc[seccion] = new Set();
+        acc[seccion].add(String(id));
+        return acc;
+      }, {});
+
+      const nextCiclo = { ...state.ciclo };
+      Object.keys(toRemoveBySec).forEach((sec) => {
+        const idsSet = toRemoveBySec[sec];
+        nextCiclo[sec] = (state.ciclo[sec] || []).filter((i) => !idsSet.has(String(i.id)));
+      });
+      nextCiclo.porcentajeTotal = calcularPorcentajeCiclo(nextCiclo);
+      state.ciclo = nextCiclo;
+
+      state.isSaving = true;
+      const deletedKeys = new Set();
+      let failedCount = 0;
+
+      try {
+        for (const { seccion, id } of validEntries) {
+          try {
+            await deleteCicloItemApi(seccion, id, state.staffPin);
+            deletedKeys.add(`${seccion}::${String(id)}`);
+          } catch (err) {
+            if (err?.code === 'UNAUTHORIZED') {
+              state.ciclo = prevCiclo;
+              state.logout();
+              return { deleted: 0, failed: validEntries.length };
+            }
+            failedCount++;
+          }
+        }
+
+        if (failedCount > 0) {
+          const reconciled = { ...prevCiclo };
+          ['actividades', 'proyectos', 'servicios'].forEach((sec) => {
+            reconciled[sec] = (prevCiclo[sec] || []).filter(
+              (i) => !deletedKeys.has(`${sec}::${String(i.id)}`)
+            );
+          });
+          reconciled.porcentajeTotal = calcularPorcentajeCiclo(reconciled);
+          state.ciclo = reconciled;
+          state.showToast(
+            deletedKeys.size > 0
+              ? `Se eliminaron ${deletedKeys.size} ítems y ${failedCount} no pudieron borrarse.`
+              : 'No se pudieron eliminar los elementos seleccionados.',
+            'error'
+          );
+        } else {
+          const n = deletedKeys.size;
+          state.showToast(
+            n === 1 ? 'Elemento eliminado del ciclo.' : `${n} elementos eliminados del ciclo.`,
+            'success',
+            2200
+          );
+        }
+
+        return { deleted: deletedKeys.size, failed: failedCount };
+      } finally {
+        state.isSaving = false;
       }
     },
 

@@ -285,12 +285,8 @@
                   <span v-if="detailAge > 0">{{ detailAge }} años</span>
                 </p>
 
-                <div class="detail-hero-tags">
-                  <span class="detail-stage-pill" :class="detailStageMeta.className">
-                    <i class="fa-solid" :class="detailStageMeta.icon" aria-hidden="true"></i>
-                    <span>{{ detailStageMeta.label }}</span>
-                  </span>
-                  <span v-if="selectedPionero.comunidad" class="detail-community-pill">
+                <div v-if="selectedPionero.comunidad" class="detail-hero-tags">
+                  <span class="detail-community-pill">
                     <i class="fa-solid fa-campground" aria-hidden="true"></i>
                     <span>{{ normalizarComunidad(selectedPionero.comunidad) }}</span>
                   </span>
@@ -400,19 +396,6 @@
                       {{ Number(selectedPionero.coords[1]).toFixed(5) }}
                     </span>
                   </div>
-                </dd>
-              </div>
-
-              <div v-if="selectedPionero.promesa" class="detail-info-row">
-                <dt>
-                  <i class="fa-solid fa-award" aria-hidden="true"></i>
-                  <span>Promesa</span>
-                </dt>
-                <dd>
-                  {{ selectedPionero.promesa }}
-                  <span v-if="selectedPionero.lugarPromesa" class="text-muted-app">
-                    · {{ selectedPionero.lugarPromesa }}
-                  </span>
                 </dd>
               </div>
             </dl>
@@ -580,7 +563,7 @@ const filteredPioneros = computed(() => {
       }
 
       if (targetEtapa) {
-        const etapaP = String(p.etapa || 'SENDERO').trim().toUpperCase();
+        const etapaP = String(p.etapa || '').trim().toUpperCase();
         if (etapaP !== targetEtapa) return false;
       }
 
@@ -640,20 +623,6 @@ const detailHasLocation = computed(() =>
 const detailLocationTarget = computed(() => {
   if (detailHasCoords.value) return selectedPionero.value.coords;
   return String(selectedPionero.value?.comuna || '').trim();
-});
-
-const detailStageMeta = computed(() => {
-  const raw = String(selectedPionero.value?.etapa || 'SENDERO').trim().toUpperCase();
-  if (raw === 'CRUZ DEL SUR') {
-    return { label: 'Cruz del Sur', className: 'stage-cruz', icon: 'fa-award' };
-  }
-  if (raw === 'ENTREGA CRUZ DEL SUR') {
-    return { label: 'Entrega Cruz del Sur', className: 'stage-entrega', icon: 'fa-star' };
-  }
-  if (raw === 'CUMBRE') {
-    return { label: 'Cumbre', className: 'stage-cumbre', icon: 'fa-mountain' };
-  }
-  return { label: 'Sendero', className: 'stage-sendero', icon: 'fa-compass' };
 });
 
 const formattedBirthDate = computed(() => {
@@ -1064,7 +1033,6 @@ onBeforeUnmount(() => {
   margin-top: 0.55rem;
 }
 
-.detail-stage-pill,
 .detail-community-pill {
   display: inline-flex;
   align-items: center;
@@ -1074,22 +1042,6 @@ onBeforeUnmount(() => {
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.25;
-}
-
-.detail-stage-pill.stage-sendero,
-.detail-stage-pill.stage-cumbre {
-  background: rgba(255, 255, 255, 0.16);
-  color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-}
-
-.detail-stage-pill.stage-entrega,
-.detail-stage-pill.stage-cruz {
-  background: var(--gold-bright);
-  color: var(--indigo-deep);
-}
-
-.detail-community-pill {
   background: rgba(255, 248, 220, 0.14);
   color: var(--gold-soft);
   border: 1px solid rgba(255, 215, 0, 0.26);

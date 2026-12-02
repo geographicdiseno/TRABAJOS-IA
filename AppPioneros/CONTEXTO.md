@@ -14,7 +14,7 @@
 ## Estructura clave
 - `public/`: `logo.png` (256x256), `manifest.json`, `icons/icon-{180,192,512}.png`.
 - `backend/code.gs`: API Google Apps Script conectada a Google Sheets + Drive.
-- `src/main.js` y `src/styles/theme.css`: sistema visual "Bitácora Estelar" (Indigo `#2E0854`/`#3F1068` + Gold `#FFD700`/`#E6B800`, fuentes `Outfit` + `Plus Jakarta Sans`).
+- `src/main.js` y `src/styles/theme.css`: sistema visual "Bitácora Estelar" (Indigo `#2E0854`/`#3F1068` + Gold `#FFD700`/`#E6B800`, fuentes `Bricolage Grotesque` + `Manrope`).
 - `src/services/api.js`: cliente fetch hacia Apps Script (`Content-Type: text/plain;charset=utf-8` sin `no-cors`; envía `pin` en GET y POST).
 - `src/stores/useAppStore.js`: estado reactivo global + caché `localStorage` (`app_pioneros_web_v1`), auth PIN, pioner@s, ciclo y UI.
 - `src/utils/helpers.js` y `src/utils/image.js`: edad, RUT, WhatsApp/tel/mailto/Maps, normalización de comunidades, miniaturas Drive y compresión Canvas JPEG.

@@ -132,8 +132,9 @@
                           <i class="fa-solid" :class="getPromesaStyle(p.promesa).icon" aria-hidden="true"></i>
                           <span>{{ getPromesaCanonical(p.promesa) }}</span>
                         </span>
-                        <span v-if="p.etapa" class="text-sm-app text-muted-app">
-                          {{ p.etapa }}
+                        <span v-if="p.etapa" class="etapa-inline text-sm-app text-muted-app">
+                          <i class="fa-solid" :class="getEtapaMeta(p.etapa).icon" aria-hidden="true"></i>
+                          <span>{{ getEtapaMeta(p.etapa).label }}</span>
                         </span>
                       </div>
                     </div>
@@ -182,22 +183,26 @@
                   </p>
                 </div>
 
-                <!-- Comentario expandible -->
+                <!-- Comentario (vista previa compacta) -->
                 <div v-if="p.comentario" class="comentario-box mt-3">
                   <p
                     class="text-sm-app text-main comentario-text"
-                    :class="{ 'is-clamped': !expandedComments[p.id] && isLongComment(p.comentario) }"
+                    :class="{ 'is-clamped': isLongComment(p.comentario) }"
                   >
                     {{ p.comentario }}
                   </p>
+                </div>
+
+                <!-- Botón para abrir resumen ampliado en modal -->
+                <div class="prog-row-footer mt-3">
                   <button
-                    v-if="isLongComment(p.comentario)"
                     type="button"
-                    class="comment-toggle-btn mt-1"
+                    class="prog-readmore-btn"
                     :tabindex="isCommunityOpen(group.name) ? 0 : -1"
-                    @click="toggleComment(p.id)"
+                    @click="openDetailModal(p)"
                   >
-                    {{ expandedComments[p.id] ? 'Ver menos' : 'Leer más' }}
+                    <span>Leer más</span>
+                    <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                   </button>
                 </div>
               </div>
@@ -206,6 +211,149 @@
         </div>
       </article>
     </div>
+
+    <!-- Modal de resumen completo de progresión -->
+    <Teleport to="body">
+      <Transition name="modal-sheet">
+        <div
+          v-if="detailPionero"
+          class="app-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-prog-detail-title"
+          @click.self="closeDetailModal"
+        >
+          <div class="app-modal-panel prog-modal-panel">
+            <div class="app-modal-header">
+              <div class="d-flex align-items-center gap-3 min-w-0">
+                <div class="app-avatar prog-avatar flex-shrink-0">
+                  <img
+                    v-if="getThumbUrl(detailPionero.photoUrl) && !failedPhotos[detailPionero.id]"
+                    :src="getThumbUrl(detailPionero.photoUrl)"
+                    :alt="detailPionero.name"
+                    loading="lazy"
+                    @error="markPhotoFailed(detailPionero.id)"
+                  />
+                  <span v-else>{{ getInitials(detailPionero.name) }}</span>
+                </div>
+
+                <div class="min-w-0">
+                  <h2 id="modal-prog-detail-title" class="text-heading-app text-truncate">
+                    {{ detailPionero.name || 'Sin nombre' }}
+                  </h2>
+                  <p class="text-sm-app text-muted-app mt-1">
+                    <i class="fa-solid fa-campground me-1" aria-hidden="true"></i>
+                    <span>{{ detailPionero.comunidad?.trim() || 'Sin comunidad' }}</span>
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="btn-app btn-app-ghost btn-app-icon flex-shrink-0"
+                aria-label="Cerrar resumen de progresión"
+                @click="closeDetailModal"
+              >
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="app-modal-body d-flex flex-column gap-3">
+              <!-- Estado de promesa, etapa y lugar -->
+              <div class="prog-detail-summary">
+                <div class="prog-detail-meta-item">
+                  <span class="prog-detail-label">Estado de promesa</span>
+                  <span class="status-semantic" :class="getPromesaStyle(detailPionero.promesa).className">
+                    <i class="fa-solid" :class="getPromesaStyle(detailPionero.promesa).icon" aria-hidden="true"></i>
+                    <span>{{ getPromesaCanonical(detailPionero.promesa) }}</span>
+                  </span>
+                </div>
+
+                <div class="prog-detail-meta-item">
+                  <span class="prog-detail-label">Etapa</span>
+                  <span
+                    class="etapa-inline text-sm-app"
+                    :class="detailPionero.etapa ? 'text-main fw-semibold' : 'text-muted-app'"
+                  >
+                    <i
+                      class="fa-solid"
+                      :class="[getEtapaMeta(detailPionero.etapa).icon, detailPionero.etapa ? 'text-indigo' : '']"
+                      aria-hidden="true"
+                    ></i>
+                    <span>{{ getEtapaMeta(detailPionero.etapa).label }}</span>
+                  </span>
+                </div>
+
+                <div class="prog-detail-meta-item is-full">
+                  <span class="prog-detail-label">Lugar de promesa</span>
+                  <p class="text-sm-app" :class="detailPionero.lugarPromesa ? 'text-main fw-medium' : 'text-muted-app'">
+                    <i class="fa-solid fa-location-dot me-1 text-indigo" aria-hidden="true"></i>
+                    <span>{{ detailPionero.lugarPromesa || 'Sin lugar registrado' }}</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Competencias completas -->
+              <div>
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                  <span class="label-app mb-0">Competencias</span>
+                  <span class="text-sm-app text-muted-app tabular-nums">
+                    {{ detailCompetenciasDone.length }} de 7
+                  </span>
+                </div>
+
+                <div class="detail-comp-grid">
+                  <div
+                    v-for="item in detailCompetenciasList"
+                    :key="item.name"
+                    class="detail-comp-pill"
+                    :class="{ 'is-done': item.done }"
+                  >
+                    <i
+                      class="fa-solid"
+                      :class="item.done ? 'fa-circle-check' : 'fa-circle'"
+                      aria-hidden="true"
+                    ></i>
+                    <span>{{ item.name }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Comentario completo -->
+              <div>
+                <span class="label-app">Observaciones y comentario</span>
+                <div v-if="detailPionero.comentario" class="comentario-box">
+                  <p class="text-sm-app text-main comentario-text">
+                    {{ detailPionero.comentario }}
+                  </p>
+                </div>
+                <p v-else class="text-sm-app text-muted-app">
+                  Sin comentarios registrados para este pioner@.
+                </p>
+              </div>
+            </div>
+
+            <div class="app-modal-footer">
+              <button
+                type="button"
+                class="btn-app btn-app-ghost"
+                @click="closeDetailModal"
+              >
+                Cerrar
+              </button>
+              <button
+                type="button"
+                class="btn-app btn-app-primary"
+                @click="editFromDetail"
+              >
+                <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i>
+                <span>Editar progresión</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
 
     <!-- Modal de edición de progresión -->
     <Teleport to="body">
@@ -248,6 +396,24 @@
                     :value="p.id"
                   >
                     {{ p.name }}{{ p.comunidad ? ` (${p.comunidad})` : '' }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Desplegable de etapa -->
+              <div>
+                <label for="prog-etapa-select" class="label-app">Etapa</label>
+                <select
+                  id="prog-etapa-select"
+                  v-model="form.etapa"
+                  class="select-app"
+                >
+                  <option
+                    v-for="stage in STAGE_OPTIONS"
+                    :key="stage.value || 'none'"
+                    :value="stage.value"
+                  >
+                    {{ stage.label }}
                   </option>
                 </select>
               </div>
@@ -368,16 +534,25 @@ const COMPETENCIAS_OFICIALES = [
 
 const ESTADOS_PROMESA = ['No promesado', 'Solicita promesa', 'Promesado'];
 
+const STAGE_OPTIONS = [
+  { value: '', label: 'Sin etapa asignada' },
+  { value: 'SENDERO', label: 'Sendero' },
+  { value: 'CUMBRE', label: 'Cumbre' },
+  { value: 'ENTREGA CRUZ DEL SUR', label: 'Entrega Cruz del Sur' },
+  { value: 'CRUZ DEL SUR', label: 'Cruz del Sur' },
+];
+
 const searchQuery = ref('');
 const openCommunities = ref({});
-const expandedComments = ref({});
 const failedPhotos = ref({});
 
+const detailPioneroId = ref(null);
 const showEditModal = ref(false);
 const selectedPioneroId = ref('');
 const isSavingModal = ref(false);
 
 const form = reactive({
+  etapa: '',
   competencias: [],
   promesa: 'No promesado',
   lugarPromesa: '',
@@ -399,6 +574,32 @@ function getPromesaCanonical(raw) {
     return 'No promesado';
   }
   return 'Promesado';
+}
+
+function normalizeEtapaValue(rawEtapa) {
+  const upper = String(rawEtapa || '').trim().toUpperCase();
+  const valid = STAGE_OPTIONS.map((s) => s.value).filter(Boolean);
+  return valid.includes(upper) ? upper : '';
+}
+
+function getEtapaMeta(rawEtapa) {
+  const raw = String(rawEtapa || '').trim().toUpperCase();
+  if (!raw) {
+    return { label: 'Sin etapa asignada', icon: 'fa-circle-minus' };
+  }
+  if (raw === 'CRUZ DEL SUR') {
+    return { label: 'Cruz del Sur', icon: 'fa-award' };
+  }
+  if (raw === 'ENTREGA CRUZ DEL SUR') {
+    return { label: 'Entrega Cruz del Sur', icon: 'fa-star' };
+  }
+  if (raw === 'CUMBRE') {
+    return { label: 'Cumbre', icon: 'fa-mountain' };
+  }
+  if (raw === 'SENDERO') {
+    return { label: 'Sendero', icon: 'fa-compass' };
+  }
+  return { label: String(rawEtapa).trim(), icon: 'fa-compass' };
 }
 
 function getPromesaStyle(raw) {
@@ -455,11 +656,43 @@ function isLongComment(text) {
   return str.length > 115 || str.includes('\n');
 }
 
-function toggleComment(id) {
-  expandedComments.value = {
-    ...expandedComments.value,
-    [id]: !expandedComments.value[id],
-  };
+const detailPionero = computed(() =>
+  detailPioneroId.value
+    ? store.pioneros.find((p) => p.id === detailPioneroId.value) || null
+    : null
+);
+
+const detailCompetenciasDone = computed(() =>
+  detailPionero.value ? parseCompetencias(detailPionero.value.competencia) : []
+);
+
+const detailCompetenciasList = computed(() => {
+  const done = detailCompetenciasDone.value;
+  const base = COMPETENCIAS_OFICIALES.map((name) => ({
+    name,
+    done: done.includes(name),
+  }));
+  const extras = done
+    .filter((name) => !COMPETENCIAS_OFICIALES.includes(name))
+    .map((name) => ({ name, done: true }));
+  return [...base, ...extras];
+});
+
+function openDetailModal(pionero) {
+  if (!pionero?.id) return;
+  detailPioneroId.value = pionero.id;
+}
+
+function closeDetailModal() {
+  detailPioneroId.value = null;
+}
+
+function editFromDetail() {
+  const target = detailPionero.value;
+  closeDetailModal();
+  if (target) {
+    openEditModal(target);
+  }
 }
 
 const sortedPioneros = computed(() =>
@@ -476,6 +709,7 @@ const filteredPioneros = computed(() => {
     const searchable = [
       p.name,
       p.comunidad || 'Sin comunidad',
+      p.etapa,
       getPromesaCanonical(p.promesa),
       p.promesa,
       p.competencia,
@@ -535,6 +769,7 @@ function hydrateFormForPionero(id) {
   const target = store.pioneros.find((p) => p.id === id);
   if (!target) return;
 
+  form.etapa = normalizeEtapaValue(target.etapa);
   form.competencias = parseCompetencias(target.competencia).filter((c) =>
     COMPETENCIAS_OFICIALES.includes(c)
   );
@@ -588,7 +823,8 @@ async function saveProgression() {
       competenciaCsv,
       form.comentario.trim(),
       form.promesa,
-      form.lugarPromesa.trim()
+      form.lugarPromesa.trim(),
+      form.etapa
     );
     if (ok) {
       closeEditModal();
@@ -599,8 +835,13 @@ async function saveProgression() {
 }
 
 function handleKeydown(event) {
-  if (event.key === 'Escape' && showEditModal.value) {
+  if (event.key !== 'Escape') return;
+  if (showEditModal.value) {
     closeEditModal();
+    return;
+  }
+  if (detailPioneroId.value) {
+    closeDetailModal();
   }
 }
 
@@ -775,24 +1016,128 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-.comment-toggle-btn {
-  border: 0;
-  background: transparent;
-  padding: 0.15rem 0;
+.etapa-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.prog-row-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.prog-readmore-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.35rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
   color: var(--indigo-accent);
   font-size: var(--text-sm);
   font-weight: 700;
   cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
 }
 
-.comment-toggle-btn:hover {
-  text-decoration: underline;
+.prog-readmore-btn:hover {
+  background: var(--surface-soft);
+  border-color: var(--border-strong);
+  color: var(--indigo-deep);
 }
 
-.comment-toggle-btn:focus-visible {
+.prog-readmore-btn:active {
+  transform: scale(0.98);
+}
+
+.prog-readmore-btn:focus-visible {
   outline: 2px solid var(--gold-main);
   outline-offset: 2px;
-  border-radius: 4px;
+}
+
+/* Modal de resumen ampliado */
+.prog-detail-summary {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+}
+
+@media (min-width: 576px) {
+  .prog-detail-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.prog-detail-meta-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.prog-detail-meta-item.is-full {
+  grid-column: 1 / -1;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+}
+
+.prog-detail-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.detail-comp-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.45rem;
+}
+
+@media (min-width: 576px) {
+  .detail-comp-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.detail-comp-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-app);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.detail-comp-pill i {
+  font-size: 0.8rem;
+  opacity: 0.45;
+  flex-shrink: 0;
+}
+
+.detail-comp-pill.is-done {
+  background: var(--surface-soft);
+  border-color: var(--border-strong);
+  color: var(--indigo-deep);
+  font-weight: 600;
+}
+
+.detail-comp-pill.is-done i {
+  color: var(--indigo-accent);
+  opacity: 1;
 }
 
 /* Modal de edición */

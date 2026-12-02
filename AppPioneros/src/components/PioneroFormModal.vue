@@ -150,7 +150,7 @@
               />
             </div>
 
-            <div class="col-12 col-md-6">
+            <div class="col-12">
               <label for="pf-comunidad" class="label-app">Comunidad</label>
               <select id="pf-comunidad" v-model="form.comunidad" class="select-app">
                 <option value="">Seleccionar comunidad</option>
@@ -160,19 +160,6 @@
                   :value="com"
                 >
                   {{ com }}
-                </option>
-              </select>
-            </div>
-
-            <div class="col-12 col-md-6">
-              <label for="pf-etapa" class="label-app">Etapa</label>
-              <select id="pf-etapa" v-model="form.etapa" class="select-app">
-                <option
-                  v-for="stage in STAGE_OPTIONS"
-                  :key="stage.value"
-                  :value="stage.value"
-                >
-                  {{ stage.label }}
                 </option>
               </select>
             </div>
@@ -382,13 +369,6 @@ const DEFAULT_CENTER = [-33.4569, -70.6482]; // Santiago, Chile
 
 const OFFICIAL_COMMUNITIES = ['Kuyenquitral', 'Antumawida', 'Kayisaya', 'Quriqala'];
 
-const STAGE_OPTIONS = [
-  { value: 'SENDERO', label: 'Sendero' },
-  { value: 'CUMBRE', label: 'Cumbre' },
-  { value: 'ENTREGA CRUZ DEL SUR', label: 'Entrega Cruz del Sur' },
-  { value: 'CRUZ DEL SUR', label: 'Cruz del Sur' },
-];
-
 // Promesa singleton para cargar Google Maps Places solo una vez sin romper si falla
 let googlePlacesLoadPromise = null;
 
@@ -457,12 +437,6 @@ function toInputDate(fechaStr) {
   return '';
 }
 
-function normalizeStageValue(rawEtapa) {
-  const upper = String(rawEtapa || 'SENDERO').trim().toUpperCase();
-  const valid = STAGE_OPTIONS.map((s) => s.value);
-  return valid.includes(upper) ? upper : 'SENDERO';
-}
-
 function createPinIcon() {
   return L.divIcon({
     className: 'aj-pin-wrapper',
@@ -521,7 +495,6 @@ const form = reactive({
   name: '',
   rut: '',
   comunidad: '',
-  etapa: 'SENDERO',
   fechaNacimiento: '',
   telefono: '',
   email: '',
@@ -593,7 +566,6 @@ function populateForm() {
   form.name = p?.name || '';
   form.rut = p?.rut ? formatRut(p.rut) : '';
   form.comunidad = p?.comunidad ? normalizarComunidad(p.comunidad) : '';
-  form.etapa = normalizeStageValue(p?.etapa);
   form.fechaNacimiento = toInputDate(p?.fechaNacimiento);
   form.telefono = p?.telefono || '';
   form.email = p?.email || '';
@@ -881,7 +853,7 @@ function buildPayload(finalPhotoUrl) {
     name: form.name.trim(),
     rut: formatRut(form.rut.trim()),
     comunidad: form.comunidad ? normalizarComunidad(form.comunidad) : '',
-    etapa: normalizeStageValue(form.etapa),
+    etapa: existing.etapa ?? '',
     fechaNacimiento: form.fechaNacimiento || '',
     telefono: form.telefono.trim(),
     email: form.email.trim(),
@@ -1000,7 +972,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   border: 1px solid #E2D9EE;
   box-shadow: 0 8px 24px rgba(46, 8, 84, 0.14);
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-body);
   margin-top: 4px;
 }
 

@@ -520,7 +520,13 @@ function handleSavePionero(payload) {
     RUT: rawRut,
     Nombre: nombreVal,
     FechaNacimiento: String(payload.fechaNacimiento || payload.FechaNacimiento || '').trim(),
-    Etapa: String(payload.etapa || payload.Etapa || 'SENDERO').trim(),
+    Etapa: String(
+      payload.etapa !== undefined
+        ? payload.etapa
+        : payload.Etapa !== undefined
+        ? payload.Etapa
+        : ''
+    ).trim(),
     Comunidad: String(payload.comunidad || payload.Comunidad || '').trim(),
     Direccion: direccionNueva,
     Correo: String(payload.correo || payload.email || payload.Correo || '').trim(),
@@ -664,9 +670,9 @@ function handleUpdateProgression(payload) {
     lugarPromesa: payload.lugarPromesa !== undefined ? payload.lugarPromesa : '',
   });
 
-  // 2. Si viene etapa nueva, actualizarla también en hoja Pioneros
-  const etapaNueva = String(payload.etapa || '').trim();
-  if (etapaNueva) {
+  // 2. Si viene etapa en el payload, actualizarla también en hoja Pioneros (permite limpiar a vacío)
+  if (payload.etapa !== undefined) {
+    const etapaNueva = String(payload.etapa || '').trim();
     const pSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_PIONEROS);
     if (pSheet && pSheet.getLastRow() > 1 && pSheet.getLastColumn() > 0) {
       const pHeaders = pSheet.getRange(1, 1, 1, pSheet.getLastColumn()).getValues()[0];

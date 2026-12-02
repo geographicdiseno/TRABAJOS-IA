@@ -357,7 +357,7 @@ function createSectorPinIcon(pionero, isActive = false) {
       ${ring}
       <path d="M17 1.5C8.44 1.5 1.5 8.44 1.5 17C1.5 28.15 15.2 41.3 16.28 42.32C16.68 42.7 17.32 42.7 17.72 42.32C18.8 41.3 32.5 28.15 32.5 17C32.5 8.44 25.56 1.5 17 1.5Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
       <circle cx="17" cy="16.5" r="9.2" fill="#FFFFFF"/>
-      <text x="17" y="19.8" text-anchor="middle" fill="#2E0854" font-family="Outfit, sans-serif" font-size="9.5" font-weight="800">${initials}</text>
+      <text x="17" y="19.8" text-anchor="middle" fill="#2E0854" font-family="Bricolage Grotesque, sans-serif" font-size="9.5" font-weight="800">${initials}</text>
     </svg>`,
     iconSize: [sizeW, sizeH],
     iconAnchor: [sizeW / 2, sizeH - 1],
@@ -752,7 +752,7 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(255, 215, 0, 0.45);
   border-radius: 8px;
   padding: 0.25rem 0.55rem;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: 0.8125rem;
   font-weight: 600;
   box-shadow: 0 4px 12px rgba(46, 8, 84, 0.22);

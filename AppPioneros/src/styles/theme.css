@@ -1,6 +1,6 @@
 /* ==========================================================================
    Bitácora Estelar · Sistema Visual Alegre Juventud (Indigo & Gold)
-   Tokens CSS, tipografía de 2 familias (Outfit + Plus Jakarta Sans),
+   Tokens CSS, tipografía de 2 familias (Bricolage Grotesque + Manrope),
    escala de 3 tamaños de cuerpo y soporte nativo PWA iPhone / Android.
    ========================================================================== */
 
@@ -36,8 +36,8 @@
   --danger-soft: #FEF0EE;
 
   /* Tipografía (máx. 2 familias, 3 tamaños de cuerpo) */
-  --font-display: 'Outfit', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: 'Bricolage Grotesque', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-body: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --text-heading: clamp(1.1875rem, 1.05rem + 0.55vw, 1.4375rem);
   --text-body: 0.9375rem;
   --text-sm: 0.8125rem;

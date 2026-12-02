@@ -63,20 +63,18 @@
         </p>
 
         <div class="pionero-meta-line">
-          <span class="pionero-stage" :class="stageMeta.className">
-            <i class="fa-solid" :class="stageMeta.icon" aria-hidden="true"></i>
-            <span>{{ stageMeta.label }}</span>
+          <span
+            class="pionero-community-pill"
+            :class="{ 'is-empty': !pionero?.comunidad }"
+          >
+            <i class="fa-solid fa-campground" aria-hidden="true"></i>
+            <span>{{ displayComunidad }}</span>
           </span>
         </div>
       </div>
     </div>
 
     <div class="pionero-details">
-      <div class="pionero-detail-row">
-        <i class="fa-solid fa-campground pionero-detail-icon" aria-hidden="true"></i>
-        <span class="pionero-detail-text">{{ displayComunidad }}</span>
-      </div>
-
       <div class="pionero-detail-row">
         <i
           class="fa-solid fa-location-dot pionero-detail-icon"
@@ -226,22 +224,8 @@ const displayAddress = computed(() => {
 
 const hasPhone = computed(() => Boolean(String(props.pionero?.telefono || '').replace(/\D/g, '')));
 
-const stageMeta = computed(() => {
-  const raw = String(props.pionero?.etapa || 'SENDERO').trim().toUpperCase();
-  if (raw === 'CRUZ DEL SUR') {
-    return { label: 'Cruz del Sur', className: 'stage-cruz', icon: 'fa-award' };
-  }
-  if (raw === 'ENTREGA CRUZ DEL SUR') {
-    return { label: 'Entrega Cruz del Sur', className: 'stage-entrega', icon: 'fa-star' };
-  }
-  if (raw === 'CUMBRE') {
-    return { label: 'Cumbre', className: 'stage-cumbre', icon: 'fa-mountain' };
-  }
-  return { label: 'Sendero', className: 'stage-sendero', icon: 'fa-compass' };
-});
-
 const cardAriaLabel = computed(() => {
-  const base = `${displayName.value}, ${displayComunidad.value}, etapa ${stageMeta.value.label}`;
+  const base = `${displayName.value}, ${displayComunidad.value}`;
   if (props.selectable) {
     return props.selected ? `${base}, seleccionado` : `${base}, tocar para seleccionar`;
   }
@@ -390,7 +374,7 @@ function handleCardClick() {
   gap: 0.35rem;
 }
 
-.pionero-stage {
+.pionero-community-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -399,31 +383,21 @@ function handleCardClick() {
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1.25;
-  border: 1px solid transparent;
-}
-
-.pionero-stage.stage-sendero {
   background: var(--surface-soft);
   color: var(--indigo-accent);
-  border-color: var(--border);
+  border: 1px solid var(--border);
+  max-width: 100%;
 }
 
-.pionero-stage.stage-cumbre {
-  background: #EAE0F7;
-  color: var(--indigo-deep);
-  border-color: var(--border-strong);
+.pionero-community-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.pionero-stage.stage-entrega {
-  background: var(--gold-soft);
-  color: #7A5700;
-  border-color: rgba(230, 184, 0, 0.55);
-}
-
-.pionero-stage.stage-cruz {
-  background: var(--indigo-deep);
-  color: var(--gold-bright);
-  border-color: rgba(255, 215, 0, 0.4);
+.pionero-community-pill.is-empty {
+  background: var(--bg-app);
+  color: var(--text-muted);
 }
 
 .pionero-details {
@@ -437,7 +411,7 @@ function handleCardClick() {
 
 .pionero-detail-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   min-width: 0;
   font-size: var(--text-sm);
@@ -448,6 +422,7 @@ function handleCardClick() {
   width: 16px;
   text-align: center;
   flex-shrink: 0;
+  margin-top: 0.18rem;
   color: var(--indigo-light);
 }
 
@@ -456,9 +431,12 @@ function handleCardClick() {
 }
 
 .pionero-detail-text {
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.4;
+  word-break: break-word;
 }
 
 .pionero-detail-text.is-placeholder {
