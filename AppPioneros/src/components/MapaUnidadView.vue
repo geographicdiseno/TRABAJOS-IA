@@ -703,7 +703,7 @@ onMounted(async () => {
 
   invalidateTimer = setTimeout(() => {
     mapInstance?.invalidateSize();
-  }, 280);
+  }, 360);
 });
 
 onBeforeUnmount(() => {
@@ -1272,18 +1272,18 @@ onBeforeUnmount(() => {
 
 /* Transición Vue del panel de detalle */
 .pin-panel-enter-active {
-  transition: opacity 200ms var(--ease-out),
-              transform 240ms var(--ease-drawer);
+  transition: opacity 260ms var(--ease-out),
+              transform 300ms var(--ease-drawer);
 }
 
 .pin-panel-leave-active {
-  transition: opacity 150ms var(--ease-out),
-              transform 160ms var(--ease-out);
+  transition: opacity 190ms var(--ease-out),
+              transform 200ms var(--ease-out);
 }
 
 .pin-panel-enter-from,
 .pin-panel-leave-to {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(22px);
 }
 </style>

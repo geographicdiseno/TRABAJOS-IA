@@ -54,11 +54,11 @@
   --shadow-gold: 0 4px 14px rgba(230, 184, 0, 0.28);
 
   /* Movimiento */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --dur-fast: 150ms;
-  --dur-base: 220ms;
-  --dur-screen: 240ms;
+  --dur-fast: 180ms;
+  --dur-base: 280ms;
+  --dur-screen: 320ms;
 
   /* Layout responsivo y safe-area iOS */
   --sidebar-width: 264px;
@@ -905,19 +905,19 @@ textarea {
 
 /* Transiciones Vue entre pantallas (direccionales + login/shell) */
 .view-fade-enter-active {
-  transition: opacity var(--dur-screen) var(--ease-out),
-              transform var(--dur-screen) var(--ease-out);
+  transition: opacity 340ms var(--ease-out),
+              transform 340ms var(--ease-out);
 }
 
 .view-fade-leave-active {
-  transition: opacity 150ms var(--ease-out),
-              transform 150ms var(--ease-out);
+  transition: opacity 200ms var(--ease-out),
+              transform 200ms var(--ease-out);
 }
 
 .view-fade-enter-from,
 .view-fade-leave-to {
   opacity: 0;
-  transform: scale(0.985);
+  transform: translateY(8px) scale(0.98);
 }
 
 .view-forward-enter-active,
@@ -929,46 +929,46 @@ textarea {
 
 .view-forward-leave-active,
 .view-backward-leave-active {
-  transition: opacity 140ms var(--ease-out),
-              transform 140ms var(--ease-out);
+  transition: opacity 190ms var(--ease-out),
+              transform 190ms var(--ease-out);
   will-change: opacity, transform;
 }
 
 .view-forward-enter-from {
   opacity: 0;
-  transform: translateX(16px);
+  transform: translateX(20px);
 }
 
 .view-forward-leave-to {
   opacity: 0;
-  transform: translateX(-12px);
+  transform: translateX(-14px);
 }
 
 .view-backward-enter-from {
   opacity: 0;
-  transform: translateX(-16px);
+  transform: translateX(-20px);
 }
 
 .view-backward-leave-to {
   opacity: 0;
-  transform: translateX(12px);
+  transform: translateX(14px);
 }
 
 /* Entrada en cascada suave para tarjetas y bloques (GPU-only) */
 @keyframes aj-rise-in {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(18px) scale(0.99);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 .stagger-item {
-  animation: aj-rise-in 260ms var(--ease-out) both;
-  animation-delay: calc(var(--stagger-i, 0) * 55ms);
+  animation: aj-rise-in 380ms var(--ease-out) both;
+  animation-delay: calc(var(--stagger-i, 0) * 75ms);
 }
 
 /* Acordeones suaves sin saltos de altura */
@@ -976,8 +976,8 @@ textarea {
   display: grid;
   grid-template-rows: 0fr;
   opacity: 0;
-  transition: grid-template-rows var(--dur-base) var(--ease-out),
-              opacity 180ms var(--ease-out);
+  transition: grid-template-rows 300ms var(--ease-out),
+              opacity 240ms var(--ease-out);
 }
 
 .accordion-collapse.is-open {
@@ -992,11 +992,11 @@ textarea {
 
 /* Modales y bottom-sheets estilo nativo */
 .modal-sheet-enter-active {
-  transition: opacity 240ms var(--ease-out);
+  transition: opacity 320ms var(--ease-out);
 }
 
 .modal-sheet-leave-active {
-  transition: opacity 160ms var(--ease-out);
+  transition: opacity 210ms var(--ease-out);
 }
 
 .modal-sheet-enter-from,
@@ -1005,82 +1005,82 @@ textarea {
 }
 
 .modal-sheet-enter-active .app-modal-panel {
-  transition: transform 240ms var(--ease-drawer),
-              opacity 200ms var(--ease-out);
+  transition: transform 320ms var(--ease-drawer),
+              opacity 260ms var(--ease-out);
 }
 
 .modal-sheet-leave-active .app-modal-panel {
-  transition: transform 160ms var(--ease-out),
-              opacity 150ms var(--ease-out);
+  transition: transform 210ms var(--ease-out),
+              opacity 190ms var(--ease-out);
 }
 
 .modal-sheet-enter-from .app-modal-panel,
 .modal-sheet-leave-to .app-modal-panel {
   opacity: 0;
-  transform: translateY(28px);
+  transform: translateY(36px);
 }
 
 @media (min-width: 768px) {
   .modal-sheet-enter-from .app-modal-panel,
   .modal-sheet-leave-to .app-modal-panel {
     opacity: 0;
-    transform: translateY(10px) scale(0.96);
+    transform: translateY(14px) scale(0.955);
   }
 }
 
 /* Popover / desplegables y barras contextuales */
 .dropdown-pop-enter-active {
   transform-origin: top center;
-  transition: opacity 180ms var(--ease-out),
-              transform 180ms var(--ease-out);
+  transition: opacity 240ms var(--ease-out),
+              transform 240ms var(--ease-out);
 }
 
 .dropdown-pop-leave-active {
   transform-origin: top center;
-  transition: opacity 130ms var(--ease-out),
-              transform 130ms var(--ease-out);
+  transition: opacity 170ms var(--ease-out),
+              transform 170ms var(--ease-out);
 }
 
 .dropdown-pop-enter-from,
 .dropdown-pop-leave-to {
   opacity: 0;
-  transform: translateY(-6px) scale(0.98);
+  transform: translateY(-8px) scale(0.98);
 }
 
 .bar-slide-enter-active {
-  transition: opacity 200ms var(--ease-out),
-              transform 200ms var(--ease-out);
+  transition: opacity 260ms var(--ease-out),
+              transform 260ms var(--ease-out);
 }
 
 .bar-slide-leave-active {
-  transition: opacity 150ms var(--ease-out),
-              transform 150ms var(--ease-out);
+  transition: opacity 190ms var(--ease-out),
+              transform 190ms var(--ease-out);
 }
 
 .bar-slide-enter-from,
 .bar-slide-leave-to {
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateY(-10px);
 }
 
 /* Transición de grilla filtrable de tarjetas */
 .card-list-enter-active {
-  transition: opacity 220ms var(--ease-out),
-              transform 220ms var(--ease-out);
+  transition: opacity 280ms var(--ease-out),
+              transform 280ms var(--ease-out);
 }
 
 .card-list-leave-active {
-  transition: opacity 150ms var(--ease-out),
-              transform 150ms var(--ease-out);
+  transition: opacity 190ms var(--ease-out),
+              transform 190ms var(--ease-out);
 }
 
 .card-list-move {
-  transition: transform 220ms var(--ease-out);
+  transition: transform 280ms var(--ease-out);
 }
 
 .card-list-enter-from {
   opacity: 0;
-  transform: translateY(12px) scale(0.98);
+  transform: translateY(14px) scale(0.98);
 }
 
 .card-list-leave-to {
