@@ -1,6 +1,6 @@
 <template>
   <section class="dashboard-view" aria-labelledby="dashboard-title">
-    <header class="view-header d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3">
+    <header class="view-header stagger-item d-flex flex-wrap align-items-end justify-content-between gap-2 mb-3" style="--stagger-i: 0">
       <div>
         <h1 id="dashboard-title">Panel de Unidad</h1>
         <p class="text-muted-app mt-1">
@@ -16,7 +16,7 @@
     <!-- Fila superior: 3 bloques KPI equilibrados en 12 columnas -->
     <div class="row g-3 mb-3">
       <!-- a) Tarjeta principal degradado índigo: Total Pioneras y Pioneros -->
-      <div class="col-12 col-lg-4">
+      <div class="col-12 col-lg-4 stagger-item" style="--stagger-i: 1">
         <article class="kpi-hero-card h-100 d-flex flex-column justify-content-between">
           <div class="d-flex align-items-start justify-content-between gap-3">
             <div>
@@ -53,7 +53,7 @@
       </div>
 
       <!-- b) Tarjeta Promesas (SVG circular dorado #E6B800) -->
-      <div class="col-12 col-md-6 col-lg-4">
+      <div class="col-12 col-md-6 col-lg-4 stagger-item" style="--stagger-i: 2">
         <article class="app-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
           <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
             <h2 class="card-section-title">Promesas</h2>
@@ -108,7 +108,7 @@
       </div>
 
       <!-- c) Tarjeta Competencias (SVG circular púrpura #7B41B3) -->
-      <div class="col-12 col-md-6 col-lg-4">
+      <div class="col-12 col-md-6 col-lg-4 stagger-item" style="--stagger-i: 3">
         <article class="app-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
           <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
             <h2 class="card-section-title">Competencias</h2>
@@ -162,7 +162,7 @@
     <!-- Fila inferior: Distribución por Etapa (8 cols) + Resumen Ciclo actual (4 cols) -->
     <div class="row g-3">
       <!-- d) Distribución por Etapa -->
-      <div class="col-12 col-lg-8">
+      <div class="col-12 col-lg-8 stagger-item" style="--stagger-i: 4">
         <article class="app-card p-3 p-md-4 h-100">
           <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
             <div>
@@ -213,26 +213,35 @@
                 </div>
               </button>
 
-              <div v-if="expandedEtapa === etapa.key" class="etapa-members">
-                <p v-if="etapa.members.length === 0" class="text-sm-app text-muted-app py-2">
-                  No hay pioner@s registrados en esta etapa.
-                </p>
+              <div
+                class="accordion-collapse"
+                :class="{ 'is-open': expandedEtapa === etapa.key }"
+                :aria-hidden="expandedEtapa !== etapa.key"
+              >
+                <div class="accordion-collapse-inner">
+                  <div class="etapa-members">
+                    <p v-if="etapa.members.length === 0" class="text-sm-app text-muted-app py-2">
+                      No hay pioner@s registrados en esta etapa.
+                    </p>
 
-                <ul v-else class="member-list">
-                  <li v-for="member in etapa.members" :key="member.id" class="member-list-item">
-                    <button
-                      type="button"
-                      class="member-row-btn"
-                      @click="openPioneroSummary(member)"
-                    >
-                      <span class="member-name">{{ member.name || 'Sin nombre' }}</span>
-                      <span class="member-meta">
-                        <span v-if="member.comunidad" class="text-muted-app">{{ member.comunidad }}</span>
-                        <i class="fa-solid fa-chevron-right member-arrow" aria-hidden="true"></i>
-                      </span>
-                    </button>
-                  </li>
-                </ul>
+                    <ul v-else class="member-list">
+                      <li v-for="member in etapa.members" :key="member.id" class="member-list-item">
+                        <button
+                          type="button"
+                          class="member-row-btn"
+                          :tabindex="expandedEtapa === etapa.key ? 0 : -1"
+                          @click="openPioneroSummary(member)"
+                        >
+                          <span class="member-name">{{ member.name || 'Sin nombre' }}</span>
+                          <span class="member-meta">
+                            <span v-if="member.comunidad" class="text-muted-app">{{ member.comunidad }}</span>
+                            <i class="fa-solid fa-chevron-right member-arrow" aria-hidden="true"></i>
+                          </span>
+                        </button>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -240,7 +249,7 @@
       </div>
 
       <!-- Resumen compacto del Ciclo actual -->
-      <div class="col-12 col-lg-4">
+      <div class="col-12 col-lg-4 stagger-item" style="--stagger-i: 5">
         <article class="app-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
           <div>
             <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
@@ -302,14 +311,15 @@
 
     <!-- Modal de resumen rápido de pionero al tocar un nombre en la etapa -->
     <Teleport to="body">
-      <div
-        v-if="selectedPionero"
-        class="app-modal-backdrop"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="`Resumen de ${selectedPionero.name}`"
-        @click.self="closePioneroSummary"
-      >
+      <Transition name="modal-sheet">
+        <div
+          v-if="selectedPionero"
+          class="app-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="`Resumen de ${selectedPionero.name}`"
+          @click.self="closePioneroSummary"
+        >
         <div class="app-modal-panel">
           <div class="app-modal-header">
             <h2 class="text-heading-app">Resumen de pioner@</h2>
@@ -384,7 +394,8 @@
             </button>
           </div>
         </div>
-      </div>
+        </div>
+      </Transition>
     </Teleport>
   </section>
 </template>

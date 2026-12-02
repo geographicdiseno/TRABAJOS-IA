@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
 import { useAppStore } from './stores/useAppStore';
 import LoginPin from './components/LoginPin.vue';
 import DashboardView from './components/DashboardView.vue';
@@ -19,6 +19,9 @@ const navItems = [
   { id: 'mapa', label: 'Mapa', icon: 'fa-solid fa-map-location-dot' },
 ];
 
+const tabOrder = navItems.map((item) => item.id);
+const viewTransitionName = ref('view-forward');
+
 const mobileBottomItems = navItems.slice(0, 4);
 
 const viewMap = {
@@ -31,6 +34,20 @@ const viewMap = {
 
 const currentView = computed(() => viewMap[store.activeTab] || DashboardView);
 
+watch(
+  () => store.activeTab,
+  (nextTab, prevTab) => {
+    const nextIdx = tabOrder.indexOf(nextTab);
+    const prevIdx = tabOrder.indexOf(prevTab);
+    viewTransitionName.value = nextIdx < prevIdx ? 'view-backward' : 'view-forward';
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+  }
+);
+
 onMounted(() => {
   if (store.isAuthenticated) {
     store.syncAll(true);
@@ -39,9 +56,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <LoginPin v-if="!store.isAuthenticated" />
+  <Transition name="view-fade" mode="out-in">
+    <LoginPin v-if="!store.isAuthenticated" key="auth-login" />
 
-  <div v-else class="app-shell">
+    <div v-else key="app-shell" class="app-shell">
     <!-- Sidebar fija en Desktop (>= 992px) -->
     <aside class="app-sidebar" aria-label="Navegación principal">
       <div class="app-sidebar-brand">
@@ -138,22 +156,26 @@ onMounted(() => {
     <!-- Contenido principal -->
     <main class="app-main">
       <div class="app-main-inner">
-        <div v-if="store.legacyPinNotice" class="legacy-banner app-card-soft mb-3" role="status">
-          <div class="legacy-banner-text text-sm-app">
-            <i class="fa-solid fa-circle-info text-indigo me-2" aria-hidden="true"></i>
-            <span>{{ store.legacyPinNotice }}</span>
+        <Transition name="dropdown-pop">
+          <div v-if="store.legacyPinNotice" class="legacy-banner app-card-soft mb-3" role="status">
+            <div class="legacy-banner-text text-sm-app">
+              <i class="fa-solid fa-circle-info text-indigo me-2" aria-hidden="true"></i>
+              <span>{{ store.legacyPinNotice }}</span>
+            </div>
+            <button
+              type="button"
+              class="btn-app btn-app-ghost btn-app-sm"
+              aria-label="Cerrar aviso"
+              @click="store.dismissLegacyNotice()"
+            >
+              Entendido
+            </button>
           </div>
-          <button
-            type="button"
-            class="btn-app btn-app-ghost btn-app-sm"
-            aria-label="Cerrar aviso"
-            @click="store.dismissLegacyNotice()"
-          >
-            Entendido
-          </button>
-        </div>
+        </Transition>
 
-        <component :is="currentView" />
+        <Transition :name="viewTransitionName" mode="out-in">
+          <component :is="currentView" :key="store.activeTab" />
+        </Transition>
       </div>
     </main>
 
@@ -196,7 +218,8 @@ onMounted(() => {
         <span>{{ store.toastMessage }}</span>
       </div>
     </Transition>
-  </div>
+    </div>
+  </Transition>
 </template>
 
 <style scoped>

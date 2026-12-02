@@ -86,44 +86,46 @@
               ></i>
             </button>
 
-            <div v-if="quickListOpen" class="quick-jump-menu" role="listbox">
-              <div class="quick-jump-search">
-                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                <input
-                  v-model.trim="quickSearch"
-                  type="search"
-                  class="quick-jump-input"
-                  placeholder="Filtrar nombre o dirección..."
-                  aria-label="Filtrar lista rápida de pioneros"
-                />
-              </div>
+            <Transition name="dropdown-pop">
+              <div v-if="quickListOpen" class="quick-jump-menu" role="listbox">
+                <div class="quick-jump-search">
+                  <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                  <input
+                    v-model.trim="quickSearch"
+                    type="search"
+                    class="quick-jump-input"
+                    placeholder="Filtrar nombre o dirección..."
+                    aria-label="Filtrar lista rápida de pioneros"
+                  />
+                </div>
 
-              <div class="quick-jump-list">
-                <button
-                  v-for="p in quickFilteredMapped"
-                  :key="pioneroKey(p)"
-                  type="button"
-                  role="option"
-                  class="quick-jump-item"
-                  :class="{ 'is-active': activePioneroKey === pioneroKey(p) }"
-                  :aria-selected="activePioneroKey === pioneroKey(p)"
-                  @click="selectFromQuickList(p)"
-                >
-                  <div class="quick-jump-item-main">
-                    <span class="quick-jump-item-name">{{ p.name }}</span>
-                    <span class="quick-jump-item-sub">
-                      {{ normalizarComunidad(p.comunidad) }}
-                      <template v-if="p.comuna"> · {{ p.comuna }}</template>
-                    </span>
-                  </div>
-                  <i class="fa-solid fa-location-arrow quick-jump-go" aria-hidden="true"></i>
-                </button>
+                <div class="quick-jump-list">
+                  <button
+                    v-for="p in quickFilteredMapped"
+                    :key="pioneroKey(p)"
+                    type="button"
+                    role="option"
+                    class="quick-jump-item"
+                    :class="{ 'is-active': activePioneroKey === pioneroKey(p) }"
+                    :aria-selected="activePioneroKey === pioneroKey(p)"
+                    @click="selectFromQuickList(p)"
+                  >
+                    <div class="quick-jump-item-main">
+                      <span class="quick-jump-item-name">{{ p.name }}</span>
+                      <span class="quick-jump-item-sub">
+                        {{ normalizarComunidad(p.comunidad) }}
+                        <template v-if="p.comuna"> · {{ p.comuna }}</template>
+                      </span>
+                    </div>
+                    <i class="fa-solid fa-location-arrow quick-jump-go" aria-hidden="true"></i>
+                  </button>
 
-                <p v-if="quickFilteredMapped.length === 0" class="quick-jump-empty">
-                  Sin coincidencias en el mapa.
-                </p>
+                  <p v-if="quickFilteredMapped.length === 0" class="quick-jump-empty">
+                    Sin coincidencias en el mapa.
+                  </p>
+                </div>
               </div>
-            </div>
+            </Transition>
           </div>
         </div>
       </div>
@@ -701,7 +703,7 @@ onMounted(async () => {
 
   invalidateTimer = setTimeout(() => {
     mapInstance?.invalidateSize();
-  }, 180);
+  }, 280);
 });
 
 onBeforeUnmount(() => {
@@ -1269,15 +1271,19 @@ onBeforeUnmount(() => {
 }
 
 /* Transición Vue del panel de detalle */
-.pin-panel-enter-active,
+.pin-panel-enter-active {
+  transition: opacity 200ms var(--ease-out),
+              transform 240ms var(--ease-drawer);
+}
+
 .pin-panel-leave-active {
-  transition: opacity var(--dur-base) var(--ease-out),
-              transform var(--dur-base) var(--ease-out);
+  transition: opacity 150ms var(--ease-out),
+              transform 160ms var(--ease-out);
 }
 
 .pin-panel-enter-from,
 .pin-panel-leave-to {
   opacity: 0;
-  transform: translateY(14px);
+  transform: translateY(18px);
 }
 </style>

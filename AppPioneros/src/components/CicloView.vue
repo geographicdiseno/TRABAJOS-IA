@@ -1,7 +1,7 @@
 <template>
   <section class="ciclo-view" aria-labelledby="ciclo-phase-title">
     <!-- Tarjeta superior degradado índigo (#4B0082 -> #7B1FA2) -->
-    <article class="ciclo-banner mb-3">
+    <article class="ciclo-banner stagger-item mb-3" style="--stagger-i: 0">
       <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
         <div>
           <p class="ciclo-stage-label tabular-nums">Etapa {{ faseActual }} de 6</p>
@@ -35,7 +35,7 @@
     </article>
 
     <!-- Línea de tiempo horizontal interactiva de 6 pasos -->
-    <article class="app-card p-3 p-md-4 mb-3">
+    <article class="app-card stagger-item p-3 p-md-4 mb-3" style="--stagger-i: 1">
       <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
         <h2 class="section-heading">Línea de tiempo del ciclo</h2>
         <span class="text-sm-app text-muted-app">Toca una fase para activarla</span>
@@ -73,7 +73,7 @@
     </article>
 
     <!-- Tarjeta de Énfasis del ciclo -->
-    <article class="app-card enfasis-card p-3 p-md-4 mb-4">
+    <article class="app-card enfasis-card stagger-item p-3 p-md-4 mb-4" style="--stagger-i: 2">
       <div class="d-flex align-items-start justify-content-between gap-3">
         <div class="d-flex align-items-start gap-3 min-w-0">
           <div class="enfasis-icon" aria-hidden="true">
@@ -120,9 +120,10 @@
     <!-- 3 secciones desplegables / acordeones: Actividades, Proyectos, Servicios -->
     <div class="d-flex flex-column gap-3">
       <article
-        v-for="sec in SECCIONES"
+        v-for="(sec, secIdx) in SECCIONES"
         :key="sec.key"
-        class="app-card section-accordion"
+        class="app-card section-accordion stagger-item"
+        :style="{ '--stagger-i': secIdx + 3 }"
       >
         <div class="accordion-header-bar">
           <button
@@ -158,74 +159,85 @@
           </button>
         </div>
 
-        <div v-if="openSections[sec.key]" class="accordion-body">
-          <p v-if="getItems(sec.key).length === 0" class="text-sm-app text-muted-app py-3 px-3">
-            Aún no hay elementos en {{ sec.label.toLowerCase() }}.
-          </p>
+        <div
+          class="accordion-collapse"
+          :class="{ 'is-open': openSections[sec.key] }"
+          :aria-hidden="!openSections[sec.key]"
+        >
+          <div class="accordion-collapse-inner">
+            <div class="accordion-body">
+              <p v-if="getItems(sec.key).length === 0" class="text-sm-app text-muted-app py-3 px-3">
+                Aún no hay elementos en {{ sec.label.toLowerCase() }}.
+              </p>
 
-          <ul v-else class="ciclo-item-list">
-            <li
-              v-for="item in getItems(sec.key)"
-              :key="item.id"
-              class="ciclo-item-row"
-            >
-              <button
-                type="button"
-                class="ciclo-item-main"
-                @click="openEditModal(sec.key, item)"
-              >
-                <span class="ciclo-item-title">
-                  {{ item.titulo || item.nombre || 'Sin título' }}
-                </span>
-
-                <span v-if="item.descripcion" class="ciclo-item-desc">
-                  {{ item.descripcion }}
-                </span>
-
-                <span
-                  v-if="item.fecha || item.responsable"
-                  class="ciclo-item-meta"
+              <ul v-else class="ciclo-item-list">
+                <li
+                  v-for="item in getItems(sec.key)"
+                  :key="item.id"
+                  class="ciclo-item-row"
                 >
-                  <span v-if="item.fecha" class="tabular-nums">
-                    <i class="fa-solid fa-calendar me-1" aria-hidden="true"></i>
-                    {{ formatDateLabel(item.fecha) }}
-                  </span>
-                  <span v-if="item.responsable">
-                    <i class="fa-solid fa-user me-1" aria-hidden="true"></i>
-                    {{ item.responsable }}
-                  </span>
-                </span>
-              </button>
+                  <button
+                    type="button"
+                    class="ciclo-item-main"
+                    :tabindex="openSections[sec.key] ? 0 : -1"
+                    @click="openEditModal(sec.key, item)"
+                  >
+                    <span class="ciclo-item-title">
+                      {{ item.titulo || item.nombre || 'Sin título' }}
+                    </span>
 
-              <div class="ciclo-item-actions">
-                <button
-                  type="button"
-                  class="status-semantic status-btn"
-                  :class="getStatusMeta(item.estado).className"
-                  title="Tocar para cambiar estado"
-                  :aria-label="`Estado actual: ${getStatusMeta(item.estado).label}. Toca para cambiar.`"
-                  @click.stop="cycleEstado(sec.key, item)"
-                >
-                  <i class="fa-solid" :class="getStatusMeta(item.estado).icon" aria-hidden="true"></i>
-                  <span>{{ getStatusMeta(item.estado).label }}</span>
-                </button>
-              </div>
-            </li>
-          </ul>
+                    <span v-if="item.descripcion" class="ciclo-item-desc">
+                      {{ item.descripcion }}
+                    </span>
+
+                    <span
+                      v-if="item.fecha || item.responsable"
+                      class="ciclo-item-meta"
+                    >
+                      <span v-if="item.fecha" class="tabular-nums">
+                        <i class="fa-solid fa-calendar me-1" aria-hidden="true"></i>
+                        {{ formatDateLabel(item.fecha) }}
+                      </span>
+                      <span v-if="item.responsable">
+                        <i class="fa-solid fa-user me-1" aria-hidden="true"></i>
+                        {{ item.responsable }}
+                      </span>
+                    </span>
+                  </button>
+
+                  <div class="ciclo-item-actions">
+                    <button
+                      type="button"
+                      class="status-semantic status-btn"
+                      :class="getStatusMeta(item.estado).className"
+                      title="Tocar para cambiar estado"
+                      :aria-label="`Estado actual: ${getStatusMeta(item.estado).label}. Toca para cambiar.`"
+                      :tabindex="openSections[sec.key] ? 0 : -1"
+                      @click.stop="cycleEstado(sec.key, item)"
+                    >
+                      <i class="fa-solid" :class="getStatusMeta(item.estado).icon" aria-hidden="true"></i>
+                      <span>{{ getStatusMeta(item.estado).label }}</span>
+                    </button>
+                  </div>
+                </li>
+              </ul>
+            </div>
+          </div>
         </div>
       </article>
     </div>
 
     <!-- Modal de edición de Énfasis -->
     <Teleport to="body">
-      <div
-        v-if="showEnfasisModal"
-        class="app-modal-backdrop"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-enfasis-title"
-        @click.self="closeEnfasisModal"
-      >
+      <Transition name="modal-sheet">
+        <div
+          v-if="showEnfasisModal"
+          class="app-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-enfasis-title"
+          @click.self="closeEnfasisModal"
+        >
         <div class="app-modal-panel">
           <div class="app-modal-header">
             <h2 id="modal-enfasis-title" class="text-heading-app">Editar énfasis del ciclo</h2>
@@ -273,19 +285,21 @@
             </div>
           </form>
         </div>
-      </div>
+        </div>
+      </Transition>
     </Teleport>
 
     <!-- Modal de crear / editar / eliminar ítem del ciclo -->
     <Teleport to="body">
-      <div
-        v-if="showItemModal"
-        class="app-modal-backdrop"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-item-title"
-        @click.self="closeItemModal"
-      >
+      <Transition name="modal-sheet">
+        <div
+          v-if="showItemModal"
+          class="app-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-item-title"
+          @click.self="closeItemModal"
+        >
         <div class="app-modal-panel">
           <div class="app-modal-header">
             <h2 id="modal-item-title" class="text-heading-app">
@@ -440,7 +454,8 @@
             </div>
           </form>
         </div>
-      </div>
+        </div>
+      </Transition>
     </Teleport>
   </section>
 </template>

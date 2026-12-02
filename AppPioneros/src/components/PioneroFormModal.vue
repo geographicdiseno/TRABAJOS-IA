@@ -1,13 +1,14 @@
 <template>
   <Teleport to="body">
-    <div
-      v-if="show"
-      class="app-modal-backdrop"
-      role="dialog"
-      aria-modal="true"
-      :aria-labelledby="modalTitleId"
-      @click.self="handleClose"
-    >
+    <Transition name="modal-sheet">
+      <div
+        v-if="show"
+        class="app-modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        :aria-labelledby="modalTitleId"
+        @click.self="handleClose"
+      >
       <div class="app-modal-panel pionero-form-panel">
         <div class="app-modal-header">
           <div class="d-flex align-items-center gap-2 min-w-0">
@@ -295,41 +296,43 @@
             </p>
 
             <!-- Mini-mapa Leaflet interactivo para ajustar la casa exacta -->
-            <div v-if="showPinMap" class="pin-map-box mt-2">
-              <div class="pin-map-help">
-                <span>
-                  <i class="fa-solid fa-hand-pointer me-1" aria-hidden="true"></i>
-                  Toca el mapa o arrastra el pin sobre la casa exacta.
-                </span>
-                <div class="d-flex align-items-center gap-2">
-                  <button
-                    v-if="form.comuna.trim()"
-                    type="button"
-                    class="pin-inline-btn"
-                    :disabled="isGeocodingAddress"
-                    @click="geocodeAddressToPin"
-                  >
-                    <i
-                      class="fa-solid"
-                      :class="isGeocodingAddress ? 'fa-spinner fa-spin' : 'fa-crosshairs'"
-                      aria-hidden="true"
-                    ></i>
-                    <span>Centrar por dirección</span>
-                  </button>
-                  <button
-                    v-if="hasCoords"
-                    type="button"
-                    class="pin-inline-btn is-danger"
-                    @click="clearCoords"
-                  >
-                    <i class="fa-solid fa-xmark" aria-hidden="true"></i>
-                    <span>Limpiar pin</span>
-                  </button>
+            <Transition name="dropdown-pop">
+              <div v-if="showPinMap" class="pin-map-box mt-2">
+                <div class="pin-map-help">
+                  <span>
+                    <i class="fa-solid fa-hand-pointer me-1" aria-hidden="true"></i>
+                    Toca el mapa o arrastra el pin sobre la casa exacta.
+                  </span>
+                  <div class="d-flex align-items-center gap-2">
+                    <button
+                      v-if="form.comuna.trim()"
+                      type="button"
+                      class="pin-inline-btn"
+                      :disabled="isGeocodingAddress"
+                      @click="geocodeAddressToPin"
+                    >
+                      <i
+                        class="fa-solid"
+                        :class="isGeocodingAddress ? 'fa-spinner fa-spin' : 'fa-crosshairs'"
+                        aria-hidden="true"
+                      ></i>
+                      <span>Centrar por dirección</span>
+                    </button>
+                    <button
+                      v-if="hasCoords"
+                      type="button"
+                      class="pin-inline-btn is-danger"
+                      @click="clearCoords"
+                    >
+                      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                      <span>Limpiar pin</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
 
-              <div ref="miniMapEl" class="pin-map-canvas"></div>
-            </div>
+                <div ref="miniMapEl" class="pin-map-canvas"></div>
+              </div>
+            </Transition>
           </div>
         </form>
 
@@ -357,7 +360,8 @@
           </button>
         </div>
       </div>
-    </div>
+      </div>
+    </Transition>
   </Teleport>
 </template>
 

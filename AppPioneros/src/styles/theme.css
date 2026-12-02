@@ -54,9 +54,11 @@
   --shadow-gold: 0 4px 14px rgba(230, 184, 0, 0.28);
 
   /* Movimiento */
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --dur-fast: 150ms;
   --dur-base: 220ms;
+  --dur-screen: 240ms;
 
   /* Layout responsivo y safe-area iOS */
   --sidebar-width: 264px;
@@ -901,6 +903,191 @@ textarea {
   }
 }
 
+/* Transiciones Vue entre pantallas (direccionales + login/shell) */
+.view-fade-enter-active {
+  transition: opacity var(--dur-screen) var(--ease-out),
+              transform var(--dur-screen) var(--ease-out);
+}
+
+.view-fade-leave-active {
+  transition: opacity 150ms var(--ease-out),
+              transform 150ms var(--ease-out);
+}
+
+.view-fade-enter-from,
+.view-fade-leave-to {
+  opacity: 0;
+  transform: scale(0.985);
+}
+
+.view-forward-enter-active,
+.view-backward-enter-active {
+  transition: opacity var(--dur-screen) var(--ease-out),
+              transform var(--dur-screen) var(--ease-out);
+  will-change: opacity, transform;
+}
+
+.view-forward-leave-active,
+.view-backward-leave-active {
+  transition: opacity 140ms var(--ease-out),
+              transform 140ms var(--ease-out);
+  will-change: opacity, transform;
+}
+
+.view-forward-enter-from {
+  opacity: 0;
+  transform: translateX(16px);
+}
+
+.view-forward-leave-to {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+.view-backward-enter-from {
+  opacity: 0;
+  transform: translateX(-16px);
+}
+
+.view-backward-leave-to {
+  opacity: 0;
+  transform: translateX(12px);
+}
+
+/* Entrada en cascada suave para tarjetas y bloques (GPU-only) */
+@keyframes aj-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stagger-item {
+  animation: aj-rise-in 260ms var(--ease-out) both;
+  animation-delay: calc(var(--stagger-i, 0) * 55ms);
+}
+
+/* Acordeones suaves sin saltos de altura */
+.accordion-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--dur-base) var(--ease-out),
+              opacity 180ms var(--ease-out);
+}
+
+.accordion-collapse.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.accordion-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Modales y bottom-sheets estilo nativo */
+.modal-sheet-enter-active {
+  transition: opacity 240ms var(--ease-out);
+}
+
+.modal-sheet-leave-active {
+  transition: opacity 160ms var(--ease-out);
+}
+
+.modal-sheet-enter-from,
+.modal-sheet-leave-to {
+  opacity: 0;
+}
+
+.modal-sheet-enter-active .app-modal-panel {
+  transition: transform 240ms var(--ease-drawer),
+              opacity 200ms var(--ease-out);
+}
+
+.modal-sheet-leave-active .app-modal-panel {
+  transition: transform 160ms var(--ease-out),
+              opacity 150ms var(--ease-out);
+}
+
+.modal-sheet-enter-from .app-modal-panel,
+.modal-sheet-leave-to .app-modal-panel {
+  opacity: 0;
+  transform: translateY(28px);
+}
+
+@media (min-width: 768px) {
+  .modal-sheet-enter-from .app-modal-panel,
+  .modal-sheet-leave-to .app-modal-panel {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+
+/* Popover / desplegables y barras contextuales */
+.dropdown-pop-enter-active {
+  transform-origin: top center;
+  transition: opacity 180ms var(--ease-out),
+              transform 180ms var(--ease-out);
+}
+
+.dropdown-pop-leave-active {
+  transform-origin: top center;
+  transition: opacity 130ms var(--ease-out),
+              transform 130ms var(--ease-out);
+}
+
+.dropdown-pop-enter-from,
+.dropdown-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
+}
+
+.bar-slide-enter-active {
+  transition: opacity 200ms var(--ease-out),
+              transform 200ms var(--ease-out);
+}
+
+.bar-slide-leave-active {
+  transition: opacity 150ms var(--ease-out),
+              transform 150ms var(--ease-out);
+}
+
+.bar-slide-enter-from,
+.bar-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+/* Transición de grilla filtrable de tarjetas */
+.card-list-enter-active {
+  transition: opacity 220ms var(--ease-out),
+              transform 220ms var(--ease-out);
+}
+
+.card-list-leave-active {
+  transition: opacity 150ms var(--ease-out),
+              transform 150ms var(--ease-out);
+}
+
+.card-list-move {
+  transition: transform 220ms var(--ease-out);
+}
+
+.card-list-enter-from {
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+}
+
+.card-list-leave-to {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
 /* Transición Vue para toast */
 .toast-fade-enter-active,
 .toast-fade-leave-active {
@@ -921,14 +1108,43 @@ textarea {
   }
 }
 
-/* Respeto estricto a prefers-reduced-motion */
+/* Respeto calibrado a prefers-reduced-motion (mantiene fade suave, sin desplazamientos) */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .stagger-item {
+    animation: none !important;
+  }
+
+  .view-forward-enter-from,
+  .view-forward-leave-to,
+  .view-backward-enter-from,
+  .view-backward-leave-to,
+  .view-fade-enter-from,
+  .view-fade-leave-to,
+  .modal-sheet-enter-from .app-modal-panel,
+  .modal-sheet-leave-to .app-modal-panel,
+  .dropdown-pop-enter-from,
+  .dropdown-pop-leave-to,
+  .bar-slide-enter-from,
+  .bar-slide-leave-to,
+  .card-list-enter-from,
+  .card-list-leave-to {
+    transform: none !important;
+  }
+
+  .view-forward-enter-active,
+  .view-forward-leave-active,
+  .view-backward-enter-active,
+  .view-backward-leave-active,
+  .view-fade-enter-active,
+  .view-fade-leave-active,
+  .modal-sheet-enter-active,
+  .modal-sheet-leave-active,
+  .accordion-collapse {
+    transition-duration: 140ms !important;
+    transition-timing-function: ease !important;
+  }
+
+  html {
     scroll-behavior: auto !important;
   }
 }

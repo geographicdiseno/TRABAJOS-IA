@@ -21,7 +21,7 @@
     </header>
 
     <!-- Buscador inteligente en vivo -->
-    <div class="app-card p-3 mb-3">
+    <div class="app-card stagger-item p-3 mb-3" style="--stagger-i: 0">
       <div class="search-field">
         <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
         <input
@@ -74,9 +74,10 @@
     <!-- Acordeones agrupados por Comunidad -->
     <div v-else class="d-flex flex-column gap-3">
       <article
-        v-for="group in groupedComunidades"
+        v-for="(group, groupIdx) in groupedComunidades"
         :key="group.name"
-        class="app-card community-accordion"
+        class="app-card community-accordion stagger-item"
+        :style="{ '--stagger-i': Math.min(groupIdx + 1, 8) }"
       >
         <button
           type="button"
@@ -98,98 +99,108 @@
           ></i>
         </button>
 
-        <div v-if="isCommunityOpen(group.name)" class="community-body">
-          <div
-            v-for="p in group.members"
-            :key="p.id"
-            class="pionero-prog-row"
-          >
-            <!-- Cabecera del pionero: foto + nombre + estado promesa + editar -->
-            <div class="d-flex align-items-start justify-content-between gap-3">
-              <div class="d-flex align-items-center gap-3 min-w-0">
-                <div class="app-avatar prog-avatar">
-                  <img
-                    v-if="getThumbUrl(p.photoUrl) && !failedPhotos[p.id]"
-                    :src="getThumbUrl(p.photoUrl)"
-                    :alt="p.name"
-                    loading="lazy"
-                    @error="markPhotoFailed(p.id)"
-                  />
-                  <span v-else>{{ getInitials(p.name) }}</span>
+        <div
+          class="accordion-collapse"
+          :class="{ 'is-open': isCommunityOpen(group.name) }"
+          :aria-hidden="!isCommunityOpen(group.name)"
+        >
+          <div class="accordion-collapse-inner">
+            <div class="community-body">
+              <div
+                v-for="p in group.members"
+                :key="p.id"
+                class="pionero-prog-row"
+              >
+                <!-- Cabecera del pionero: foto + nombre + estado promesa + editar -->
+                <div class="d-flex align-items-start justify-content-between gap-3">
+                  <div class="d-flex align-items-center gap-3 min-w-0">
+                    <div class="app-avatar prog-avatar">
+                      <img
+                        v-if="getThumbUrl(p.photoUrl) && !failedPhotos[p.id]"
+                        :src="getThumbUrl(p.photoUrl)"
+                        :alt="p.name"
+                        loading="lazy"
+                        @error="markPhotoFailed(p.id)"
+                      />
+                      <span v-else>{{ getInitials(p.name) }}</span>
+                    </div>
+
+                    <div class="min-w-0">
+                      <h3 class="pionero-name">{{ p.name || 'Sin nombre' }}</h3>
+                      <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                        <span class="status-semantic" :class="getPromesaStyle(p.promesa).className">
+                          <i class="fa-solid" :class="getPromesaStyle(p.promesa).icon" aria-hidden="true"></i>
+                          <span>{{ getPromesaCanonical(p.promesa) }}</span>
+                        </span>
+                        <span v-if="p.etapa" class="text-sm-app text-muted-app">
+                          {{ p.etapa }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="btn-app btn-app-soft btn-app-sm flex-shrink-0"
+                    :tabindex="isCommunityOpen(group.name) ? 0 : -1"
+                    @click="openEditModal(p)"
+                  >
+                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                    <span class="d-none d-sm-inline">Editar progresión</span>
+                    <span class="d-inline d-sm-none">Editar</span>
+                  </button>
                 </div>
 
-                <div class="min-w-0">
-                  <h3 class="pionero-name">{{ p.name || 'Sin nombre' }}</h3>
-                  <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
-                    <span class="status-semantic" :class="getPromesaStyle(p.promesa).className">
-                      <i class="fa-solid" :class="getPromesaStyle(p.promesa).icon" aria-hidden="true"></i>
-                      <span>{{ getPromesaCanonical(p.promesa) }}</span>
-                    </span>
-                    <span v-if="p.etapa" class="text-sm-app text-muted-app">
-                      {{ p.etapa }}
+                <!-- Lugar de promesa -->
+                <p v-if="p.lugarPromesa" class="text-sm-app text-muted-app mt-2">
+                  <i class="fa-solid fa-location-dot me-1 text-indigo" aria-hidden="true"></i>
+                  <span class="fw-semibold text-main">Lugar de promesa:</span>
+                  {{ p.lugarPromesa }}
+                </p>
+
+                <!-- Competencias registradas -->
+                <div class="mt-3">
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <span class="text-sm-app fw-semibold text-main">Competencias</span>
+                    <span class="text-sm-app text-muted-app tabular-nums">
+                      {{ parseCompetencias(p.competencia).length }} de 7
                     </span>
                   </div>
+
+                  <div v-if="parseCompetencias(p.competencia).length > 0" class="competencias-list">
+                    <span
+                      v-for="comp in parseCompetencias(p.competencia)"
+                      :key="comp"
+                      class="competencia-item"
+                    >
+                      <i class="fa-solid fa-check text-indigo" aria-hidden="true"></i>
+                      <span>{{ comp }}</span>
+                    </span>
+                  </div>
+                  <p v-else class="text-sm-app text-muted-app">
+                    Sin competencias registradas.
+                  </p>
+                </div>
+
+                <!-- Comentario expandible -->
+                <div v-if="p.comentario" class="comentario-box mt-3">
+                  <p
+                    class="text-sm-app text-main comentario-text"
+                    :class="{ 'is-clamped': !expandedComments[p.id] && isLongComment(p.comentario) }"
+                  >
+                    {{ p.comentario }}
+                  </p>
+                  <button
+                    v-if="isLongComment(p.comentario)"
+                    type="button"
+                    class="comment-toggle-btn mt-1"
+                    :tabindex="isCommunityOpen(group.name) ? 0 : -1"
+                    @click="toggleComment(p.id)"
+                  >
+                    {{ expandedComments[p.id] ? 'Ver menos' : 'Leer más' }}
+                  </button>
                 </div>
               </div>
-
-              <button
-                type="button"
-                class="btn-app btn-app-soft btn-app-sm flex-shrink-0"
-                @click="openEditModal(p)"
-              >
-                <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                <span class="d-none d-sm-inline">Editar progresión</span>
-                <span class="d-inline d-sm-none">Editar</span>
-              </button>
-            </div>
-
-            <!-- Lugar de promesa -->
-            <p v-if="p.lugarPromesa" class="text-sm-app text-muted-app mt-2">
-              <i class="fa-solid fa-location-dot me-1 text-indigo" aria-hidden="true"></i>
-              <span class="fw-semibold text-main">Lugar de promesa:</span>
-              {{ p.lugarPromesa }}
-            </p>
-
-            <!-- Competencias registradas -->
-            <div class="mt-3">
-              <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                <span class="text-sm-app fw-semibold text-main">Competencias</span>
-                <span class="text-sm-app text-muted-app tabular-nums">
-                  {{ parseCompetencias(p.competencia).length }} de 7
-                </span>
-              </div>
-
-              <div v-if="parseCompetencias(p.competencia).length > 0" class="competencias-list">
-                <span
-                  v-for="comp in parseCompetencias(p.competencia)"
-                  :key="comp"
-                  class="competencia-item"
-                >
-                  <i class="fa-solid fa-check text-indigo" aria-hidden="true"></i>
-                  <span>{{ comp }}</span>
-                </span>
-              </div>
-              <p v-else class="text-sm-app text-muted-app">
-                Sin competencias registradas.
-              </p>
-            </div>
-
-            <!-- Comentario expandible -->
-            <div v-if="p.comentario" class="comentario-box mt-3">
-              <p
-                class="text-sm-app text-main comentario-text"
-                :class="{ 'is-clamped': !expandedComments[p.id] && isLongComment(p.comentario) }"
-              >
-                {{ p.comentario }}
-              </p>
-              <button
-                v-if="isLongComment(p.comentario)"
-                type="button"
-                class="comment-toggle-btn mt-1"
-                @click="toggleComment(p.id)"
-              >
-                {{ expandedComments[p.id] ? 'Ver menos' : 'Leer más' }}
-              </button>
             </div>
           </div>
         </div>
@@ -198,14 +209,15 @@
 
     <!-- Modal de edición de progresión -->
     <Teleport to="body">
-      <div
-        v-if="showEditModal"
-        class="app-modal-backdrop"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="modal-prog-title"
-        @click.self="closeEditModal"
-      >
+      <Transition name="modal-sheet">
+        <div
+          v-if="showEditModal"
+          class="app-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-prog-title"
+          @click.self="closeEditModal"
+        >
         <div class="app-modal-panel prog-modal-panel">
           <div class="app-modal-header">
             <h2 id="modal-prog-title" class="text-heading-app">Editar progresión</h2>
@@ -331,7 +343,8 @@
             </div>
           </form>
         </div>
-      </div>
+        </div>
+      </Transition>
     </Teleport>
   </section>
 </template>

@@ -117,51 +117,53 @@
     </div>
 
     <!-- Barra de acciones rápidas cuando el modo selección está activo -->
-    <div v-if="selectionMode" class="selection-bar app-card-soft">
-      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-        <div class="d-flex align-items-center gap-2">
-          <span class="selection-count tabular-nums">
-            {{ selectedIds.size }} {{ selectedIds.size === 1 ? 'seleccionado' : 'seleccionados' }}
-          </span>
-          <button
-            type="button"
-            class="clear-filters-link"
-            @click="selectAllVisible"
-          >
-            Seleccionar visibles ({{ filteredPioneros.length }})
-          </button>
-          <button
-            v-if="selectedIds.size > 0"
-            type="button"
-            class="clear-filters-link"
-            @click="clearSelection"
-          >
-            Limpiar
-          </button>
-        </div>
+    <Transition name="bar-slide">
+      <div v-if="selectionMode" class="selection-bar app-card-soft">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <span class="selection-count tabular-nums">
+              {{ selectedIds.size }} {{ selectedIds.size === 1 ? 'seleccionado' : 'seleccionados' }}
+            </span>
+            <button
+              type="button"
+              class="clear-filters-link"
+              @click="selectAllVisible"
+            >
+              Seleccionar visibles ({{ filteredPioneros.length }})
+            </button>
+            <button
+              v-if="selectedIds.size > 0"
+              type="button"
+              class="clear-filters-link"
+              @click="clearSelection"
+            >
+              Limpiar
+            </button>
+          </div>
 
-        <div class="d-flex flex-wrap align-items-center gap-2">
-          <button
-            type="button"
-            class="btn-app btn-app-soft btn-app-sm"
-            :disabled="selectedIds.size === 0"
-            @click="copySelectedField('telefono', 'teléfonos')"
-          >
-            <i class="fa-solid fa-phone" aria-hidden="true"></i>
-            <span>Copiar teléfonos</span>
-          </button>
-          <button
-            type="button"
-            class="btn-app btn-app-soft btn-app-sm"
-            :disabled="selectedIds.size === 0"
-            @click="copySelectedField('email', 'correos')"
-          >
-            <i class="fa-solid fa-envelope" aria-hidden="true"></i>
-            <span>Copiar correos</span>
-          </button>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <button
+              type="button"
+              class="btn-app btn-app-soft btn-app-sm"
+              :disabled="selectedIds.size === 0"
+              @click="copySelectedField('telefono', 'teléfonos')"
+            >
+              <i class="fa-solid fa-phone" aria-hidden="true"></i>
+              <span>Copiar teléfonos</span>
+            </button>
+            <button
+              type="button"
+              class="btn-app btn-app-soft btn-app-sm"
+              :disabled="selectedIds.size === 0"
+              @click="copySelectedField('email', 'correos')"
+            >
+              <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+              <span>Copiar correos</span>
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
 
     <!-- Estado de carga inicial -->
     <div v-if="store.isLoading && store.pioneros.length === 0" class="row g-3">
@@ -219,11 +221,12 @@
     </div>
 
     <!-- Grilla responsiva Bootstrap 5 (1 móvil, 2 tablet, 3 desktop) -->
-    <div v-else class="row g-3">
+    <TransitionGroup v-else name="card-list" tag="div" class="row g-3">
       <div
-        v-for="pionero in filteredPioneros"
+        v-for="(pionero, idx) in filteredPioneros"
         :key="pioneroKey(pionero)"
-        class="col-12 col-md-6 col-xl-4"
+        class="col-12 col-md-6 col-xl-4 stagger-item"
+        :style="{ '--stagger-i': Math.min(idx, 8) }"
       >
         <PioneroCard
           :pionero="pionero"
@@ -233,18 +236,19 @@
           @toggle-select="togglePioneroSelection"
         />
       </div>
-    </div>
+    </TransitionGroup>
 
     <!-- Modal de detalle de pionero -->
     <Teleport to="body">
-      <div
-        v-if="selectedPionero"
-        class="app-modal-backdrop"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="detail-modal-title"
-        @click.self="closeDetailModal"
-      >
+      <Transition name="modal-sheet">
+        <div
+          v-if="selectedPionero"
+          class="app-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="detail-modal-title"
+          @click.self="closeDetailModal"
+        >
         <div class="app-modal-panel detail-modal-panel">
           <div class="detail-hero">
             <button
@@ -484,7 +488,8 @@
             </div>
           </div>
         </div>
-      </div>
+        </div>
+      </Transition>
     </Teleport>
 
     <!-- Modal crear / editar pionero -->
