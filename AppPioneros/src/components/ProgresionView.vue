@@ -519,17 +519,6 @@ const groupedComunidades = computed(() => {
   });
 });
 
-// Abrir automáticamente la primera comunidad al iniciar si ninguna está configurada
-watch(
-  groupedComunidades,
-  (groups) => {
-    if (groups.length > 0 && Object.keys(openCommunities.value).length === 0) {
-      openCommunities.value = { [groups[0].name]: true };
-    }
-  },
-  { immediate: true }
-);
-
 function isCommunityOpen(name) {
   if (searchQuery.value.trim()) return true;
   return Boolean(openCommunities.value[name]);

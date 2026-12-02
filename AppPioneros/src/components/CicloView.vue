@@ -490,9 +490,9 @@ const ESTADOS = [
 ];
 
 const openSections = reactive({
-  actividades: true,
-  proyectos: true,
-  servicios: true,
+  actividades: false,
+  proyectos: false,
+  servicios: false,
 });
 
 const showEnfasisModal = ref(false);
