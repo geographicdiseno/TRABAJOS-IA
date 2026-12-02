@@ -1,11 +1,22 @@
 import React from 'react';
 import { Composition } from 'remotion';
+import { AccesoLibreVideo } from './AccesoLibreVideo';
 import { ConcursoUrbanoVideo } from './ConcursoUrbanoVideo';
 import { InsigniaVideo } from './InsigniaVideo';
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      {/* PROPUESTA VISUAL ACCESO LIBRE + GUÍA PARA GRUPO SCOUT (Vertical 9:16 - 16s) */}
+      <Composition
+        id="AccesoLibreScout"
+        component={AccesoLibreVideo}
+        durationInFrames={480}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+
       {/* NUEVO VIDEO URBano HIP-HOP: PRESENTACIÓN CONCURSO DE LA INSIGNIA (Vertical 9:16 - 20s) */}
       <Composition
         id="ConcursoUrbanoStory"
