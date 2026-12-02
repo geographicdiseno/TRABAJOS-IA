@@ -1,0 +1,639 @@
+import { reactive, computed, watch } from 'vue';
+import {
+  verifyPinApi,
+  getPionerosApi,
+  savePioneroApi,
+  deletePioneroApi,
+  updateProgressionApi,
+  uploadPhotoApi,
+  getCicloApi,
+  saveCicloItemApi,
+  deleteCicloItemApi,
+  setCicloFaseApi,
+  setEnfasisApi,
+} from '../services/api';
+import { getDriveThumbUrl, compressImageToBase64 } from '../utils/image';
+import { normalizarComunidad, cleanRut } from '../utils/helpers';
+
+export const STORAGE_KEY = 'app_pioneros_web_v1';
+export const DEFAULT_LEGACY_PIN = import.meta.env.VITE_STAFF_PIN || '2026';
+
+const INITIAL_CICLO = () => ({
+  faseActual: 1,
+  enfasis: 'Sin énfasis',
+  porcentajeTotal: 0,
+  actividades: [],
+  proyectos: [],
+  servicios: [],
+});
+
+export function calcularPorcentajeCiclo(ciclo) {
+  const tareas = [
+    ...(ciclo?.actividades || []),
+    ...(ciclo?.proyectos || []),
+    ...(ciclo?.servicios || []),
+  ];
+  if (tareas.length === 0) return 0;
+
+  let suma = 0;
+  tareas.forEach((t) => {
+    const est = String(t.estado || '').toLowerCase().trim();
+    if (est === 'completado') suma += 100;
+    else if (est === 'en_curso') suma += 50;
+  });
+  return Math.round(suma / tareas.length);
+}
+
+function getFieldCI(obj, ...keys) {
+  if (!obj || typeof obj !== 'object') return '';
+  const lc = Object.fromEntries(Object.entries(obj).map(([k, v]) => [k.toLowerCase(), v]));
+  for (const key of keys) {
+    const v = lc[key.toLowerCase()];
+    if (v !== undefined && v !== null && v !== '') return String(v).trim();
+  }
+  return '';
+}
+
+function parseCoords(rawObj) {
+  if (!rawObj || typeof rawObj !== 'object') return null;
+
+  if (Array.isArray(rawObj.coords) && rawObj.coords.length >= 2) {
+    const lat = parseFloat(rawObj.coords[0]);
+    const lng = parseFloat(rawObj.coords[1]);
+    if (!Number.isNaN(lat) && !Number.isNaN(lng)) return [lat, lng];
+  }
+
+  const gpsText = getFieldCI(rawObj, 'COORDS', 'coords', 'coordenadas');
+  if (gpsText && gpsText.includes(',')) {
+    const parts = gpsText.split(',').map((v) => parseFloat(v.trim()));
+    if (parts.length >= 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+      return [parts[0], parts[1]];
+    }
+  }
+
+  const lat = parseFloat(getFieldCI(rawObj, 'Latitud', 'latitud', 'lat'));
+  const lng = parseFloat(getFieldCI(rawObj, 'Longitud', 'longitud', 'lng'));
+  if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+    return [lat, lng];
+  }
+
+  return null;
+}
+
+function mapRawPionero(p, index) {
+  const name = getFieldCI(p, 'Nombre', 'nombre', 'Name', 'name');
+  const rut = getFieldCI(p, 'RUT', 'rut', 'Rut', 'id');
+  if (!name && !rut) return null;
+
+  const rawTel = getFieldCI(p, 'Telefono', 'telefono', 'Teléfono', 'phone');
+  const telefono = rawTel.replace(/^\+/, '');
+  const rawFoto = getFieldCI(p, 'Foto', 'foto', 'FotoUrl', 'photoUrl');
+  const rawComunidad = getFieldCI(p, 'Comunidad', 'comunidad');
+
+  return {
+    id: rut || `pionero-${index}-${Date.now()}`,
+    rut,
+    name,
+    email: getFieldCI(p, 'Correo', 'correo', 'Email', 'email'),
+    telefono,
+    comunidad: rawComunidad ? normalizarComunidad(rawComunidad) : '',
+    etapa: getFieldCI(p, 'Etapa', 'etapa') || 'SENDERO',
+    fechaNacimiento: getFieldCI(p, 'FechaNacimiento', 'fechanacimiento', 'Fecha_Nacimiento'),
+    comuna: getFieldCI(p, 'Direccion', 'direccion', 'Dirección', 'Comuna', 'comuna', 'Address'),
+    photoUrl: getDriveThumbUrl(rawFoto, 400) || null,
+    coords: parseCoords(p),
+    competencia: getFieldCI(p, 'Competencia', 'competencia'),
+    comentario: getFieldCI(p, 'Comentario', 'comentario'),
+    promesa: getFieldCI(p, 'Promesa', 'promesa') || 'No promesado',
+    lugarPromesa: getFieldCI(p, 'LugarPromesa', 'lugarpromesa', 'lugar promesa', 'lugar'),
+  };
+}
+
+function loadPersistedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+const saved = loadPersistedState();
+let toastTimer = null;
+
+function createStore() {
+  const state = reactive({
+    // Auth
+    isAuthenticated: Boolean(saved?.isAuthenticated && saved?.staffPin),
+    staffPin: saved?.staffPin || '',
+    authMode: saved?.authMode === 'local' ? 'local' : 'backend',
+    authError: null,
+    isVerifyingPin: false,
+    legacyPinNotice: null,
+
+    // Pioneros
+    pioneros: Array.isArray(saved?.pioneros) ? saved.pioneros : [],
+    isLoading: false,
+    isSaving: false,
+    error: null,
+    lastSyncAt: saved?.lastSyncAt || null,
+
+    // Ciclo de Programa
+    ciclo: saved?.ciclo
+      ? {
+          ...INITIAL_CICLO(),
+          ...saved.ciclo,
+          porcentajeTotal: calcularPorcentajeCiclo(saved.ciclo),
+        }
+      : INITIAL_CICLO(),
+
+    // UI compartida
+    activeTab: 'dashboard',
+    toastMessage: '',
+    toastType: 'info',
+
+    // Getters computados
+    totalPioneros: computed(() => state.pioneros.length),
+    comunidades: computed(() => {
+      const set = new Set();
+      state.pioneros.forEach((p) => {
+        if (p.comunidad && p.comunidad.trim()) {
+          set.add(normalizarComunidad(p.comunidad));
+        }
+      });
+      return Array.from(set).sort((a, b) => a.localeCompare(b, 'es'));
+    }),
+    pionerosConMapa: computed(() =>
+      state.pioneros.filter(
+        (p) =>
+          Array.isArray(p.coords) &&
+          p.coords.length >= 2 &&
+          !Number.isNaN(Number(p.coords[0])) &&
+          !Number.isNaN(Number(p.coords[1]))
+      )
+    ),
+    pionerosPromesados: computed(
+      () =>
+        state.pioneros.filter((p) => {
+          const val = String(p.promesa || '').toLowerCase().trim();
+          return val !== '' && val !== 'no promesado' && val !== 'sin promesa' && val !== 'no';
+        }).length
+    ),
+
+    // Métodos de UI
+    setActiveTab(tab) {
+      const valid = ['dashboard', 'pioneros', 'ciclo', 'progresion', 'mapa'];
+      if (valid.includes(tab)) {
+        state.activeTab = tab;
+      }
+    },
+
+    showToast(msg, type = 'info', duration = 3000) {
+      state.toastMessage = msg;
+      state.toastType = type;
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        state.toastMessage = '';
+      }, duration);
+    },
+
+    clearError() {
+      state.error = null;
+    },
+
+    dismissLegacyNotice() {
+      state.legacyPinNotice = null;
+    },
+
+    // Métodos de Auth
+    async loginWithPin(pin) {
+      const cleanPin = String(pin || '').trim();
+      state.authError = null;
+
+      if (!cleanPin) {
+        state.authError = 'Ingresa el PIN del equipo para continuar.';
+        return { ok: false };
+      }
+
+      state.isVerifyingPin = true;
+      try {
+        const res = await verifyPinApi(cleanPin);
+
+        if (res.status === 'success' && res.valid) {
+          state.isAuthenticated = true;
+          state.staffPin = cleanPin;
+          state.authMode = 'backend';
+          state.legacyPinNotice = null;
+          state.authError = null;
+          state.syncAll();
+          return { ok: true, mode: 'backend' };
+        }
+
+        if (res.status === 'success' && !res.valid) {
+          state.authError = 'PIN incorrecto. Verifica con el equipo de la Avanzada.';
+          return { ok: false };
+        }
+
+        if (res.status === 'legacy') {
+          if (cleanPin === DEFAULT_LEGACY_PIN) {
+            state.isAuthenticated = true;
+            state.staffPin = cleanPin;
+            state.authMode = 'local';
+            state.legacyPinNotice =
+              'Acceso con PIN local activo. Despliega el nuevo backend/code.gs en Google Apps Script para validar el PIN en la nube.';
+            state.authError = null;
+            state.syncAll();
+            return { ok: true, mode: 'local' };
+          }
+          state.authError =
+            'PIN incorrecto. Además, el script de Google aún no tiene activo verifyPin (actualiza backend/code.gs).';
+          return { ok: false };
+        }
+
+        // Error de red
+        state.authError = res.message || 'No se pudo validar el PIN. Revisa tu conexión a internet.';
+        return { ok: false };
+      } finally {
+        state.isVerifyingPin = false;
+      }
+    },
+
+    logout() {
+      state.isAuthenticated = false;
+      state.staffPin = '';
+      state.authError = null;
+      state.legacyPinNotice = null;
+      state.activeTab = 'dashboard';
+      state.showToast('Sesión cerrada correctamente.', 'info', 2200);
+    },
+
+    // Métodos de Pioneros
+    async fetchPioneros() {
+      state.isLoading = true;
+      state.error = null;
+      try {
+        const rawList = await getPionerosApi(state.staffPin);
+        const mapped = rawList.map(mapRawPionero).filter(Boolean);
+        state.pioneros = mapped;
+        state.lastSyncAt = new Date().toISOString();
+        return mapped;
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.authError = 'Tu PIN ya no es válido. Ingresa nuevamente.';
+          state.logout();
+          return [];
+        }
+        console.error('[store] Error en fetchPioneros:', err);
+        state.error = 'No se pudieron cargar los datos de pioner@s.';
+        return state.pioneros;
+      } finally {
+        state.isLoading = false;
+      }
+    },
+
+    async savePionero(pionero) {
+      const prev = [...state.pioneros];
+      const normalized = {
+        ...pionero,
+        id: pionero.rut || pionero.id || `pionero-${Date.now()}`,
+        comunidad: pionero.comunidad ? normalizarComunidad(pionero.comunidad) : '',
+        photoUrl: pionero.photoUrl ? getDriveThumbUrl(pionero.photoUrl, 400) || pionero.photoUrl : null,
+      };
+
+      const targetKey = cleanRut(normalized.rut) || normalized.id;
+      const existsIdx = prev.findIndex(
+        (p) => (cleanRut(p.rut) && cleanRut(p.rut) === targetKey) || p.id === normalized.id
+      );
+
+      if (existsIdx >= 0) {
+        state.pioneros = prev.map((p, i) => (i === existsIdx ? { ...p, ...normalized } : p));
+      } else {
+        state.pioneros = [normalized, ...prev];
+      }
+
+      state.isSaving = true;
+      state.error = null;
+
+      try {
+        const res = await savePioneroApi(normalized, state.staffPin);
+        if (!res || res.success === false) {
+          throw new Error(res?.message || 'El servidor rechazó los datos.');
+        }
+        state.showToast('Ficha guardada en Google Sheets.', 'success');
+        return true;
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.logout();
+          return false;
+        }
+        console.error('[store] Error en savePionero:', err);
+        state.pioneros = prev;
+        state.error = 'No se pudo guardar en Google Sheets. Se restauró la versión anterior.';
+        state.showToast('Error al guardar la ficha.', 'error');
+        return false;
+      } finally {
+        state.isSaving = false;
+      }
+    },
+
+    async deletePionero(rutOrId) {
+      const prev = [...state.pioneros];
+      const target = prev.find(
+        (p) =>
+          p.id === rutOrId ||
+          p.rut === rutOrId ||
+          (cleanRut(p.rut) && cleanRut(p.rut) === cleanRut(rutOrId))
+      );
+      const rutToDelete = target?.rut || rutOrId;
+
+      state.pioneros = prev.filter((p) => p !== target && p.id !== rutOrId && p.rut !== rutOrId);
+      state.isSaving = true;
+      state.error = null;
+
+      try {
+        const res = await deletePioneroApi(rutToDelete, state.staffPin);
+        if (!res || res.success === false) {
+          throw new Error(res?.message || 'No se pudo eliminar.');
+        }
+        state.showToast('Registro eliminado de la planilla.', 'success');
+        return true;
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.logout();
+          return false;
+        }
+        console.error('[store] Error en deletePionero:', err);
+        state.pioneros = prev;
+        state.error = 'No se pudo eliminar el registro en Google Sheets.';
+        state.showToast('Error al eliminar registro.', 'error');
+        return false;
+      } finally {
+        state.isSaving = false;
+      }
+    },
+
+    async updateProgression(id, competencia, comentario, promesa, lugarPromesa, etapa) {
+      const prev = [...state.pioneros];
+      const target = prev.find((p) => p.id === id || p.rut === id);
+      if (!target) return false;
+
+      const updatedFields = {
+        competencia: competencia ?? target.competencia ?? '',
+        comentario: comentario ?? target.comentario ?? '',
+        promesa: promesa || target.promesa || 'No promesado',
+        lugarPromesa: lugarPromesa ?? target.lugarPromesa ?? '',
+        ...(etapa ? { etapa } : {}),
+      };
+
+      state.pioneros = prev.map((p) => (p.id === target.id ? { ...p, ...updatedFields } : p));
+      state.isSaving = true;
+      state.error = null;
+
+      try {
+        const res = await updateProgressionApi(
+          {
+            id: target.id,
+            rut: target.rut,
+            name: target.name,
+            etapa: updatedFields.etapa || target.etapa,
+            competencia: updatedFields.competencia,
+            comentario: updatedFields.comentario,
+            promesa: updatedFields.promesa,
+            lugarPromesa: updatedFields.lugarPromesa,
+          },
+          state.staffPin
+        );
+
+        if (!res || res.success === false) {
+          throw new Error(res?.message || 'Error al guardar progresión.');
+        }
+        state.showToast('Progresión actualizada.', 'success');
+        return true;
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.logout();
+          return false;
+        }
+        console.error('[store] Error en updateProgression:', err);
+        state.pioneros = prev;
+        state.error = 'No se pudo guardar la progresión en la planilla.';
+        state.showToast('Error al guardar progresión.', 'error');
+        return false;
+      } finally {
+        state.isSaving = false;
+      }
+    },
+
+    async uploadPhoto(file, nombre = '', rut = '') {
+      state.isSaving = true;
+      state.error = null;
+      try {
+        const base64 =
+          typeof file === 'string' && file.startsWith('data:image/')
+            ? file
+            : await compressImageToBase64(file, 640, 0.78);
+
+        const res = await uploadPhotoApi(base64, nombre, rut, state.staffPin);
+        const finalUrl = res?.url ? getDriveThumbUrl(res.url, 400) || res.url : '';
+
+        if (finalUrl && rut) {
+          const rutKey = cleanRut(rut);
+          state.pioneros = state.pioneros.map((p) =>
+            cleanRut(p.rut) === rutKey || p.id === rut ? { ...p, photoUrl: finalUrl } : p
+          );
+        }
+
+        if (finalUrl) {
+          state.showToast('Foto subida a Google Drive.', 'success');
+          return finalUrl;
+        }
+
+        throw new Error(res?.message || 'No se recibió URL de la foto.');
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.logout();
+          return null;
+        }
+        console.error('[store] Error en uploadPhoto:', err);
+        state.error = 'No se pudo subir la foto a Drive.';
+        state.showToast('Error al subir foto.', 'error');
+        return null;
+      } finally {
+        state.isSaving = false;
+      }
+    },
+
+    // Métodos del Ciclo de Programa
+    async fetchCiclo() {
+      try {
+        const data = await getCicloApi(state.staffPin);
+        const cicloArmado = {
+          faseActual: Number(data.faseActual) || 1,
+          enfasis: data.enfasis || 'Sin énfasis',
+          actividades: Array.isArray(data.actividades) ? data.actividades : [],
+          proyectos: Array.isArray(data.proyectos) ? data.proyectos : [],
+          servicios: Array.isArray(data.servicios) ? data.servicios : [],
+        };
+        cicloArmado.porcentajeTotal = calcularPorcentajeCiclo(cicloArmado);
+        state.ciclo = cicloArmado;
+        return cicloArmado;
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.logout();
+          return state.ciclo;
+        }
+        console.error('[store] Error en fetchCiclo:', err);
+        return state.ciclo;
+      }
+    },
+
+    async setCicloFase(faseActual) {
+      const prevFase = state.ciclo.faseActual;
+      state.ciclo = { ...state.ciclo, faseActual: Number(faseActual) || 1 };
+      try {
+        await setCicloFaseApi(state.ciclo.faseActual, state.staffPin);
+        state.showToast(`Fase ${state.ciclo.faseActual} guardada.`, 'success', 2000);
+      } catch (err) {
+        state.ciclo = { ...state.ciclo, faseActual: prevFase };
+        state.showToast('No se pudo actualizar la fase.', 'error');
+      }
+    },
+
+    async setEnfasis(enfasis) {
+      const prevEnfasis = state.ciclo.enfasis;
+      state.ciclo = { ...state.ciclo, enfasis: String(enfasis || '').trim() || 'Sin énfasis' };
+      try {
+        await setEnfasisApi(state.ciclo.enfasis, state.staffPin);
+        state.showToast('Énfasis actualizado.', 'success', 2000);
+      } catch (err) {
+        state.ciclo = { ...state.ciclo, enfasis: prevEnfasis };
+        state.showToast('No se pudo actualizar el énfasis.', 'error');
+      }
+    },
+
+    async addCicloItem(seccion, data) {
+      const estadoLimpio = data.estado ? String(data.estado).toLowerCase().trim() : 'pendiente';
+      const item = { ...data, estado: estadoLimpio, id: data.id || Date.now() };
+      const prevCiclo = { ...state.ciclo };
+
+      const nuevoCiclo = {
+        ...state.ciclo,
+        [seccion]: [item, ...(state.ciclo[seccion] || [])],
+      };
+      nuevoCiclo.porcentajeTotal = calcularPorcentajeCiclo(nuevoCiclo);
+      state.ciclo = nuevoCiclo;
+
+      try {
+        await saveCicloItemApi(seccion, item, state.staffPin);
+        state.showToast('Elemento agregado al ciclo.', 'success', 2200);
+        return item;
+      } catch (err) {
+        state.ciclo = prevCiclo;
+        state.showToast('Error al guardar elemento del ciclo.', 'error');
+        return null;
+      }
+    },
+
+    async updateCicloItem(seccion, id, data) {
+      const prevCiclo = { ...state.ciclo };
+      let itemActualizado = null;
+      const sanitized = { ...data };
+      if (sanitized.estado) {
+        sanitized.estado = String(sanitized.estado).toLowerCase().trim();
+      }
+
+      const nuevaLista = (state.ciclo[seccion] || []).map((i) => {
+        if (String(i.id) === String(id)) {
+          itemActualizado = { ...i, ...sanitized };
+          return itemActualizado;
+        }
+        return i;
+      });
+
+      if (!itemActualizado) return null;
+
+      const nuevoCiclo = { ...state.ciclo, [seccion]: nuevaLista };
+      nuevoCiclo.porcentajeTotal = calcularPorcentajeCiclo(nuevoCiclo);
+      state.ciclo = nuevoCiclo;
+
+      try {
+        await saveCicloItemApi(seccion, itemActualizado, state.staffPin);
+        return itemActualizado;
+      } catch (err) {
+        state.ciclo = prevCiclo;
+        state.showToast('No se pudo actualizar el elemento.', 'error');
+        return null;
+      }
+    },
+
+    async deleteCicloItem(seccion, id) {
+      const prevCiclo = { ...state.ciclo };
+      const nuevoCiclo = {
+        ...state.ciclo,
+        [seccion]: (state.ciclo[seccion] || []).filter((i) => String(i.id) !== String(id)),
+      };
+      nuevoCiclo.porcentajeTotal = calcularPorcentajeCiclo(nuevoCiclo);
+      state.ciclo = nuevoCiclo;
+
+      try {
+        await deleteCicloItemApi(seccion, id, state.staffPin);
+        state.showToast('Elemento eliminado del ciclo.', 'success', 2000);
+        return true;
+      } catch (err) {
+        state.ciclo = prevCiclo;
+        state.showToast('No se pudo eliminar el elemento.', 'error');
+        return false;
+      }
+    },
+
+    // Sincronización integral
+    async syncAll(silent = false) {
+      if (!state.isAuthenticated) return;
+      state.isLoading = true;
+      try {
+        const results = await Promise.allSettled([state.fetchPioneros(), state.fetchCiclo()]);
+        const anyRejected = results.some((r) => r.status === 'rejected');
+        if (!silent) {
+          if (anyRejected) {
+            state.showToast('Sincronización parcial. Revisa tu conexión.', 'error');
+          } else {
+            state.showToast('Datos actualizados desde Google Sheets.', 'success', 2400);
+          }
+        }
+      } finally {
+        state.isLoading = false;
+      }
+    },
+  });
+
+  // Persistencia reactiva en localStorage
+  watch(
+    () => ({
+      isAuthenticated: state.isAuthenticated,
+      staffPin: state.staffPin,
+      authMode: state.authMode,
+      pioneros: state.pioneros,
+      ciclo: state.ciclo,
+      lastSyncAt: state.lastSyncAt,
+    }),
+    (snapshot) => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+      } catch (err) {
+        console.warn('[store] No se pudo guardar en localStorage:', err);
+      }
+    },
+    { deep: true }
+  );
+
+  return state;
+}
+
+const storeInstance = createStore();
+
+export function useAppStore() {
+  return storeInstance;
+}
+
+export default useAppStore;

@@ -1,97 +1,276 @@
-// 1. PEGA AQUÍ LA MISMA URL QUE TIENES EN APP.JSX
-const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz7Rtgj3bb7IZtYMuF_x76aniwkjAnP4ZFHLBH91e_1gUuywJDd-RjGeM4BBkHFpIiL/exec";
+export const SCRIPT_URL =
+  import.meta.env.VITE_APPS_SCRIPT_URL ||
+  'https://script.google.com/macros/s/AKfycbz7Rtgj3bb7IZtYMuF_x76aniwkjAnP4ZFHLBH91e_1gUuywJDd-RjGeM4BBkHFpIiL/exec';
 
-
-export const getPioneros = async () => {
+async function parseJsonSafe(response) {
+  const text = await response.text();
   try {
-    const response = await fetch(`${GOOGLE_SCRIPT_URL}?action=getPioneros&t=${new Date().getTime()}`);
-    const data = await response.json();
-
-    // 🕵️ EL DETECTIVE: Vamos a ver qué nos manda Google en secreto
-    console.log("🕵️ DATOS FRESCOS DESDE GOOGLE:", data);
-
-    return data;
-  } catch (error) {
-    console.error("Error obteniendo pioneros:", error);
-    return [];
+    return JSON.parse(text);
+  } catch {
+    return { status: 'error', message: 'Respuesta no válida del servidor.', raw: text.slice(0, 200) };
   }
-};
+}
 
-export const savePionero = async (pionero) => {
+function assertAuthorized(data) {
+  if (data && (data.status === 'unauthorized' || data.code === 401)) {
+    const err = new Error(data.message || 'PIN inválido o sesión expirada.');
+    err.code = 'UNAUTHORIZED';
+    throw err;
+  }
+}
+
+async function getJson(params = {}) {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, val]) => {
+    if (val !== undefined && val !== null && val !== '') {
+      query.set(key, String(val));
+    }
+  });
+  query.set('t', String(Date.now()));
+
+  const response = await fetch(`${SCRIPT_URL}?${query.toString()}`, {
+    method: 'GET',
+    redirect: 'follow',
+  });
+  return parseJsonSafe(response);
+}
+
+/**
+ * Envío POST compatible con Google Apps Script y Safari iOS/Chrome sin preflight CORS.
+ * Usa text/plain;charset=utf-8 (NUNCA mode: 'no-cors').
+ */
+async function postJson(payload, pin = '') {
+  const response = await fetch(SCRIPT_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    redirect: 'follow',
+    body: JSON.stringify({ ...payload, pin: pin || '' }),
+  });
+  const data = await parseJsonSafe(response);
+  assertAuthorized(data);
+  return data;
+}
+
+/**
+ * Valida el PIN del staff contra Google Apps Script (?action=verifyPin&pin=...).
+ * Si el Apps Script desplegado aún no implementa verifyPin, devuelve status: 'legacy'.
+ */
+export async function verifyPinApi(pin) {
   try {
-    const datosParaGoogle = {
-      action: 'saveData',
-      nombre: pionero.name || '',
-      rut: pionero.rut || '',
-      fechaNacimiento: pionero.fechaNacimiento || '',
-      etapa: pionero.etapa || 'SENDERO',
-      comunidad: pionero.comunidad || '',
-      direccion: pionero.comuna || '',
-      correo: pionero.email || '',
-      telefono: pionero.telefono || '',
-      foto: pionero.photoUrl || '',
-      coords: pionero.coords || null
+    const data = await getJson({ action: 'verifyPin', pin: String(pin || '').trim() });
+
+    if (data && typeof data.valid === 'boolean') {
+      return {
+        status: 'success',
+        valid: data.valid,
+        message: data.message || '',
+      };
+    }
+
+    if (data && data.status === 'success' && data.data && typeof data.data.valid === 'boolean') {
+      return {
+        status: 'success',
+        valid: data.data.valid,
+        message: data.message || '',
+      };
+    }
+
+    if (data && (data.status === 'unauthorized' || data.code === 401)) {
+      return {
+        status: 'success',
+        valid: false,
+        message: data.message || 'PIN incorrecto.',
+      };
+    }
+
+    // Apps Script antiguo que aún no tiene action=verifyPin
+    return {
+      status: 'legacy',
+      valid: false,
+      message:
+        'El script de Google aún no tiene activo verifyPin. Despliega el nuevo backend/code.gs para validar en la nube.',
     };
-
-    const response = await fetch(GOOGLE_SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify(datosParaGoogle)
-    });
-
-    const result = await response.json();
-    return { success: result.status === 'success' };
   } catch (error) {
-    console.error("Error guardando datos:", error);
-    return { success: false };
+    console.error('[api] Error en verifyPinApi:', error);
+    return {
+      status: 'error',
+      valid: false,
+      message: 'No se pudo conectar con Google Apps Script. Revisa tu conexión.',
+    };
   }
-};
+}
 
-export const saveCiclo = async (datosCiclo) => {
-  try {
-    const response = await fetch(GOOGLE_SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'saveCiclo', ...datosCiclo })
-    });
-    const result = await response.json();
-    return { success: result.status === 'success' };
-  } catch (error) {
-    console.error("Error guardando ciclo:", error);
-    return { success: false };
+export async function getPionerosApi(pin = '') {
+  const data = await getJson({ action: 'getPioneros', pin });
+  assertAuthorized(data);
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data?.pioneros)) return data.pioneros;
+  return [];
+}
+
+export async function savePioneroApi(pionero, pin = '') {
+  const payload = {
+    action: 'saveData',
+    nombre: pionero.name || pionero.nombre || '',
+    rut: pionero.rut || '',
+    fechaNacimiento: pionero.fechaNacimiento || '',
+    etapa: pionero.etapa || 'SENDERO',
+    comunidad: pionero.comunidad || '',
+    direccion: pionero.comuna || pionero.direccion || '',
+    correo: pionero.email || pionero.correo || '',
+    telefono: pionero.telefono || '',
+    foto: pionero.photoUrl || pionero.foto || '',
+    coords: pionero.coords || null,
+    competencia: pionero.competencia || '',
+    comentario: pionero.comentario || '',
+    promesa: pionero.promesa || 'No promesado',
+    lugarPromesa: pionero.lugarPromesa || '',
+  };
+
+  const result = await postJson(payload, pin);
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}
+
+export async function deletePioneroApi(rut, pin = '') {
+  const rutLimpio = typeof rut === 'object' ? rut.rut || rut.id || '' : String(rut || '');
+  const result = await postJson({ action: 'deleteData', rut: rutLimpio }, pin);
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}
+
+export async function updateProgressionApi(payload, pin = '') {
+  const body = {
+    action: 'updateProgression',
+    id: payload.id || payload.rut || '',
+    rut: payload.rut || '',
+    name: payload.name || payload.nombre || '',
+    nombre: payload.nombre || payload.name || '',
+    etapa: payload.etapa || '',
+    competencia: payload.competencia || '',
+    comentario: payload.comentario || '',
+    promesa: payload.promesa || 'No promesado',
+    lugarPromesa: payload.lugarPromesa || '',
+  };
+
+  const result = await postJson(body, pin);
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}
+
+export async function uploadPhotoApi(base64, nombre, rut, pin = '') {
+  const result = await postJson(
+    {
+      action: 'uploadPhoto',
+      base64,
+      imagen_base64: base64,
+      nombre: nombre || '',
+      rut: rut || '',
+    },
+    pin
+  );
+
+  const url =
+    result.url ||
+    result.foto_url ||
+    result.photoUrl ||
+    result.data?.url ||
+    result.data?.foto_url ||
+    '';
+
+  return {
+    ...result,
+    url,
+    success: result.status === 'success' || Boolean(url),
+  };
+}
+
+function normalizeCicloResponse(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+
+  // Formato nuevo code.gs: { status: 'success', data: { faseActual, enfasis, actividades, proyectos, servicios } }
+  const d = raw.data && typeof raw.data === 'object' ? raw.data : raw;
+  if (Array.isArray(d.actividades) || Array.isArray(d.proyectos) || Array.isArray(d.servicios)) {
+    return {
+      faseActual: Number(d.faseActual) || 1,
+      enfasis: d.enfasis || 'Sin énfasis',
+      actividades: Array.isArray(d.actividades) ? d.actividades : [],
+      proyectos: Array.isArray(d.proyectos) ? d.proyectos : [],
+      servicios: Array.isArray(d.servicios) ? d.servicios : [],
+    };
   }
-};
 
-export const saveProgresion = async (datosProgresion) => {
-  try {
-    const response = await fetch(GOOGLE_SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify({
-        action: 'saveProgresion',
-        nombre: datosProgresion.nombre || datosProgresion.name || "Sin nombre",
-        competencia: datosProgresion.competencia || "N/A",
-        comentario: datosProgresion.comentario || ""
-      })
-    });
-    const result = await response.json();
-    return { success: result.status === 'success' };
-  } catch (error) {
-    console.error("Error guardando progresión:", error);
-    return { success: false };
+  // Formato legacy Sheets: { config: { faseActual, enfasis }, items: [...] }
+  if (Array.isArray(raw.items)) {
+    const items = raw.items;
+    return {
+      faseActual: Number(raw.config?.faseActual) || 1,
+      enfasis: raw.config?.enfasis || 'Sin énfasis',
+      actividades: items.filter((i) => i.seccion === 'actividades' || i.seccion === 'actividad'),
+      proyectos: items.filter((i) => i.seccion === 'proyectos' || i.seccion === 'proyecto'),
+      servicios: items.filter((i) => i.seccion === 'servicios' || i.seccion === 'servicio'),
+    };
   }
-};
 
-// Agrega esta función al final de tu archivo api.js
-export const deletePioneroApi = async (rut) => {
-  const rutLimpio = typeof rut === 'object' ? rut.rut : rut;
+  return null;
+}
 
-  try {
-    const response = await fetch(GOOGLE_SCRIPT_URL, {
-      method: 'POST',
-      body: JSON.stringify({ action: 'deleteData', rut: rutLimpio })
-    });
+export async function getCicloApi(pin = '') {
+  const primary = await getJson({ action: 'getCiclo', pin });
+  assertAuthorized(primary);
+  const parsedPrimary = normalizeCicloResponse(primary);
+  if (parsedPrimary) return parsedPrimary;
 
-    return await response.json();
-  } catch (error) {
-    console.error("Error al borrar:", error);
-    return { status: 'error' };
-  }
-};
+  // Fallback para despliegues legacy que esperan ?type=ciclo
+  const legacy = await getJson({ type: 'ciclo', pin });
+  assertAuthorized(legacy);
+  const parsedLegacy = normalizeCicloResponse(legacy);
+  if (parsedLegacy) return parsedLegacy;
+
+  return {
+    faseActual: 1,
+    enfasis: 'Sin énfasis',
+    actividades: [],
+    proyectos: [],
+    servicios: [],
+  };
+}
+
+export async function saveCicloItemApi(seccion, item, pin = '') {
+  const result = await postJson({ action: 'saveCicloItem', seccion, item }, pin);
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}
+
+export async function deleteCicloItemApi(seccion, id, pin = '') {
+  const result = await postJson({ action: 'deleteCicloItem', seccion, id }, pin);
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}
+
+export async function setCicloFaseApi(faseActual, pin = '') {
+  const result = await postJson({ action: 'setCicloFase', faseActual }, pin);
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}
+
+export async function setEnfasisApi(enfasis, pin = '') {
+  const result = await postJson({ action: 'setEnfasis', enfasis }, pin);
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}

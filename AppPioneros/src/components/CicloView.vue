@@ -1,0 +1,1091 @@
+<template>
+  <section class="ciclo-view" aria-labelledby="ciclo-phase-title">
+    <!-- Tarjeta superior degradado índigo (#4B0082 -> #7B1FA2) -->
+    <article class="ciclo-banner mb-3">
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+        <div>
+          <p class="ciclo-stage-label tabular-nums">Etapa {{ faseActual }} de 6</p>
+          <h1 id="ciclo-phase-title" class="ciclo-banner-title mt-1">
+            {{ faseActualNombre }}
+          </h1>
+          <p class="ciclo-banner-meta mt-2 tabular-nums">
+            {{ totalItems }} {{ totalItems === 1 ? 'ítem registrado' : 'ítems registrados' }} · {{ completadosCount }} completados · {{ enCursoCount }} en curso
+          </p>
+        </div>
+
+        <div class="ciclo-pct-block text-sm-end">
+          <span class="ciclo-pct-number tabular-nums">{{ store.ciclo.porcentajeTotal }}%</span>
+          <p class="ciclo-pct-caption">Avance del ciclo</p>
+        </div>
+      </div>
+
+      <div
+        class="ciclo-banner-track mt-3"
+        role="progressbar"
+        :aria-valuenow="store.ciclo.porcentajeTotal"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-label="Porcentaje total del ciclo"
+      >
+        <div
+          class="ciclo-banner-fill"
+          :style="{ width: `${store.ciclo.porcentajeTotal}%` }"
+        ></div>
+      </div>
+    </article>
+
+    <!-- Línea de tiempo horizontal interactiva de 6 pasos -->
+    <article class="app-card p-3 p-md-4 mb-3">
+      <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+        <h2 class="section-heading">Línea de tiempo del ciclo</h2>
+        <span class="text-sm-app text-muted-app">Toca una fase para activarla</span>
+      </div>
+
+      <div class="timeline-wrap" role="list" aria-label="Fases del ciclo de programa">
+        <div class="timeline-line-bg" aria-hidden="true"></div>
+        <div
+          class="timeline-line-active"
+          aria-hidden="true"
+          :style="{ width: `${((faseActual - 1) / 6) * 100}%` }"
+        ></div>
+
+        <button
+          v-for="(fase, idx) in FASES_OFICIALES"
+          :key="fase"
+          type="button"
+          class="timeline-step"
+          :class="{
+            'is-completed': idx + 1 < faseActual,
+            'is-current': idx + 1 === faseActual,
+          }"
+          :aria-current="idx + 1 === faseActual ? 'step' : undefined"
+          :aria-label="`Fase ${idx + 1}: ${fase}`"
+          @click="selectFase(idx + 1)"
+        >
+          <span class="timeline-dot tabular-nums">
+            <i v-if="idx + 1 < faseActual" class="fa-solid fa-check" aria-hidden="true"></i>
+            <span v-else>{{ idx + 1 }}</span>
+          </span>
+          <span class="timeline-label-short">{{ FASES_CORTAS[idx] }}</span>
+          <span class="timeline-label-full">{{ fase }}</span>
+        </button>
+      </div>
+    </article>
+
+    <!-- Tarjeta de Énfasis del ciclo -->
+    <article class="app-card enfasis-card p-3 p-md-4 mb-4">
+      <div class="d-flex align-items-start justify-content-between gap-3">
+        <div class="d-flex align-items-start gap-3 min-w-0">
+          <div class="enfasis-icon" aria-hidden="true">
+            <i class="fa-solid fa-star"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 class="section-heading">Énfasis del ciclo</h2>
+            <p class="enfasis-text mt-1">
+              {{ store.ciclo.enfasis || 'Sin énfasis' }}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn-app btn-app-soft btn-app-sm flex-shrink-0"
+          @click="openEnfasisModal"
+        >
+          <i class="fa-solid fa-pen" aria-hidden="true"></i>
+          <span>Editar</span>
+        </button>
+      </div>
+    </article>
+
+    <!-- Encabezado de secciones + CTA principal -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h2 class="section-heading">Planificación del ciclo</h2>
+        <p class="text-sm-app text-muted-app mt-1">
+          Toca el estado para actualizarlo rápido o abre un ítem para editarlo.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-app btn-app-primary"
+        @click="openCreateModal('actividades')"
+      >
+        <i class="fa-solid fa-plus" aria-hidden="true"></i>
+        <span>Nuevo ítem</span>
+      </button>
+    </div>
+
+    <!-- 3 secciones desplegables / acordeones: Actividades, Proyectos, Servicios -->
+    <div class="d-flex flex-column gap-3">
+      <article
+        v-for="sec in SECCIONES"
+        :key="sec.key"
+        class="app-card section-accordion"
+      >
+        <div class="accordion-header-bar">
+          <button
+            type="button"
+            class="accordion-trigger"
+            :aria-expanded="openSections[sec.key]"
+            @click="toggleSection(sec.key)"
+          >
+            <span class="accordion-icon" :class="sec.iconClass" aria-hidden="true">
+              <i class="fa-solid" :class="sec.icon"></i>
+            </span>
+            <span class="accordion-title-group">
+              <span class="accordion-title">{{ sec.label }}</span>
+              <span class="text-sm-app text-muted-app tabular-nums">
+                {{ getItems(sec.key).length }} {{ getItems(sec.key).length === 1 ? 'ítem' : 'ítems' }}
+              </span>
+            </span>
+            <i
+              class="fa-solid fa-chevron-down accordion-chevron"
+              :class="{ 'is-rotated': openSections[sec.key] }"
+              aria-hidden="true"
+            ></i>
+          </button>
+
+          <button
+            type="button"
+            class="btn-app btn-app-ghost btn-app-icon ms-2 flex-shrink-0"
+            :aria-label="`Agregar ítem en ${sec.label}`"
+            :title="`Agregar en ${sec.label}`"
+            @click="openCreateModal(sec.key)"
+          >
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <div v-if="openSections[sec.key]" class="accordion-body">
+          <p v-if="getItems(sec.key).length === 0" class="text-sm-app text-muted-app py-3 px-3">
+            Aún no hay elementos en {{ sec.label.toLowerCase() }}.
+          </p>
+
+          <ul v-else class="ciclo-item-list">
+            <li
+              v-for="item in getItems(sec.key)"
+              :key="item.id"
+              class="ciclo-item-row"
+            >
+              <button
+                type="button"
+                class="ciclo-item-main"
+                @click="openEditModal(sec.key, item)"
+              >
+                <span class="ciclo-item-title">
+                  {{ item.titulo || item.nombre || 'Sin título' }}
+                </span>
+
+                <span v-if="item.descripcion" class="ciclo-item-desc">
+                  {{ item.descripcion }}
+                </span>
+
+                <span
+                  v-if="item.fecha || item.responsable"
+                  class="ciclo-item-meta"
+                >
+                  <span v-if="item.fecha" class="tabular-nums">
+                    <i class="fa-solid fa-calendar me-1" aria-hidden="true"></i>
+                    {{ formatDateLabel(item.fecha) }}
+                  </span>
+                  <span v-if="item.responsable">
+                    <i class="fa-solid fa-user me-1" aria-hidden="true"></i>
+                    {{ item.responsable }}
+                  </span>
+                </span>
+              </button>
+
+              <div class="ciclo-item-actions">
+                <button
+                  type="button"
+                  class="status-semantic status-btn"
+                  :class="getStatusMeta(item.estado).className"
+                  title="Tocar para cambiar estado"
+                  :aria-label="`Estado actual: ${getStatusMeta(item.estado).label}. Toca para cambiar.`"
+                  @click.stop="cycleEstado(sec.key, item)"
+                >
+                  <i class="fa-solid" :class="getStatusMeta(item.estado).icon" aria-hidden="true"></i>
+                  <span>{{ getStatusMeta(item.estado).label }}</span>
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </article>
+    </div>
+
+    <!-- Modal de edición de Énfasis -->
+    <Teleport to="body">
+      <div
+        v-if="showEnfasisModal"
+        class="app-modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-enfasis-title"
+        @click.self="closeEnfasisModal"
+      >
+        <div class="app-modal-panel">
+          <div class="app-modal-header">
+            <h2 id="modal-enfasis-title" class="text-heading-app">Editar énfasis del ciclo</h2>
+            <button
+              type="button"
+              class="btn-app btn-app-ghost btn-app-icon"
+              aria-label="Cerrar modal de énfasis"
+              @click="closeEnfasisModal"
+            >
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <form class="modal-form" @submit.prevent="saveEnfasis">
+            <div class="app-modal-body">
+              <label for="enfasis-input" class="label-app">
+                Énfasis o foco principal del ciclo
+              </label>
+              <textarea
+                id="enfasis-input"
+                v-model="enfasisDraft"
+                class="textarea-app"
+                rows="3"
+                placeholder="Ej. Fortalecer la vida en naturaleza y el servicio comunitario."
+                required
+              ></textarea>
+            </div>
+
+            <div class="app-modal-footer">
+              <button
+                type="button"
+                class="btn-app btn-app-ghost"
+                @click="closeEnfasisModal"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                class="btn-app btn-app-primary"
+                :disabled="isSubmitting"
+              >
+                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                <span>{{ isSubmitting ? 'Guardando...' : 'Guardar énfasis' }}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Modal de crear / editar / eliminar ítem del ciclo -->
+    <Teleport to="body">
+      <div
+        v-if="showItemModal"
+        class="app-modal-backdrop"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-item-title"
+        @click.self="closeItemModal"
+      >
+        <div class="app-modal-panel">
+          <div class="app-modal-header">
+            <h2 id="modal-item-title" class="text-heading-app">
+              {{ itemModalMode === 'edit' ? 'Detalle del ítem' : 'Nuevo ítem del ciclo' }}
+            </h2>
+            <button
+              type="button"
+              class="btn-app btn-app-ghost btn-app-icon"
+              aria-label="Cerrar modal de ítem"
+              @click="closeItemModal"
+            >
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+
+          <form class="modal-form" @submit.prevent="saveItem">
+            <div class="app-modal-body d-flex flex-column gap-3">
+              <div>
+                <label for="item-seccion" class="label-app">Sección</label>
+                <select
+                  id="item-seccion"
+                  v-model="itemForm.seccion"
+                  class="select-app"
+                  :disabled="itemModalMode === 'edit'"
+                >
+                  <option v-for="sec in SECCIONES" :key="sec.key" :value="sec.key">
+                    {{ sec.label }}
+                  </option>
+                </select>
+              </div>
+
+              <div>
+                <label for="item-titulo" class="label-app">Título</label>
+                <input
+                  id="item-titulo"
+                  v-model="itemForm.titulo"
+                  type="text"
+                  class="input-app"
+                  placeholder="Ej. Campamento de otoño"
+                  required
+                />
+              </div>
+
+              <div>
+                <span class="label-app">Estado</span>
+                <div class="app-segmented w-100 status-segmented" role="radiogroup" aria-label="Estado del ítem">
+                  <button
+                    v-for="est in ESTADOS"
+                    :key="est.key"
+                    type="button"
+                    role="radio"
+                    :aria-checked="itemForm.estado === est.key"
+                    class="app-segmented-btn flex-grow-1"
+                    :class="{ 'is-active': itemForm.estado === est.key }"
+                    @click="itemForm.estado = est.key"
+                  >
+                    {{ est.label }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-12 col-sm-6">
+                  <label for="item-fecha" class="label-app">Fecha</label>
+                  <input
+                    id="item-fecha"
+                    v-model="itemForm.fecha"
+                    type="date"
+                    class="input-app tabular-nums"
+                  />
+                </div>
+                <div class="col-12 col-sm-6">
+                  <label for="item-responsable" class="label-app">Responsable</label>
+                  <input
+                    id="item-responsable"
+                    v-model="itemForm.responsable"
+                    type="text"
+                    class="input-app"
+                    placeholder="Nombre o comunidad"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label for="item-descripcion" class="label-app">Descripción</label>
+                <textarea
+                  id="item-descripcion"
+                  v-model="itemForm.descripcion"
+                  class="textarea-app"
+                  rows="3"
+                  placeholder="Detalles, objetivos o acuerdos importantes"
+                ></textarea>
+              </div>
+
+              <div
+                v-if="itemModalMode === 'edit' && confirmDelete"
+                class="delete-confirm-bar d-flex flex-wrap align-items-center justify-content-between gap-2 p-3"
+              >
+                <span class="text-sm-app fw-semibold">
+                  ¿Eliminar este ítem del ciclo?
+                </span>
+                <div class="d-flex align-items-center gap-2">
+                  <button
+                    type="button"
+                    class="btn-app btn-app-ghost btn-app-sm"
+                    @click="confirmDelete = false"
+                  >
+                    No
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-app btn-app-danger btn-app-sm"
+                    :disabled="isSubmitting"
+                    @click="deleteCurrentItem"
+                  >
+                    Sí, eliminar
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="app-modal-footer justify-content-between">
+              <div>
+                <button
+                  v-if="itemModalMode === 'edit' && !confirmDelete"
+                  type="button"
+                  class="btn-app btn-app-danger btn-app-sm"
+                  @click="confirmDelete = true"
+                >
+                  <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                  <span>Eliminar</span>
+                </button>
+              </div>
+
+              <div class="d-flex align-items-center gap-2">
+                <button
+                  type="button"
+                  class="btn-app btn-app-ghost"
+                  @click="closeItemModal"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  class="btn-app btn-app-primary"
+                  :disabled="isSubmitting"
+                >
+                  <i class="fa-solid fa-check" aria-hidden="true"></i>
+                  <span>{{ isSubmitting ? 'Guardando...' : 'Guardar' }}</span>
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </Teleport>
+  </section>
+</template>
+
+<script setup>
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
+import { useAppStore } from '../stores/useAppStore';
+
+const store = useAppStore();
+
+const FASES_OFICIALES = [
+  'Diagnóstico',
+  'Énfasis',
+  'Elección',
+  'Planificación',
+  'Ejecución',
+  'Evaluación',
+];
+
+const FASES_CORTAS = ['Diag.', 'Énf.', 'Elecc.', 'Planif.', 'Ejec.', 'Eval.'];
+
+const SECCIONES = [
+  { key: 'actividades', label: 'Actividades', icon: 'fa-calendar-check', iconClass: 'icon-indigo' },
+  { key: 'proyectos', label: 'Proyectos', icon: 'fa-rocket', iconClass: 'icon-gold' },
+  { key: 'servicios', label: 'Servicios', icon: 'fa-hand-holding-heart', iconClass: 'icon-purple' },
+];
+
+const ESTADOS = [
+  { key: 'pendiente', label: 'Pendiente', className: 'status-semantic-neutral', icon: 'fa-clock' },
+  { key: 'en_curso', label: 'En curso', className: 'status-semantic-gold', icon: 'fa-hourglass-half' },
+  { key: 'completado', label: 'Completado', className: 'status-semantic-success', icon: 'fa-circle-check' },
+];
+
+const openSections = reactive({
+  actividades: true,
+  proyectos: true,
+  servicios: true,
+});
+
+const showEnfasisModal = ref(false);
+const enfasisDraft = ref('');
+
+const showItemModal = ref(false);
+const itemModalMode = ref('create');
+const confirmDelete = ref(false);
+const isSubmitting = ref(false);
+
+const itemForm = reactive({
+  id: null,
+  seccion: 'actividades',
+  titulo: '',
+  descripcion: '',
+  fecha: '',
+  responsable: '',
+  estado: 'pendiente',
+});
+
+const faseActual = computed(() => {
+  const n = Number(store.ciclo?.faseActual) || 1;
+  return Math.min(6, Math.max(1, n));
+});
+
+const faseActualNombre = computed(() => FASES_OFICIALES[faseActual.value - 1] || FASES_OFICIALES[0]);
+
+const allItems = computed(() => [
+  ...(store.ciclo?.actividades || []),
+  ...(store.ciclo?.proyectos || []),
+  ...(store.ciclo?.servicios || []),
+]);
+
+const totalItems = computed(() => allItems.value.length);
+
+const completadosCount = computed(
+  () => allItems.value.filter((item) => normalizeEstado(item.estado) === 'completado').length
+);
+
+const enCursoCount = computed(
+  () => allItems.value.filter((item) => normalizeEstado(item.estado) === 'en_curso').length
+);
+
+function getItems(seccion) {
+  return Array.isArray(store.ciclo?.[seccion]) ? store.ciclo[seccion] : [];
+}
+
+function normalizeEstado(raw) {
+  const val = String(raw || '').toLowerCase().trim();
+  if (val === 'completado' || val === 'completada') return 'completado';
+  if (val === 'en_curso' || val === 'en curso' || val === 'en proceso') return 'en_curso';
+  return 'pendiente';
+}
+
+function getStatusMeta(rawEstado) {
+  const key = normalizeEstado(rawEstado);
+  return ESTADOS.find((e) => e.key === key) || ESTADOS[0];
+}
+
+function formatDateLabel(rawDate) {
+  if (!rawDate) return '';
+  const text = String(rawDate).trim();
+  const match = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (match) {
+    return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  return text;
+}
+
+function selectFase(numero) {
+  if (numero === faseActual.value) return;
+  store.setCicloFase(numero);
+}
+
+function toggleSection(key) {
+  openSections[key] = !openSections[key];
+}
+
+async function cycleEstado(seccion, item) {
+  const current = normalizeEstado(item.estado);
+  const idx = ESTADOS.findIndex((e) => e.key === current);
+  const next = ESTADOS[(idx + 1) % ESTADOS.length].key;
+  await store.updateCicloItem(seccion, item.id, { estado: next });
+}
+
+function openEnfasisModal() {
+  enfasisDraft.value = store.ciclo?.enfasis === 'Sin énfasis' ? '' : (store.ciclo?.enfasis || '');
+  showEnfasisModal.value = true;
+}
+
+function closeEnfasisModal() {
+  showEnfasisModal.value = false;
+}
+
+async function saveEnfasis() {
+  isSubmitting.value = true;
+  try {
+    await store.setEnfasis(enfasisDraft.value);
+    showEnfasisModal.value = false;
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+function openCreateModal(seccion = 'actividades') {
+  itemModalMode.value = 'create';
+  confirmDelete.value = false;
+  itemForm.id = null;
+  itemForm.seccion = seccion;
+  itemForm.titulo = '';
+  itemForm.descripcion = '';
+  itemForm.fecha = '';
+  itemForm.responsable = '';
+  itemForm.estado = 'pendiente';
+  showItemModal.value = true;
+}
+
+function openEditModal(seccion, item) {
+  itemModalMode.value = 'edit';
+  confirmDelete.value = false;
+  itemForm.id = item.id;
+  itemForm.seccion = seccion;
+  itemForm.titulo = item.titulo || item.nombre || '';
+  itemForm.descripcion = item.descripcion || '';
+  itemForm.fecha = item.fecha ? String(item.fecha).slice(0, 10) : '';
+  itemForm.responsable = item.responsable || '';
+  itemForm.estado = normalizeEstado(item.estado);
+  showItemModal.value = true;
+}
+
+function closeItemModal() {
+  showItemModal.value = false;
+  confirmDelete.value = false;
+}
+
+async function saveItem() {
+  const tituloLimpio = itemForm.titulo.trim();
+  if (!tituloLimpio) return;
+
+  isSubmitting.value = true;
+  try {
+    const payload = {
+      titulo: tituloLimpio,
+      descripcion: itemForm.descripcion.trim(),
+      fecha: itemForm.fecha.trim(),
+      responsable: itemForm.responsable.trim(),
+      estado: itemForm.estado,
+    };
+
+    if (itemModalMode.value === 'edit' && itemForm.id !== null) {
+      const updated = await store.updateCicloItem(itemForm.seccion, itemForm.id, payload);
+      if (updated) {
+        store.showToast('Ítem actualizado.', 'success', 2000);
+        closeItemModal();
+      }
+    } else {
+      const created = await store.addCicloItem(itemForm.seccion, payload);
+      if (created) {
+        openSections[itemForm.seccion] = true;
+        closeItemModal();
+      }
+    }
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+async function deleteCurrentItem() {
+  if (itemForm.id === null) return;
+  isSubmitting.value = true;
+  try {
+    const ok = await store.deleteCicloItem(itemForm.seccion, itemForm.id);
+    if (ok) {
+      closeItemModal();
+    }
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
+function handleKeydown(event) {
+  if (event.key !== 'Escape') return;
+  if (showItemModal.value) {
+    closeItemModal();
+  } else if (showEnfasisModal.value) {
+    closeEnfasisModal();
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', handleKeydown);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeydown);
+});
+</script>
+
+<style scoped>
+.min-w-0 {
+  min-width: 0;
+}
+
+.modal-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ciclo-banner {
+  background: linear-gradient(135deg, #4B0082 0%, #7B1FA2 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 215, 0, 0.28);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  padding: 1.35rem;
+}
+
+@media (min-width: 768px) {
+  .ciclo-banner {
+    padding: 1.65rem 1.75rem;
+  }
+}
+
+.ciclo-stage-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: rgba(255, 248, 220, 0.9);
+}
+
+.ciclo-banner-title {
+  color: #FFFFFF;
+  font-size: clamp(1.55rem, 1.3rem + 1vw, 2.15rem);
+  font-weight: 800;
+}
+
+.ciclo-banner-meta {
+  font-size: var(--text-sm);
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.ciclo-pct-number {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 1.75rem + 1.2vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #FFD700;
+}
+
+.ciclo-pct-caption {
+  font-size: var(--text-sm);
+  color: rgba(255, 248, 220, 0.84);
+  margin-top: 0.2rem;
+}
+
+.ciclo-banner-track {
+  width: 100%;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.ciclo-banner-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #FFD700 0%, #FFF2A6 100%);
+  transition: width 360ms var(--ease-out);
+}
+
+.section-heading {
+  font-size: var(--text-heading);
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+/* Línea de tiempo de 6 pasos */
+.timeline-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.25rem;
+  padding-top: 0.25rem;
+}
+
+.timeline-line-bg,
+.timeline-line-active {
+  position: absolute;
+  top: 23px;
+  left: calc(100% / 12);
+  height: 3px;
+  border-radius: var(--radius-pill);
+  pointer-events: none;
+}
+
+.timeline-line-bg {
+  right: calc(100% / 12);
+  background: var(--border);
+}
+
+.timeline-line-active {
+  max-width: calc(100% - (100% / 6));
+  background: linear-gradient(90deg, var(--indigo-main) 0%, var(--gold-main) 100%);
+  transition: width 320ms var(--ease-out);
+}
+
+.timeline-step {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0.1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  color: var(--text-muted);
+  transition: color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+
+.timeline-step:active {
+  transform: scale(0.96);
+}
+
+.timeline-step:focus-visible {
+  outline: 2px solid var(--gold-main);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.timeline-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  transition: background-color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.timeline-step.is-completed .timeline-dot {
+  background: var(--indigo-accent);
+  border-color: var(--indigo-accent);
+  color: #FFFFFF;
+}
+
+.timeline-step.is-current .timeline-dot {
+  background: var(--gold-bright);
+  border-color: var(--indigo-main);
+  color: var(--indigo-deep);
+  box-shadow: 0 0 0 4px rgba(230, 184, 0, 0.26);
+}
+
+.timeline-step.is-current {
+  color: var(--indigo-deep);
+}
+
+.timeline-label-short,
+.timeline-label-full {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.timeline-label-full {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .timeline-label-short {
+    display: none;
+  }
+
+  .timeline-label-full {
+    display: inline;
+  }
+}
+
+/* Tarjeta Énfasis */
+.enfasis-card {
+  border-left: 4px solid var(--gold-main);
+}
+
+.enfasis-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  color: var(--gold-dark);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.enfasis-text {
+  color: var(--text-main);
+  font-size: var(--text-body);
+  word-break: break-word;
+}
+
+/* Acordeones de secciones */
+.section-accordion {
+  overflow: hidden;
+}
+
+.accordion-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+}
+
+.accordion-trigger {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0.25rem 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.accordion-trigger:focus-visible {
+  outline: 2px solid var(--gold-main);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.accordion-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.icon-indigo {
+  background: var(--surface-soft);
+  color: var(--indigo-main);
+}
+
+.icon-gold {
+  background: var(--gold-soft);
+  color: var(--gold-dark);
+}
+
+.icon-purple {
+  background: #F3ECFA;
+  color: var(--indigo-light);
+}
+
+.accordion-title-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.accordion-title {
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.accordion-chevron {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+
+.accordion-chevron.is-rotated {
+  transform: rotate(180deg);
+}
+
+.accordion-body {
+  border-top: 1px solid var(--border);
+}
+
+.ciclo-item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ciclo-item-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-top: 1px solid var(--border);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.ciclo-item-row:first-child {
+  border-top: 0;
+}
+
+@media (hover: hover) {
+  .ciclo-item-row:hover {
+    background: var(--bg-app);
+  }
+}
+
+.ciclo-item-main {
+  flex: 1 1 220px;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  cursor: pointer;
+}
+
+.ciclo-item-main:focus-visible {
+  outline: 2px solid var(--gold-main);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.ciclo-item-title {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--text-main);
+  word-break: break-word;
+}
+
+.ciclo-item-desc {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ciclo-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+}
+
+.ciclo-item-actions {
+  flex-shrink: 0;
+}
+
+.status-btn {
+  border: 1px solid transparent;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out);
+}
+
+.status-btn:hover {
+  border-color: currentColor;
+}
+
+.status-btn:active {
+  transform: scale(0.97);
+}
+
+.status-btn:focus-visible {
+  outline: 2px solid var(--gold-main);
+  outline-offset: 2px;
+}
+
+.status-segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.delete-confirm-bar {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid rgba(180, 35, 24, 0.24);
+  border-radius: var(--radius-sm);
+}
+</style>

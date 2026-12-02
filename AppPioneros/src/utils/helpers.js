@@ -1,50 +1,169 @@
-// Calcula edad exacta desde "DD/MM/YYYY" o "YYYY-MM-DD" (nativo HTML date)
-export const calcularEdad = (fechaStr) => {
+/**
+ * Calcula edad exacta desde "YYYY-MM-DD", "DD/MM/YYYY" o fecha ISO de Google Sheets.
+ * @param {string|Date} fechaStr
+ * @returns {number}
+ */
+export function calcularEdad(fechaStr) {
   if (!fechaStr) return 0;
-  let fechaNac;
-  if (fechaStr.includes('-') && fechaStr.indexOf('-') === 4) {
-    // Formato YYYY-MM-DD (input type="date")
-    const [y, m, d] = fechaStr.split('-').map(Number);
-    fechaNac = new Date(y, m - 1, d);
-  } else if (fechaStr.includes('/')) {
-    // Formato DD/MM/YYYY (legacy Sheets)
-    const [d, m, y] = fechaStr.split('/').map(Number);
-    fechaNac = new Date(y, m - 1, d);
+
+  let fechaNac = null;
+
+  if (fechaStr instanceof Date) {
+    fechaNac = fechaStr;
   } else {
-    return 0;
+    const raw = String(fechaStr).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
+      const [y, m, d] = raw.slice(0, 10).split('-').map(Number);
+      fechaNac = new Date(y, m - 1, d);
+    } else if (raw.includes('/')) {
+      const parts = raw.split('/').map(Number);
+      if (parts.length === 3) {
+        const [d, m, y] = parts;
+        fechaNac = new Date(y, m - 1, d);
+      }
+    } else {
+      const parsed = new Date(raw);
+      if (!Number.isNaN(parsed.getTime())) fechaNac = parsed;
+    }
   }
+
+  if (!fechaNac || Number.isNaN(fechaNac.getTime())) return 0;
+
   const hoy = new Date();
   let edad = hoy.getFullYear() - fechaNac.getFullYear();
   const m = hoy.getMonth() - fechaNac.getMonth();
-  if (m < 0 || (m === 0 && hoy.getDate() < fechaNac.getDate())) edad--;
-  return isNaN(edad) ? 0 : Math.max(0, edad);
-};
-
-// Formatea input de fecha a DD/MM/YYYY automáticamente
-export const formatFechaString = (value) => {
-  const dt = value.replace(/\D/g, '');
-  let f = dt;
-  if (dt.length > 2 && dt.length <= 4) f = `${dt.slice(0,2)}/${dt.slice(2)}`;
-  else if (dt.length > 4) f = `${dt.slice(0,2)}/${dt.slice(2,4)}/${dt.slice(4,8)}`;
-  return f;
-};
-
-// Abre WhatsApp — usa window.open con _system para que Capacitor lo intercepte
-// El número se limpia: se eliminan todos los caracteres no numéricos (incluido '+')
-export const openWhatsApp = (telefono) => {
-  if (!telefono) return;
-  const num = String(telefono).replace(/\D/g, ''); // Quita '+', espacios, guiones, etc.
-  window.open(`https://wa.me/${num}`, '_system');
-};
-
-// Abre Google Maps con coordenadas [lat, lng] o dirección string
-// window.open con '_system' permite que Capacitor lo abra en la app nativa de mapas
-export const openMaps = (coordsOrAddress) => {
-  if (!coordsOrAddress) return;
-  if (Array.isArray(coordsOrAddress)) {
-    window.open(`https://maps.google.com/?q=${coordsOrAddress[0]},${coordsOrAddress[1]}`, '_system');
-  } else {
-    window.open(`https://maps.google.com/?q=${encodeURIComponent(coordsOrAddress)}`, '_system');
+  if (m < 0 || (m === 0 && hoy.getDate() < fechaNac.getDate())) {
+    edad -= 1;
   }
-};
+  return Number.isNaN(edad) ? 0 : Math.max(0, edad);
+}
 
+/**
+ * Formatea un RUT chileno (ej: "21345678k" -> "21.345.678-K").
+ * @param {string} value
+ * @returns {string}
+ */
+export function formatRut(value) {
+  if (!value) return '';
+  const clean = String(value).replace(/[^0-9kK]/g, '').toUpperCase();
+  if (clean.length <= 1) return clean;
+
+  const cuerpo = clean.slice(0, -1);
+  const dv = clean.slice(-1);
+  const cuerpoConPuntos = cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return `${cuerpoConPuntos}-${dv}`;
+}
+
+/**
+ * Devuelve un RUT limpio sin puntos y en mayúsculas para comparaciones e IDs.
+ * @param {string} value
+ * @returns {string}
+ */
+export function cleanRut(value) {
+  if (!value) return '';
+  const clean = String(value).replace(/[^0-9kK]/g, '').toUpperCase();
+  if (clean.length <= 1) return clean;
+  return `${clean.slice(0, -1)}-${clean.slice(-1)}`;
+}
+
+/**
+ * Abre WhatsApp en nueva pestaña (compatible Safari iOS, Android y Desktop).
+ * Si recibe un celular chileno de 9 dígitos (9XXXXXXXX), agrega prefijo 56.
+ * @param {string} telefono
+ * @param {string} [mensaje]
+ */
+export function openWhatsApp(telefono, mensaje = '') {
+  if (!telefono) return;
+  let num = String(telefono).replace(/\D/g, '');
+  if (!num) return;
+  if (num.length === 9 && num.startsWith('9')) {
+    num = `56${num}`;
+  }
+  const query = mensaje ? `?text=${encodeURIComponent(mensaje)}` : '';
+  window.open(`https://wa.me/${num}${query}`, '_blank', 'noopener,noreferrer');
+}
+
+/**
+ * Inicia llamada telefónica nativa con protocolo tel:.
+ * @param {string} telefono
+ */
+export function openCall(telefono) {
+  if (!telefono) return;
+  const cleaned = String(telefono).trim().replace(/[^\d+]/g, '');
+  if (!cleaned) return;
+  window.location.href = `tel:${cleaned}`;
+}
+
+/**
+ * Abre cliente de correo con protocolo mailto:.
+ * @param {string} email
+ * @param {string} [subject]
+ */
+export function openEmail(email, subject = '') {
+  if (!email) return;
+  const cleanEmail = String(email).trim();
+  if (!cleanEmail) return;
+  const query = subject ? `?subject=${encodeURIComponent(subject)}` : '';
+  window.location.href = `mailto:${cleanEmail}${query}`;
+}
+
+/**
+ * Abre indicaciones en Google Maps en una nueva pestaña.
+ * Acepta [lat, lng], { lat, lng }, "lat,lng" o dirección textual.
+ * @param {Array<number>|{lat:number,lng:number}|string} coordsOrAddress
+ */
+export function openGoogleMaps(coordsOrAddress) {
+  if (!coordsOrAddress) return;
+  let destination = '';
+
+  if (Array.isArray(coordsOrAddress) && coordsOrAddress.length >= 2) {
+    destination = `${coordsOrAddress[0]},${coordsOrAddress[1]}`;
+  } else if (
+    typeof coordsOrAddress === 'object' &&
+    coordsOrAddress.lat !== undefined &&
+    coordsOrAddress.lng !== undefined
+  ) {
+    destination = `${coordsOrAddress.lat},${coordsOrAddress.lng}`;
+  } else {
+    destination = String(coordsOrAddress).trim();
+  }
+
+  if (!destination) return;
+  const url = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+/**
+ * Normaliza el nombre de comunidad evitando duplicados por espacios o mayúsculas.
+ * @param {string} comunidad
+ * @returns {string}
+ */
+export function normalizarComunidad(comunidad) {
+  if (!comunidad) return 'Sin comunidad';
+  const compact = String(comunidad).trim().replace(/\s+/g, ' ');
+  if (!compact) return 'Sin comunidad';
+
+  // Si viene todo en mayúsculas o todo en minúsculas, aplicamos Capitalización limpia
+  const isAllUpper = compact === compact.toUpperCase();
+  const isAllLower = compact === compact.toLowerCase();
+  if (isAllUpper || isAllLower) {
+    return compact
+      .toLowerCase()
+      .split(' ')
+      .map((w) => (w ? w.charAt(0).toUpperCase() + w.slice(1) : ''))
+      .join(' ');
+  }
+  return compact;
+}
+
+/**
+ * Clave canónica (sin tildes ni mayúsculas) para agrupar comunidades sin duplicar.
+ * @param {string} comunidad
+ * @returns {string}
+ */
+export function claveComunidad(comunidad) {
+  return normalizarComunidad(comunidad)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
