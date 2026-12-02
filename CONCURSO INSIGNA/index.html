@@ -142,24 +142,26 @@
 
     </main>
 
-    <!-- Modal Login Inicial -->
+    <!-- Modal Identificación por Correo (solo al votar o subir) -->
     <div class="superposicion-voto" id="loginOverlay">
         <div class="modal-voto" id="loginModal">
+            <button type="button" class="cerrar-detalle-card" onclick="closeLoginModal()" aria-label="Cerrar">
+                <i class="bi bi-x-lg"></i>
+            </button>
             <div class="icono-modal-voto">
                 <img src="assets/logo/LOGO_SANTA.png" alt="Logo Grupo Scout"
                     style="border-radius:0; border:none; object-fit:contain;">
             </div>
-            <h2>Bienvenido</h2>
-            <p style="margin-bottom: 0.5rem;">Escribe tu correo para identificarte en la plataforma.</p>
-            <p style="font-size: 0.8rem; color: #888; margin-bottom: 1.5rem;">Usaremos este correo para registrar tus
-                propuestas y validar tus votos.</p>
+            <h2>Identifícate para participar</h2>
+            <p id="loginModalDesc" style="margin-bottom: 0.5rem;">Escribe tu correo una sola vez para validar tus votos y registrar tus diseños.</p>
+            <p style="font-size: 0.8rem; color: #888; margin-bottom: 1.5rem;">Quedará guardado en este dispositivo para votar o subir sin volver a pedirlo.</p>
 
             <form id="loginForm" onsubmit="submitLogin(event)">
                 <div class="campo-voto">
                     <input type="email" id="loginEmail" placeholder="nombre@ejemplo.com" required autocomplete="email">
                 </div>
                 <button type="submit" class="btn-confirmar-voto">
-                    Continuar <i class="bi bi-arrow-right"></i>
+                    Continuar y guardar <i class="bi bi-arrow-right"></i>
                 </button>
             </form>
         </div>
@@ -339,7 +341,7 @@
             <div class="etiqueta-card" style="background: var(--accent-green); color: var(--text-dark);">Completar Datos
             </div>
             <h2>Sube tu diseño</h2>
-            <p>Estás enviando desde: <strong id="uploadUserEmailDisplay"></strong></p>
+            <p>Estás enviando desde: <strong id="uploadUserEmailDisplay"></strong> <a href="#" onclick="changeSavedEmail(event, 'upload')" style="color: var(--accent-green); font-size: 0.85rem; margin-left: 6px; text-decoration: underline;">cambiar</a></p>
             <form id="uploadForm" onsubmit="submitDesign(event)">
                 <div class="campo-voto">
                     <input type="text" id="upNombre" placeholder="Tu Nombre Completo" required>
@@ -387,7 +389,7 @@
     </div>
 
     <input type="file" id="fileUpload" style="display: none;" accept="image/*,application/pdf">
-    <script src="assets/main.js?v=2.5"></script>
+    <script src="assets/main.js?v=2.6"></script>
 </body>
 
 </html>

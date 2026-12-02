@@ -134,9 +134,12 @@ function submitDesign(e) {
     e.preventDefault();
     if (!selectedFile) return;
 
-    const email = sessionStorage.getItem('currentUserEmail');
+    const email = getSavedUserEmail();
     if (!email) {
-        alert("Por favor inicia sesión primero para poder enviar tu diseño.");
+        openLoginModal('Ingresa tu correo una sola vez para registrar tu propuesta y poder votar después.', (savedEmail) => {
+            document.getElementById('uploadUserEmailDisplay').textContent = savedEmail;
+            submitDesign(e);
+        });
         return;
     }
 
@@ -316,17 +319,15 @@ function submitDesign(e) {
         document.getElementById('fileUpload').addEventListener('change', function (e) {
             if (e.target.files.length > 0) {
                 selectedFile = e.target.files[0];
-                const email = sessionStorage.getItem('currentUserEmail');
                 closeDropzone();
-                if (!email) {
-                    document.getElementById('loginOverlay').classList.add('active');
-                    return;
-                }
-                trackEvent('open_upload');
-                document.getElementById('uploadUserEmailDisplay').textContent = email;
-                pushModalState();
-                document.getElementById('uploadFormOverlay').classList.add('active');
-                document.body.style.overflow = 'hidden';
+                const openUploadModal = (email) => {
+                    trackEvent('open_upload');
+                    document.getElementById('uploadUserEmailDisplay').textContent = email;
+                    pushModalState();
+                    document.getElementById('uploadFormOverlay').classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                };
+                requireUserEmail('Ingresa tu correo una sola vez para registrar tu propuesta y poder votar después.', openUploadModal);
             } else {
                 closeDropzone();
             }
@@ -581,8 +582,8 @@ function openVoteCategory(catKey) {
         return;
     }
 
-    const email = sessionStorage.getItem('currentUserEmail') || '';
-    const votedId = localStorage.getItem('voter_' + catKey + '_' + email);
+    const email = getSavedUserEmail();
+    const votedId = email ? localStorage.getItem('voter_' + catKey + '_' + email) : null;
 
     const items = data.images.map(img => {
         const isVoted = (votedId === img.id);
@@ -689,29 +690,51 @@ function closeCardDetail(fromBackButton = false) {
 // ── Votaciones ──
 let currentVote = null; // Guardará { catKey, imageId }
 
+function renderVoteModalDesc(email) {
+    const descEl = document.getElementById('voteModalDesc');
+    descEl.textContent = '';
+    descEl.appendChild(document.createTextNode('Confirmarás tu voto con '));
+    const strong = document.createElement('strong');
+    strong.textContent = email;
+    descEl.appendChild(strong);
+    descEl.appendChild(document.createTextNode(' ('));
+    const changeLink = document.createElement('a');
+    changeLink.href = '#';
+    changeLink.textContent = 'cambiar';
+    changeLink.style.color = 'var(--accent-green)';
+    changeLink.style.textDecoration = 'underline';
+    changeLink.onclick = function (ev) { changeSavedEmail(ev, 'vote'); };
+    descEl.appendChild(changeLink);
+    descEl.appendChild(document.createTextNode('). Si ya habías votado en esta categoría, tu voto anterior será reemplazado por este diseño.'));
+}
+
 function openVoteModal(catKey, imageId, imageTitle, imageSrc) {
-    if (!canRequest()) {
-        return; // Anti-spam
-    }
-    pushModalState();
-    currentVote = { catKey, imageId, imageTitle };
-    const data = cardData.votaciones.categories.find(c => c.key === catKey);
+    const launchVote = (email) => {
+        if (!canRequest()) {
+            return; // Anti-spam
+        }
+        pushModalState();
+        currentVote = { catKey, imageId, imageTitle };
+        const data = cardData.votaciones.categories.find(c => c.key === catKey);
 
-    document.getElementById('voteModalTag').textContent = data.label;
-    document.getElementById('voteModalTag').style.background = data.color;
-    document.getElementById('voteModalTag').style.color = (data.color === '#B4F556') ? '#151515' : '#fff';
-    document.getElementById('voteModalTitle').textContent = 'Votar por "' + imageTitle + '"';
-    document.getElementById('voteModalDesc').textContent = 'Confirmarás tu voto con tu cuenta de correo asociada. Si ya habías votado en esta categoría, tu voto anterior será reemplazado por este diseño.';
-    document.getElementById('voteModalIcon').innerHTML = `<img src="${imageSrc}" alt="${imageTitle}">`;
+        document.getElementById('voteModalTag').textContent = data.label;
+        document.getElementById('voteModalTag').style.background = data.color;
+        document.getElementById('voteModalTag').style.color = (data.color === '#B4F556') ? '#151515' : '#fff';
+        document.getElementById('voteModalTitle').textContent = 'Votar por "' + imageTitle + '"';
+        renderVoteModalDesc(email);
+        document.getElementById('voteModalIcon').innerHTML = `<img src="${imageSrc}" alt="${imageTitle}">`;
 
-    document.getElementById('voteError').style.display = 'none';
-    document.getElementById('voteForm').style.display = 'block';
-    document.getElementById('voteSuccess').style.display = 'none';
+        document.getElementById('voteError').style.display = 'none';
+        document.getElementById('voteForm').style.display = 'block';
+        document.getElementById('voteSuccess').style.display = 'none';
 
-    const overlay = document.getElementById('voteOverlay');
-    overlay.classList.add('active');
-    document.body.style.overflow = 'hidden';
-    initTurnstile("turnstile-container");
+        const overlay = document.getElementById('voteOverlay');
+        overlay.classList.add('active');
+        document.body.style.overflow = 'hidden';
+        initTurnstile("turnstile-container");
+    };
+
+    requireUserEmail('Ingresa tu correo una sola vez para validar tu voto y quedar listo para participar.', launchVote);
 }
 
 function closeVoteModal() {
@@ -725,8 +748,13 @@ function closeVoteModal() {
 
 async function submitVote(e) {
     e.preventDefault();
-    const email = sessionStorage.getItem('currentUserEmail');
-    if (!email) return;
+    const email = getSavedUserEmail();
+    if (!email) {
+        openLoginModal('Ingresa tu correo una sola vez para validar tu voto.', (savedEmail) => {
+            renderVoteModalDesc(savedEmail);
+        });
+        return;
+    }
     if (!canRequest()) return;
 
     const { catKey, imageId, imageTitle } = currentVote;
@@ -800,27 +828,114 @@ async function submitVote(e) {
         });
 }
 
-// ── Autenticación (Login Inicial) ──
+// ── Identificación bajo demanda (se pide al votar o subir y queda guardada) ──
+const USER_EMAIL_STORAGE_KEY = 'currentUserEmail';
+let _pendingAuthAction = null;
+
+function getSavedUserEmail() {
+    try {
+        const localEmail = localStorage.getItem(USER_EMAIL_STORAGE_KEY);
+        if (localEmail) {
+            sessionStorage.setItem(USER_EMAIL_STORAGE_KEY, localEmail);
+            return localEmail;
+        }
+        const sessionEmail = sessionStorage.getItem(USER_EMAIL_STORAGE_KEY);
+        if (sessionEmail) {
+            localStorage.setItem(USER_EMAIL_STORAGE_KEY, sessionEmail);
+            return sessionEmail;
+        }
+    } catch (_) {
+        try { return sessionStorage.getItem(USER_EMAIL_STORAGE_KEY) || ''; } catch (__) { return ''; }
+    }
+    return '';
+}
+
+function saveUserEmail(email) {
+    const normalized = (email || '').trim().toLowerCase();
+    if (!normalized) return '';
+    try { localStorage.setItem(USER_EMAIL_STORAGE_KEY, normalized); } catch (_) { }
+    try { sessionStorage.setItem(USER_EMAIL_STORAGE_KEY, normalized); } catch (_) { }
+    return normalized;
+}
+
+function openLoginModal(contextMsg, onSuccess) {
+    _pendingAuthAction = (typeof onSuccess === 'function') ? onSuccess : null;
+    const descEl = document.getElementById('loginModalDesc');
+    if (descEl) {
+        descEl.textContent = contextMsg || 'Escribe tu correo una sola vez para validar tus votos y registrar tus diseños.';
+    }
+    const input = document.getElementById('loginEmail');
+    if (input) {
+        input.value = getSavedUserEmail();
+    }
+    pushModalState();
+    document.getElementById('loginOverlay').classList.add('active');
+    document.body.style.overflow = 'hidden';
+    setTimeout(() => { if (input) input.focus(); }, 60);
+}
+
+function closeLoginModal() {
+    document.getElementById('loginOverlay').classList.remove('active');
+    _pendingAuthAction = null;
+    const otherActive =
+        document.getElementById('cardDetailOverlay').classList.contains('active') ||
+        document.getElementById('voteOverlay').classList.contains('active') ||
+        document.getElementById('uploadFormOverlay').classList.contains('active') ||
+        document.getElementById('galleryOverlay').classList.contains('active');
+    if (!otherActive) {
+        document.body.style.overflow = '';
+    }
+}
+
+function requireUserEmail(contextMsg, onReady) {
+    const saved = getSavedUserEmail();
+    if (saved) {
+        onReady(saved);
+        return;
+    }
+    openLoginModal(contextMsg, onReady);
+}
+
+function changeSavedEmail(e, context) {
+    if (e) e.preventDefault();
+    const msg = context === 'upload'
+        ? 'Escribe el correo con el que quieres enviar tu diseño.'
+        : 'Escribe el correo con el que quieres confirmar tu voto.';
+    openLoginModal(msg, (newEmail) => {
+        if (context === 'upload') {
+            document.getElementById('uploadUserEmailDisplay').textContent = newEmail;
+        } else if (context === 'vote') {
+            renderVoteModalDesc(newEmail);
+        }
+    });
+}
+
 function submitLogin(e) {
     e.preventDefault();
-    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
-    if (email) {
-        sessionStorage.setItem('currentUserEmail', email);
+    const rawEmail = document.getElementById('loginEmail').value;
+    const saved = saveUserEmail(rawEmail);
+    if (saved) {
         trackEvent('login_submit');
+        const nextAction = _pendingAuthAction;
+        _pendingAuthAction = null;
         document.getElementById('loginOverlay').classList.remove('active');
-        document.body.style.overflow = '';
+        if (nextAction) {
+            nextAction(saved);
+        } else {
+            closeLoginModal();
+        }
     }
 }
 
 // ── Event Listeners ──
 document.addEventListener('DOMContentLoaded', function () {
     trackEvent('page_view');
-    // Check initial login
-    if (!sessionStorage.getItem('currentUserEmail')) {
-        const loginOverlay = document.getElementById('loginOverlay');
-        loginOverlay.classList.add('active');
-        document.body.style.overflow = 'hidden';
-    }
+    // Acceso libre al cargar: solo sincronizamos el correo si ya fue guardado antes
+    getSavedUserEmail();
+
+    document.getElementById('loginOverlay').addEventListener('click', function (e) {
+        if (e.target === this) closeLoginModal();
+    });
 
     document.getElementById('galleryOverlay').addEventListener('click', function (e) {
         if (e.target === this) closeGallery();
@@ -842,7 +957,10 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 
 function closeTopModal(fromBackButton = false) {
-    if (document.getElementById('lightboxOverlay').classList.contains('active')) {
+    if (document.getElementById('loginOverlay').classList.contains('active')) {
+        closeLoginModal();
+        if (!fromBackButton) history.back();
+    } else if (document.getElementById('lightboxOverlay').classList.contains('active')) {
         closeLightbox();
         if (!fromBackButton) history.back();
     } else if (document.getElementById('voteOverlay').classList.contains('active')) {

@@ -894,16 +894,19 @@
                 return;
             }
 
-            const loginRate = Math.round((logins / visitas) * 100);
-            if (loginRate < 45) {
-                titleEl.textContent = `Fuga detectada en el inicio (${100 - loginRate}% abandona antes de ingresar correo)`;
-                bodyEl.textContent = `De ${visitas} sesiones que abrieron la página, solo ${logins} pasaron la pantalla inicial de correo. Considera permitir ver los diseños antes de pedir el email.`;
-            } else if ((e.votaciones || 0) > 0 && (r.votantesUnicos || 0) < (e.votaciones || 0) * 0.4) {
-                titleEl.textContent = 'Entran a votaciones, pero pocos completan el voto';
-                bodyEl.textContent = `${e.votaciones} sesiones abrieron las votaciones. Revisa si hay pocos diseños en alguna categoría o si el paso de confirmación frena al usuario.`;
+            const voteExploreRate = Math.round(((e.votaciones || 0) / visitas) * 100);
+            if ((e.votaciones || 0) === 0 && logins === 0 && (e.subida || 0) === 0) {
+                titleEl.textContent = `Acceso libre activo (${visitas} sesiones explorando el inicio)`;
+                bodyEl.textContent = `El concurso ya se navega sin muro inicial de correo. A medida que los visitantes abran votaciones, voten o suban diseños verás avanzar el embudo aquí.`;
+            } else if (voteExploreRate < 35 && logins === 0) {
+                titleEl.textContent = `Pocas visitas llegan a votaciones (${voteExploreRate}% abre la sección)`;
+                bodyEl.textContent = `De ${visitas} sesiones en la web abierta, ${e.votaciones || 0} abrieron votaciones. Destaca el enlace o invita directamente a mirar las insignias.`;
+            } else if ((e.votaciones || 0) > 0 && logins === 0 && (r.votantesUnicos || 0) === 0) {
+                titleEl.textContent = 'Exploran las votaciones, pero aún falta concretar votos';
+                bodyEl.textContent = `${e.votaciones} sesiones abrieron las votaciones. Revisa si hay suficientes diseños en cada categoría o recuerda al grupo cómo votar.`;
             } else {
-                titleEl.textContent = `Tasa de ingreso saludable (${loginRate}% supera el correo inicial)`;
-                bodyEl.textContent = `Han pasado ${logins} de ${visitas} sesiones y ya hay ${r.votantesUnicos || 0} votantes activos. Si el tráfico total es bajo, el foco está en difundir más el enlace.`;
+                titleEl.textContent = `Participación activa con acceso libre (${voteExploreRate}% explora votaciones)`;
+                bodyEl.textContent = `De ${visitas} sesiones, ${e.votaciones || 0} abrieron votaciones, ${logins} registraron correo al participar y hay ${r.votantesUnicos || 0} votantes acumulados.`;
             }
         }
 
@@ -911,9 +914,9 @@
             const base = Math.max(1, e.visitas || 0);
             const steps = [
                 { label: '1. Abrieron la página', val: e.visitas || 0, cls: '' },
-                { label: '2. Ingresaron correo', val: e.login || 0, cls: '' },
-                { label: '3. Entraron a votaciones', val: e.votaciones || 0, cls: 'sky' },
-                { label: '4. Vieron una categoría', val: e.categorias || 0, cls: 'sky' },
+                { label: '2. Entraron a votaciones', val: e.votaciones || 0, cls: 'sky' },
+                { label: '3. Vieron una categoría', val: e.categorias || 0, cls: 'sky' },
+                { label: '4. Registraron correo al participar', val: e.login || 0, cls: '' },
                 { label: '5. Pulsaron subir insignia', val: e.subida || 0, cls: 'amber' },
                 { label: '6. Abrieron galería histórica', val: e.galeria || 0, cls: 'amber' }
             ];
