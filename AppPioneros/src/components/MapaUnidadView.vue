@@ -14,7 +14,7 @@
           <button
             type="button"
             class="btn-app btn-app-soft btn-app-sm"
-            :disabled="isLocatingGps"
+            :disabled="isLocatingGps || Boolean(mapError)"
             @click="locateUserGps"
           >
             <i
@@ -26,7 +26,7 @@
           </button>
 
           <button
-            v-if="filteredMapped.length > 0"
+            v-if="filteredMapped.length > 0 && mapReady"
             type="button"
             class="btn-app btn-app-ghost btn-app-sm"
             title="Encuadrar todos los pines visibles"
@@ -136,12 +136,66 @@
       </p>
     </header>
 
-    <!-- Lienzo del mapa a pantalla completa del área principal -->
+    <!-- Lienzo de Google Maps a pantalla completa del área principal -->
     <div class="map-stage">
-      <div ref="mapContainerEl" class="leaflet-canvas"></div>
+      <div ref="mapContainerEl" class="gmap-canvas" aria-label="Mapa interactivo de la unidad"></div>
+
+      <!-- Estado de carga inicial de Google Maps -->
+      <div v-if="isLoadingMap && !mapError" class="map-status-overlay" role="status" aria-live="polite">
+        <div class="map-status-card app-card">
+          <div class="map-empty-icon" aria-hidden="true">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+          </div>
+          <h2>Cargando Google Maps</h2>
+          <p class="text-muted-app text-sm-app">
+            Preparando vista calle, satélite y pines del sector...
+          </p>
+        </div>
+      </div>
+
+      <!-- Estado de error o clave faltante -->
+      <div v-else-if="mapError" class="map-status-overlay" role="alert">
+        <div class="map-status-card app-card">
+          <div class="map-empty-icon is-warning" aria-hidden="true">
+            <i
+              class="fa-solid"
+              :class="mapErrorCode === 'missing_key' ? 'fa-key' : 'fa-triangle-exclamation'"
+            ></i>
+          </div>
+          <h2>
+            {{
+              mapErrorCode === 'missing_key'
+                ? 'Google Maps no configurado'
+                : 'No se pudo cargar el mapa'
+            }}
+          </h2>
+          <p class="text-muted-app text-sm-app">
+            {{ mapError }}
+          </p>
+          <div class="d-flex flex-wrap justify-content-center gap-2 mt-2">
+            <button
+              v-if="mapErrorCode !== 'missing_key'"
+              type="button"
+              class="btn-app btn-app-soft btn-app-sm"
+              @click="retryLoadMap"
+            >
+              <i class="fa-solid fa-rotate-right" aria-hidden="true"></i>
+              <span>Reintentar</span>
+            </button>
+            <button
+              type="button"
+              class="btn-app btn-app-primary btn-app-sm"
+              @click="store.setActiveTab('pioneros')"
+            >
+              <i class="fa-solid fa-users" aria-hidden="true"></i>
+              <span>Ir a Pioner@s</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <!-- Aviso si no hay pines visibles en el filtro actual -->
-      <div v-if="filteredMapped.length === 0" class="map-empty-overlay">
+      <div v-else-if="mapReady && filteredMapped.length === 0" class="map-empty-overlay">
         <div class="map-empty-card app-card">
           <div class="map-empty-icon" aria-hidden="true">
             <i class="fa-solid fa-map-location-dot"></i>
@@ -176,9 +230,9 @@
         </div>
       </div>
 
-      <!-- Indicador discreto de pioneros sin pin -->
+      <!-- Indicador discreto de pioneros sin pin (despejado sobre el logo de Google) -->
       <div
-        v-if="unmappedCount > 0 && !activePionero"
+        v-if="mapReady && unmappedCount > 0 && !activePionero"
         class="map-unmapped-pill tabular-nums"
       >
         <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
@@ -284,8 +338,8 @@
 
 <script setup>
 import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
-import L from 'leaflet';
 import { useAppStore } from '../stores/useAppStore';
+import { hasGoogleMapsKey, loadGoogleMaps } from '../services/googleMaps';
 import {
   cleanRut,
   openCall,
@@ -295,7 +349,7 @@ import {
 } from '../utils/helpers';
 import { getDriveThumbUrl } from '../utils/image';
 
-const DEFAULT_CENTER = [-33.4569, -70.6482]; // Santiago, Chile
+const DEFAULT_CENTER = { lat: -33.4569, lng: -70.6482 }; // Santiago, Chile
 const OFFICIAL_COMMUNITIES = ['Kuyenquitral', 'Antumawida', 'Kayisaya', 'Quriqala'];
 
 const store = useAppStore();
@@ -314,11 +368,20 @@ const userCoords = ref(null);
 const isLocatingGps = ref(false);
 const gpsError = ref('');
 
+const isLoadingMap = ref(true);
+const mapReady = ref(false);
+const mapError = ref('');
+const mapErrorCode = ref('');
+
+let isUnmounted = false;
+let googleMapsApi = null;
 let mapInstance = null;
-let markerLayerGroup = null;
-let userGpsMarker = null;
+let overlayClasses = null;
+let userGpsOverlay = null;
+let fitBoundsIdleListener = null;
 let resizeObserver = null;
-let invalidateTimer = null;
+let lastPinClickAt = 0;
+const mapListeners = [];
 const markerMap = new Map();
 
 function pioneroKey(p) {
@@ -341,37 +404,177 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
-function createSectorPinIcon(pionero, isActive = false) {
+function buildPinSvg(pionero, isActive = false) {
   const initials = escapeHtml(getInitials(pionero?.name) || 'P');
   const sizeW = isActive ? 42 : 34;
   const sizeH = isActive ? 54 : 44;
   const fill = isActive ? '#2E0854' : '#3F1068';
   const stroke = isActive ? '#FFD700' : '#E6B800';
   const ring = isActive
-    ? '<circle cx="17" cy="17" r="15" fill="rgba(255, 215, 0, 0.25)"/>'
+    ? '<circle cx="17" cy="17" r="15.2" fill="rgba(255, 215, 0, 0.28)"/>'
     : '';
 
-  return L.divIcon({
-    className: isActive ? 'aj-map-pin is-active' : 'aj-map-pin',
-    html: `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      ${ring}
-      <path d="M17 1.5C8.44 1.5 1.5 8.44 1.5 17C1.5 28.15 15.2 41.3 16.28 42.32C16.68 42.7 17.32 42.7 17.72 42.32C18.8 41.3 32.5 28.15 32.5 17C32.5 8.44 25.56 1.5 17 1.5Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
-      <circle cx="17" cy="16.5" r="9.2" fill="#FFFFFF"/>
-      <text x="17" y="19.8" text-anchor="middle" fill="#2E0854" font-family="Bricolage Grotesque, sans-serif" font-size="9.5" font-weight="800">${initials}</text>
-    </svg>`,
-    iconSize: [sizeW, sizeH],
-    iconAnchor: [sizeW / 2, sizeH - 1],
-    tooltipAnchor: [0, -sizeH + 6],
-  });
+  return `<svg width="${sizeW}" height="${sizeH}" viewBox="0 0 34 44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    ${ring}
+    <path d="M17 1.5C8.44 1.5 1.5 8.44 1.5 17C1.5 28.15 15.2 41.3 16.28 42.32C16.68 42.7 17.32 42.7 17.72 42.32C18.8 41.3 32.5 28.15 32.5 17C32.5 8.44 25.56 1.5 17 1.5Z" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
+    <circle cx="17" cy="16.5" r="9.2" fill="#FFFFFF"/>
+    <text x="17" y="19.8" text-anchor="middle" fill="#2E0854" font-family="Bricolage Grotesque, sans-serif" font-size="9.5" font-weight="800">${initials}</text>
+  </svg>`;
 }
 
-function createUserGpsIcon() {
-  return L.divIcon({
-    className: 'aj-gps-dot-wrap',
-    html: '<span class="aj-gps-pulse"></span><span class="aj-gps-core"></span>',
-    iconSize: [22, 22],
-    iconAnchor: [11, 11],
-  });
+/**
+ * Crea clases ligeras basadas en google.maps.OverlayView para pines Indigo & Gold
+ * y punto GPS sin requerir Cloud mapId ni usar Marker deprecado.
+ */
+function createOverlayClasses(googleMaps) {
+  class PioneroPinOverlay extends googleMaps.OverlayView {
+    constructor({ pionero, position, isActive, onSelect }) {
+      super();
+      this.pionero = pionero;
+      this.position = position;
+      this.isActive = Boolean(isActive);
+      this.onSelect = onSelect;
+      this.container = null;
+      this.button = null;
+      this.iconWrap = null;
+      this.handleClick = null;
+    }
+
+    onAdd() {
+      const container = document.createElement('div');
+      container.className = this.isActive ? 'aj-gmap-pin is-active' : 'aj-gmap-pin';
+      container.style.position = 'absolute';
+      container.style.zIndex = this.isActive ? '500' : '10';
+
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'aj-gmap-pin-btn';
+      button.setAttribute('aria-label', `Ver detalle de ${this.pionero?.name || 'pioner@'}`);
+      button.setAttribute('aria-pressed', this.isActive ? 'true' : 'false');
+
+      const label = document.createElement('span');
+      label.className = 'aj-gmap-pin-label';
+      label.textContent = this.pionero?.name || 'Pioner@';
+
+      const iconWrap = document.createElement('span');
+      iconWrap.className = 'aj-gmap-pin-svg';
+      iconWrap.innerHTML = buildPinSvg(this.pionero, this.isActive);
+
+      button.appendChild(label);
+      button.appendChild(iconWrap);
+      container.appendChild(button);
+
+      if (typeof googleMaps.OverlayView.preventMapHitsFrom === 'function') {
+        googleMaps.OverlayView.preventMapHitsFrom(container);
+      }
+
+      this.handleClick = (event) => {
+        event.stopPropagation();
+        lastPinClickAt = Date.now();
+        if (typeof this.onSelect === 'function') {
+          this.onSelect(this.pionero);
+        }
+      };
+      button.addEventListener('click', this.handleClick);
+
+      this.container = container;
+      this.button = button;
+      this.iconWrap = iconWrap;
+
+      const panes = this.getPanes();
+      panes?.overlayMouseTarget?.appendChild(container);
+    }
+
+    draw() {
+      if (!this.container) return;
+      const projection = this.getProjection();
+      if (!projection) return;
+      const latLng = new googleMaps.LatLng(this.position.lat, this.position.lng);
+      const point = projection.fromLatLngToDivPixel(latLng);
+      if (!point) return;
+
+      this.container.style.left = `${Math.round(point.x)}px`;
+      this.container.style.top = `${Math.round(point.y)}px`;
+    }
+
+    setActive(active) {
+      const next = Boolean(active);
+      if (this.isActive === next) return;
+      this.isActive = next;
+      if (this.container) {
+        this.container.classList.toggle('is-active', next);
+        this.container.style.zIndex = next ? '500' : '10';
+      }
+      if (this.button) {
+        this.button.setAttribute('aria-pressed', next ? 'true' : 'false');
+      }
+      if (this.iconWrap) {
+        this.iconWrap.innerHTML = buildPinSvg(this.pionero, next);
+      }
+    }
+
+    onRemove() {
+      if (this.button && this.handleClick) {
+        this.button.removeEventListener('click', this.handleClick);
+      }
+      if (this.container) {
+        this.container.remove();
+      }
+      this.container = null;
+      this.button = null;
+      this.iconWrap = null;
+      this.handleClick = null;
+      this.onSelect = null;
+    }
+  }
+
+  class UserGpsOverlay extends googleMaps.OverlayView {
+    constructor(position) {
+      super();
+      this.position = position;
+      this.container = null;
+    }
+
+    onAdd() {
+      const container = document.createElement('div');
+      container.className = 'aj-gps-dot-wrap';
+      container.style.position = 'absolute';
+      container.style.zIndex = '420';
+      container.style.pointerEvents = 'none';
+      container.setAttribute('aria-hidden', 'true');
+      container.innerHTML = '<span class="aj-gps-pulse"></span><span class="aj-gps-core"></span>';
+
+      this.container = container;
+      const panes = this.getPanes();
+      panes?.overlayMouseTarget?.appendChild(container);
+    }
+
+    draw() {
+      if (!this.container || !this.position) return;
+      const projection = this.getProjection();
+      if (!projection) return;
+      const latLng = new googleMaps.LatLng(this.position.lat, this.position.lng);
+      const point = projection.fromLatLngToDivPixel(latLng);
+      if (!point) return;
+
+      this.container.style.left = `${Math.round(point.x)}px`;
+      this.container.style.top = `${Math.round(point.y)}px`;
+    }
+
+    setPosition(position) {
+      this.position = position;
+      this.draw();
+    }
+
+    onRemove() {
+      if (this.container) {
+        this.container.remove();
+      }
+      this.container = null;
+    }
+  }
+
+  return { PioneroPinOverlay, UserGpsOverlay };
 }
 
 const comunidadOptions = computed(() => {
@@ -473,11 +676,44 @@ function prefersReducedMotion() {
   );
 }
 
-function renderMarkers(shouldFitBounds = false) {
-  if (!mapInstance || !markerLayerGroup) return;
+function clearPendingFitIdle() {
+  if (fitBoundsIdleListener && googleMapsApi?.event) {
+    googleMapsApi.event.removeListener(fitBoundsIdleListener);
+  }
+  fitBoundsIdleListener = null;
+}
 
-  markerLayerGroup.clearLayers();
+function moveCamera(position, targetZoom) {
+  if (!mapInstance) return;
+  clearPendingFitIdle();
+
+  if (prefersReducedMotion()) {
+    mapInstance.setCenter(position);
+    if (typeof targetZoom === 'number') {
+      mapInstance.setZoom(targetZoom);
+    }
+    return;
+  }
+
+  if (typeof targetZoom === 'number' && mapInstance.getZoom() !== targetZoom) {
+    mapInstance.setZoom(targetZoom);
+  }
+  mapInstance.panTo(position);
+}
+
+function clearMarkers() {
+  markerMap.forEach((entry) => {
+    entry.overlay?.setMap(null);
+  });
   markerMap.clear();
+}
+
+function renderMarkers(shouldFitBounds = false) {
+  if (!mapInstance || !overlayClasses) return;
+
+  clearMarkers();
+
+  const { PioneroPinOverlay } = overlayClasses;
 
   filteredMapped.value.forEach((p) => {
     const key = pioneroKey(p);
@@ -486,25 +722,15 @@ function renderMarkers(shouldFitBounds = false) {
     if (Number.isNaN(lat) || Number.isNaN(lng)) return;
 
     const isActive = key === activePioneroKey.value;
-    const marker = L.marker([lat, lng], {
-      icon: createSectorPinIcon(p, isActive),
-      zIndexOffset: isActive ? 500 : 0,
-      title: p.name,
+    const overlay = new PioneroPinOverlay({
+      pionero: p,
+      position: { lat, lng },
+      isActive,
+      onSelect: (selected) => focusPionero(selected, false),
     });
 
-    marker.bindTooltip(escapeHtml(p.name), {
-      direction: 'top',
-      opacity: 0.96,
-      className: 'aj-map-tooltip',
-    });
-
-    marker.on('click', (e) => {
-      L.DomEvent.stopPropagation(e);
-      focusPionero(p, false);
-    });
-
-    marker.addTo(markerLayerGroup);
-    markerMap.set(key, { marker, pionero: p });
+    overlay.setMap(mapInstance);
+    markerMap.set(key, { overlay, pionero: p });
   });
 
   if (shouldFitBounds) {
@@ -514,14 +740,10 @@ function renderMarkers(shouldFitBounds = false) {
 
 function updateActiveMarkerIcons(prevKey, nextKey) {
   if (prevKey && markerMap.has(prevKey)) {
-    const entry = markerMap.get(prevKey);
-    entry.marker.setIcon(createSectorPinIcon(entry.pionero, false));
-    entry.marker.setZIndexOffset(0);
+    markerMap.get(prevKey).overlay.setActive(false);
   }
   if (nextKey && markerMap.has(nextKey)) {
-    const entry = markerMap.get(nextKey);
-    entry.marker.setIcon(createSectorPinIcon(entry.pionero, true));
-    entry.marker.setZIndexOffset(500);
+    markerMap.get(nextKey).overlay.setActive(true);
   }
 }
 
@@ -534,13 +756,10 @@ function focusPionero(pionero, forceZoom16 = true) {
   updateActiveMarkerIcons(prevKey, nextKey);
 
   if (mapInstance) {
-    const targetZoom = forceZoom16 ? 16 : Math.max(mapInstance.getZoom(), 15);
-    const coords = [Number(pionero.coords[0]), Number(pionero.coords[1])];
-    if (prefersReducedMotion()) {
-      mapInstance.setView(coords, targetZoom, { animate: false });
-    } else {
-      mapInstance.flyTo(coords, targetZoom, { duration: 0.65 });
-    }
+    const currentZoom = mapInstance.getZoom() ?? 12;
+    const targetZoom = forceZoom16 ? 16 : Math.max(currentZoom, 15);
+    const pos = { lat: Number(pionero.coords[0]), lng: Number(pionero.coords[1]) };
+    moveCamera(pos, targetZoom);
   }
 }
 
@@ -551,41 +770,70 @@ function clearActivePionero() {
 }
 
 function fitMapToMarkers() {
-  if (!mapInstance) return;
+  if (!mapInstance || !googleMapsApi) return;
+  clearPendingFitIdle();
+
   const list = filteredMapped.value;
   if (list.length === 0) {
-    mapInstance.setView(DEFAULT_CENTER, 12, { animate: !prefersReducedMotion() });
-    return;
-  }
-  if (list.length === 1) {
-    const [lat, lng] = list[0].coords;
-    mapInstance.setView([Number(lat), Number(lng)], 15, {
-      animate: !prefersReducedMotion(),
-    });
+    if (userCoords.value) {
+      moveCamera({ lat: userCoords.value[0], lng: userCoords.value[1] }, 15);
+    } else {
+      moveCamera(DEFAULT_CENTER, 12);
+    }
     return;
   }
 
-  const bounds = L.latLngBounds(list.map((p) => [Number(p.coords[0]), Number(p.coords[1])]));
-  if (userCoords.value) {
-    bounds.extend(userCoords.value);
+  if (list.length === 1 && !userCoords.value) {
+    const lat = Number(list[0].coords[0]);
+    const lng = Number(list[0].coords[1]);
+    moveCamera({ lat, lng }, 16);
+    return;
   }
+
+  const bounds = new googleMapsApi.LatLngBounds();
+  list.forEach((p) => {
+    const lat = Number(p.coords[0]);
+    const lng = Number(p.coords[1]);
+    if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
+      bounds.extend({ lat, lng });
+    }
+  });
+
+  if (userCoords.value) {
+    bounds.extend({ lat: userCoords.value[0], lng: userCoords.value[1] });
+  }
+
+  if (bounds.isEmpty()) {
+    moveCamera(DEFAULT_CENTER, 12);
+    return;
+  }
+
   mapInstance.fitBounds(bounds, {
-    padding: [48, 48],
-    maxZoom: 15,
-    animate: !prefersReducedMotion(),
+    top: 64,
+    right: 52,
+    bottom: 72,
+    left: 52,
+  });
+
+  fitBoundsIdleListener = googleMapsApi.event.addListenerOnce(mapInstance, 'idle', () => {
+    fitBoundsIdleListener = null;
+    if (mapInstance && (mapInstance.getZoom() ?? 0) > 16) {
+      mapInstance.setZoom(16);
+    }
   });
 }
 
 function renderUserGpsMarker(coords) {
-  if (!mapInstance) return;
-  if (userGpsMarker) {
-    userGpsMarker.setLatLng(coords);
+  if (!mapInstance || !overlayClasses || !Array.isArray(coords) || coords.length < 2) return;
+  const position = { lat: Number(coords[0]), lng: Number(coords[1]) };
+  if (Number.isNaN(position.lat) || Number.isNaN(position.lng)) return;
+
+  if (userGpsOverlay) {
+    userGpsOverlay.setPosition(position);
   } else {
-    userGpsMarker = L.marker(coords, {
-      icon: createUserGpsIcon(),
-      zIndexOffset: 700,
-      interactive: false,
-    }).addTo(mapInstance);
+    const { UserGpsOverlay } = overlayClasses;
+    userGpsOverlay = new UserGpsOverlay(position);
+    userGpsOverlay.setMap(mapInstance);
   }
 }
 
@@ -600,6 +848,7 @@ function locateUserGps() {
 
   navigator.geolocation.getCurrentPosition(
     (pos) => {
+      if (isUnmounted) return;
       isLocatingGps.value = false;
       const coords = [
         Number(pos.coords.latitude.toFixed(6)),
@@ -609,18 +858,16 @@ function locateUserGps() {
       renderUserGpsMarker(coords);
 
       if (mapInstance) {
-        if (prefersReducedMotion()) {
-          mapInstance.setView(coords, 15, { animate: false });
-        } else {
-          mapInstance.flyTo(coords, 15, { duration: 0.7 });
-        }
+        moveCamera({ lat: coords[0], lng: coords[1] }, 15);
       }
       store.showToast('Ubicación GPS activa en el mapa.', 'success', 2400);
     },
     (err) => {
+      if (isUnmounted) return;
       isLocatingGps.value = false;
       if (err.code === 1) {
-        gpsError.value = 'Permiso de ubicación denegado. Actívalo en los ajustes del navegador para usar tu GPS.';
+        gpsError.value =
+          'Permiso de ubicación denegado. Actívalo en los ajustes del navegador para usar tu GPS.';
       } else {
         gpsError.value = 'No se pudo obtener tu señal GPS en este momento.';
       }
@@ -649,8 +896,131 @@ function handleDocumentClick(event) {
   }
 }
 
-function handleWindowResize() {
-  mapInstance?.invalidateSize();
+function handleKeydown(event) {
+  if (event.key !== 'Escape') return;
+  if (quickListOpen.value) {
+    quickListOpen.value = false;
+  } else if (activePioneroKey.value) {
+    clearActivePionero();
+  }
+}
+
+function handleMapResize() {
+  if (mapInstance && googleMapsApi?.event) {
+    googleMapsApi.event.trigger(mapInstance, 'resize');
+  }
+}
+
+function destroyMapResources() {
+  clearPendingFitIdle();
+
+  while (mapListeners.length > 0) {
+    const listener = mapListeners.pop();
+    if (listener && googleMapsApi?.event) {
+      googleMapsApi.event.removeListener(listener);
+    }
+  }
+
+  clearMarkers();
+
+  if (userGpsOverlay) {
+    userGpsOverlay.setMap(null);
+    userGpsOverlay = null;
+  }
+
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
+
+  mapInstance = null;
+  mapReady.value = false;
+}
+
+async function initGoogleMap() {
+  isLoadingMap.value = true;
+  mapError.value = '';
+  mapErrorCode.value = '';
+
+  if (!hasGoogleMapsKey()) {
+    isLoadingMap.value = false;
+    mapErrorCode.value = 'missing_key';
+    mapError.value =
+      'Falta configurar VITE_GOOGLE_MAPS_KEY en el entorno para mostrar el mapa de Google.';
+    return;
+  }
+
+  try {
+    const { googleMaps, mapsLib } = await loadGoogleMaps();
+    if (isUnmounted || !mapContainerEl.value) return;
+
+    googleMapsApi = googleMaps;
+    overlayClasses = createOverlayClasses(googleMaps);
+
+    destroyMapResources();
+
+    mapInstance = new mapsLib.Map(mapContainerEl.value, {
+      center: DEFAULT_CENTER,
+      zoom: 12,
+      minZoom: 4,
+      maxZoom: 20,
+      mapTypeId: 'roadmap',
+      mapTypeControl: true,
+      mapTypeControlOptions: {
+        style: googleMaps.MapTypeControlStyle?.HORIZONTAL_BAR ?? 1,
+        position: googleMaps.ControlPosition?.TOP_LEFT ?? 1,
+        mapTypeIds: ['roadmap', 'satellite'],
+      },
+      streetViewControl: false,
+      fullscreenControl: true,
+      fullscreenControlOptions: {
+        position: googleMaps.ControlPosition?.TOP_RIGHT ?? 3,
+      },
+      zoomControl: true,
+      zoomControlOptions: {
+        position: googleMaps.ControlPosition?.RIGHT_CENTER ?? 8,
+      },
+      rotateControl: false,
+      scaleControl: false,
+      clickableIcons: false,
+      gestureHandling: 'greedy',
+    });
+
+    const clickListener = mapInstance.addListener('click', () => {
+      if (Date.now() - lastPinClickAt < 250) return;
+      quickListOpen.value = false;
+      clearActivePionero();
+    });
+    mapListeners.push(clickListener);
+
+    mapReady.value = true;
+    isLoadingMap.value = false;
+
+    if (userCoords.value) {
+      renderUserGpsMarker(userCoords.value);
+    }
+
+    renderMarkers(true);
+
+    if (typeof ResizeObserver !== 'undefined' && mapContainerEl.value) {
+      resizeObserver = new ResizeObserver(() => {
+        handleMapResize();
+      });
+      resizeObserver.observe(mapContainerEl.value);
+    }
+  } catch (err) {
+    if (isUnmounted) return;
+    console.error('[MapaUnidadView] Error cargando Google Maps:', err);
+    isLoadingMap.value = false;
+    mapReady.value = false;
+    mapErrorCode.value = 'load_error';
+    mapError.value =
+      'No pudimos conectar con Google Maps. Revisa tu conexión a internet o los permisos de la clave.';
+  }
+}
+
+function retryLoadMap() {
+  initGoogleMap();
 }
 
 watch(
@@ -662,110 +1032,125 @@ watch(
     ) {
       activePioneroKey.value = '';
     }
-    renderMarkers(true);
+    if (mapReady.value) {
+      renderMarkers(true);
+    }
   }
 );
 
 onMounted(async () => {
+  isUnmounted = false;
   document.addEventListener('click', handleDocumentClick);
-  window.addEventListener('resize', handleWindowResize);
-  window.addEventListener('orientationchange', handleWindowResize);
+  window.addEventListener('keydown', handleKeydown);
+  window.addEventListener('resize', handleMapResize);
+  window.addEventListener('orientationchange', handleMapResize);
 
   await nextTick();
-  if (!mapContainerEl.value) return;
-
-  mapInstance = L.map(mapContainerEl.value, {
-    center: DEFAULT_CENTER,
-    zoom: 12,
-    zoomControl: true,
-  });
-
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors',
-    maxZoom: 19,
-  }).addTo(mapInstance);
-
-  markerLayerGroup = L.layerGroup().addTo(mapInstance);
-
-  mapInstance.on('click', () => {
-    quickListOpen.value = false;
-    clearActivePionero();
-  });
-
-  renderMarkers(true);
-
-  if (typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(() => {
-      mapInstance?.invalidateSize();
-    });
-    resizeObserver.observe(mapContainerEl.value);
-  }
-
-  invalidateTimer = setTimeout(() => {
-    mapInstance?.invalidateSize();
-  }, 360);
+  await initGoogleMap();
 });
 
 onBeforeUnmount(() => {
+  isUnmounted = true;
   document.removeEventListener('click', handleDocumentClick);
-  window.removeEventListener('resize', handleWindowResize);
-  window.removeEventListener('orientationchange', handleWindowResize);
-
-  if (invalidateTimer) {
-    clearTimeout(invalidateTimer);
-    invalidateTimer = null;
-  }
-  if (resizeObserver) {
-    resizeObserver.disconnect();
-    resizeObserver = null;
-  }
-  if (markerLayerGroup) {
-    markerLayerGroup.clearLayers();
-    markerLayerGroup = null;
-  }
-  markerMap.clear();
-  userGpsMarker = null;
-
-  if (mapInstance) {
-    mapInstance.remove();
-    mapInstance = null;
-  }
+  window.removeEventListener('keydown', handleKeydown);
+  window.removeEventListener('resize', handleMapResize);
+  window.removeEventListener('orientationchange', handleMapResize);
+  destroyMapResources();
 });
 </script>
 
 <style>
-/* Estilos globales para elementos inyectados por Leaflet */
-.aj-map-pin {
-  background: transparent;
+/* Estilos globales para overlays personalizados en Google Maps */
+.aj-gmap-pin {
+  transform: translate(-50%, -100%);
+  will-change: transform;
+  pointer-events: auto;
+}
+
+.aj-gmap-pin-btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
   border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  transform-origin: 50% 100%;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+              filter 180ms cubic-bezier(0.22, 1, 0.36, 1);
   filter: drop-shadow(0 3px 6px rgba(46, 8, 84, 0.32));
-  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  -webkit-tap-highlight-color: transparent;
 }
 
-.aj-map-pin.is-active {
-  filter: drop-shadow(0 5px 12px rgba(46, 8, 84, 0.45));
+.aj-gmap-pin-btn:focus-visible {
+  outline: 2px solid #FFD700;
+  outline-offset: 3px;
+  border-radius: 10px;
 }
 
-.aj-map-tooltip {
+.aj-gmap-pin-btn:active {
+  transform: scale(0.98);
+}
+
+.aj-gmap-pin-svg {
+  display: block;
+  line-height: 0;
+}
+
+.aj-gmap-pin-label {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  max-width: 190px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: #2E0854;
   color: #FFFFFF;
-  border: 1px solid rgba(255, 215, 0, 0.45);
+  border: 1px solid rgba(255, 215, 0, 0.52);
   border-radius: 8px;
-  padding: 0.25rem 0.55rem;
+  padding: 0.22rem 0.55rem;
   font-family: var(--font-body);
-  font-size: 0.8125rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  box-shadow: 0 4px 12px rgba(46, 8, 84, 0.22);
+  line-height: 1.25;
+  box-shadow: 0 4px 12px rgba(46, 8, 84, 0.24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms cubic-bezier(0.22, 1, 0.36, 1),
+              transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.aj-map-tooltip.leaflet-tooltip-top::before {
-  border-top-color: #2E0854;
+.aj-gmap-pin.is-active .aj-gmap-pin-btn {
+  filter: drop-shadow(0 5px 14px rgba(46, 8, 84, 0.45));
+}
+
+.aj-gmap-pin.is-active .aj-gmap-pin-label,
+.aj-gmap-pin-btn:focus-visible .aj-gmap-pin-label {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+@media (hover: hover) {
+  .aj-gmap-pin-btn:hover {
+    transform: translateY(-2px);
+  }
+
+  .aj-gmap-pin-btn:hover .aj-gmap-pin-label {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
 }
 
 .aj-gps-dot-wrap {
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
   background: transparent;
   border: 0;
-  position: relative;
 }
 
 .aj-gps-core {
@@ -796,6 +1181,18 @@ onBeforeUnmount(() => {
   100% {
     transform: scale(1.95);
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aj-gps-pulse {
+    animation: none;
+    opacity: 0.45;
+  }
+
+  .aj-gmap-pin-btn,
+  .aj-gmap-pin-label {
+    transition: none;
   }
 }
 </style>
@@ -883,12 +1280,22 @@ onBeforeUnmount(() => {
   gap: 0.6rem;
   cursor: pointer;
   transition: border-color var(--dur-fast) var(--ease-out),
-              background-color var(--dur-fast) var(--ease-out);
+              background-color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
 }
 
 .quick-jump-trigger:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.quick-jump-trigger:focus-visible {
+  outline: 2px solid var(--gold-main);
+  outline-offset: 2px;
+}
+
+.quick-jump-trigger:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 @media (hover: hover) {
@@ -959,7 +1366,8 @@ onBeforeUnmount(() => {
   gap: 0.75rem;
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-fast) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
 }
 
 .quick-jump-item:last-child {
@@ -968,6 +1376,15 @@ onBeforeUnmount(() => {
 
 .quick-jump-item.is-active {
   background: var(--surface-soft);
+}
+
+.quick-jump-item:focus-visible {
+  outline: 2px solid var(--gold-main);
+  outline-offset: -2px;
+}
+
+.quick-jump-item:active {
+  transform: scale(0.98);
 }
 
 @media (hover: hover) {
@@ -1017,7 +1434,7 @@ onBeforeUnmount(() => {
   font-weight: 600;
 }
 
-/* Contenedor principal del mapa */
+/* Contenedor principal de Google Maps */
 .map-stage {
   position: relative;
   flex: 1;
@@ -1029,12 +1446,13 @@ onBeforeUnmount(() => {
   background: #ECE9F2;
 }
 
-.leaflet-canvas {
+.gmap-canvas {
   width: 100%;
   height: 100%;
   z-index: 1;
 }
 
+.map-status-overlay,
 .map-empty-overlay {
   position: absolute;
   inset: 0;
@@ -1043,12 +1461,13 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(247, 246, 250, 0.72);
-  backdrop-filter: blur(3px);
+  background: rgba(247, 246, 250, 0.8);
+  backdrop-filter: blur(4px);
 }
 
+.map-status-card,
 .map-empty-card {
-  max-width: 380px;
+  max-width: 390px;
   width: 100%;
   padding: 1.5rem 1.25rem;
   text-align: center;
@@ -1064,16 +1483,23 @@ onBeforeUnmount(() => {
   border-radius: 14px;
   background: var(--surface-soft);
   color: var(--indigo-accent);
+  border: 1px solid var(--border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: 1.35rem;
 }
 
+.map-empty-icon.is-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-color: rgba(154, 103, 0, 0.22);
+}
+
 .map-unmapped-pill {
   position: absolute;
   left: 0.75rem;
-  bottom: 0.75rem;
+  bottom: 2.15rem;
   z-index: 420;
   display: inline-flex;
   align-items: center;
@@ -1127,7 +1553,17 @@ onBeforeUnmount(() => {
   justify-content: center;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out),
-              color var(--dur-fast) var(--ease-out);
+              color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+
+.pin-detail-close:focus-visible {
+  outline: 2px solid var(--gold-main);
+  outline-offset: 2px;
+}
+
+.pin-detail-close:active {
+  transform: scale(0.98);
 }
 
 @media (hover: hover) {
@@ -1219,6 +1655,7 @@ onBeforeUnmount(() => {
   padding: 0.6rem 0.75rem;
   border-radius: var(--radius-sm);
   background: var(--surface-soft);
+  border: 1px solid var(--border);
 }
 
 .pin-detail-addr-icon {
@@ -1259,7 +1696,7 @@ onBeforeUnmount(() => {
 
 .pin-contact-wa {
   background: #EDF8F2;
-  border-color: rgba(22, 121, 79, 0.28);
+  border: 1px solid rgba(22, 121, 79, 0.28);
   color: #136843;
 }
 

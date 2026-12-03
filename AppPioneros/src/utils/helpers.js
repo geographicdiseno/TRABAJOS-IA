@@ -67,7 +67,10 @@ export function cleanRut(value) {
 }
 
 /**
- * Abre WhatsApp en nueva pestaña (compatible Safari iOS, Android y Desktop).
+ * Abre WhatsApp normal en Android Chromium vía intent:// (evitando que
+ * WhatsApp Business intercepte wa.me, con fallback automático a wa.me si
+ * com.whatsapp no está instalado) y abre wa.me en nueva pestaña para
+ * Safari iOS, Firefox Android, WebViews y Desktop.
  * Si recibe un celular chileno de 9 dígitos (9XXXXXXXX), agrega prefijo 56.
  * @param {string} telefono
  * @param {string} [mensaje]
@@ -79,8 +82,27 @@ export function openWhatsApp(telefono, mensaje = '') {
   if (num.length === 9 && num.startsWith('9')) {
     num = `56${num}`;
   }
-  const query = mensaje ? `?text=${encodeURIComponent(mensaje)}` : '';
-  window.open(`https://wa.me/${num}${query}`, '_blank', 'noopener,noreferrer');
+  const encodedMsg = mensaje ? encodeURIComponent(mensaje) : '';
+  const query = encodedMsg ? `?text=${encodedMsg}` : '';
+  const waUrl = `https://wa.me/${num}${query}`;
+
+  const ua = typeof navigator !== 'undefined' ? (navigator.userAgent || '') : '';
+  const isAndroidChromium =
+    /Android/i.test(ua) &&
+    /Chrome|EdgA|SamsungBrowser|OPR/i.test(ua) &&
+    !/Firefox|\bwv\b/i.test(ua);
+
+  if (isAndroidChromium) {
+    const textParam = encodedMsg ? `&text=${encodedMsg}` : '';
+    const intentUrl =
+      `intent://send?phone=${num}${textParam}` +
+      `#Intent;scheme=whatsapp;package=com.whatsapp;` +
+      `S.browser_fallback_url=${encodeURIComponent(waUrl)};end`;
+    window.location.href = intentUrl;
+    return;
+  }
+
+  window.open(waUrl, '_blank', 'noopener,noreferrer');
 }
 
 /**
