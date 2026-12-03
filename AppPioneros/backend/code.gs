@@ -39,6 +39,10 @@ const CONFIG = {
   // ID de la carpeta de Google Drive donde se almacenan las fotos de pioneros.
   DRIVE_FOLDER_ID: '1roZpVSGOTBVSkpzhsnT7xaUTBoUIZeof',
 
+  // Carpetas de Google Drive para PDFs de Progresión (respaldo histórico).
+  DRIVE_FOLDER_PASO_CLAN_ID: '10pY8do18e6_r7nZoTsQrXjasTMoZQbR6',
+  DRIVE_FOLDER_CONSEJO_ID: '1mZ-_nsOWNVhwVGJS5W4Y_2xUXZCQ2lKH',
+
   // Nombres REALES de las hojas en Google Sheets (coinciden con Apppioneros.xlsx).
   SHEET_PIONEROS: 'Pioneros',
   SHEET_PROGRESION: 'Progresion',
@@ -238,6 +242,12 @@ function doPost(e) {
 
       case 'uploadPhoto':
         return handleUploadPhoto(payload);
+
+      case 'uploadPdf':
+        return handleUploadPdf(payload);
+
+      case 'getPhotosBase64':
+        return handleGetPhotosBase64(payload);
 
       case 'saveCicloItem':
         return withScriptLock(function () {
@@ -670,20 +680,30 @@ function handleUpdateProgression(payload) {
     lugarPromesa: payload.lugarPromesa !== undefined ? payload.lugarPromesa : '',
   });
 
-  // 2. Si viene etapa en el payload, actualizarla también en hoja Pioneros (permite limpiar a vacío)
-  if (payload.etapa !== undefined) {
-    const etapaNueva = String(payload.etapa || '').trim();
+  // 2. Si viene etapa o comunidad en el payload, actualizarlas también en hoja Pioneros (permite limpiar a vacío)
+  const hasEtapaUpdate = payload.etapa !== undefined;
+  const hasComunidadUpdate = payload.comunidad !== undefined;
+  if (hasEtapaUpdate || hasComunidadUpdate) {
+    const etapaNueva = hasEtapaUpdate ? String(payload.etapa || '').trim() : '';
+    const comunidadNueva = hasComunidadUpdate ? String(payload.comunidad || '').trim() : '';
     const pSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_PIONEROS);
     if (pSheet && pSheet.getLastRow() > 1 && pSheet.getLastColumn() > 0) {
       const pHeaders = pSheet.getRange(1, 1, 1, pSheet.getLastColumn()).getValues()[0];
       const pMap = buildFieldColumnMap(pHeaders, PIONEROS_FIELD_ALIASES);
-      if (pMap.Etapa !== -1) {
+      const canWriteEtapa = hasEtapaUpdate && pMap.Etapa !== -1;
+      const canWriteComunidad = hasComunidadUpdate && pMap.Comunidad !== -1;
+      if (canWriteEtapa || canWriteComunidad) {
         const allRows = pSheet.getRange(2, 1, pSheet.getLastRow() - 1, pHeaders.length).getValues();
         for (let i = 0; i < allRows.length; i++) {
           const matchRut = targetRutNorm && pMap.RUT !== -1 && normalizeRut(allRows[i][pMap.RUT]) === targetRutNorm;
           const matchName = !matchRut && targetNombreNorm && pMap.Nombre !== -1 && normalizeText(allRows[i][pMap.Nombre]) === targetNombreNorm;
           if (matchRut || matchName) {
-            pSheet.getRange(i + 2, pMap.Etapa + 1).setValue(etapaNueva);
+            if (canWriteEtapa) {
+              pSheet.getRange(i + 2, pMap.Etapa + 1).setValue(etapaNueva);
+            }
+            if (canWriteComunidad) {
+              pSheet.getRange(i + 2, pMap.Comunidad + 1).setValue(comunidadNueva);
+            }
             break;
           }
         }
@@ -772,6 +792,101 @@ function handleUploadPhoto(payload) {
     fileId: fileId,
     sheetUpdated: sheetUpdated,
     message: 'Foto subida correctamente a Google Drive.',
+  });
+}
+
+// ============================================================================
+// 5B. RESPALDO DE PDFS Y LECTURA DE FOTOS PARA PDF (Sin bloqueo CORS)
+// ============================================================================
+
+/**
+ * Sube un PDF generado desde la App hacia la carpeta correspondiente en Drive
+ * conservando todas las copias históricas generadas durante el año.
+ */
+function handleUploadPdf(payload) {
+  const rawPdf = String(payload.base64 || payload.pdfBase64 || '').trim();
+  if (!rawPdf) {
+    return jsonResponse({
+      status: 'error',
+      message: 'No se recibió contenido PDF en base64 para subir.',
+    });
+  }
+
+  let cleanBase64 = rawPdf;
+  const dataUriMatch = rawPdf.match(/^data:application\/pdf[^;]*;base64,(.+)$/i);
+  if (dataUriMatch) {
+    cleanBase64 = dataUriMatch[1].trim();
+  }
+
+  const folderType = String(payload.folderType || '').trim().toLowerCase();
+  const targetFolderId = folderType === 'consejo'
+    ? CONFIG.DRIVE_FOLDER_CONSEJO_ID
+    : CONFIG.DRIVE_FOLDER_PASO_CLAN_ID;
+
+  let safeName = String(payload.fileName || '')
+    .replace(/[\u0000-\u001F\\/:*?"<>|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!safeName) {
+    safeName = 'Progresion.pdf';
+  }
+  if (!/\.pdf$/i.test(safeName)) {
+    safeName = safeName + '.pdf';
+  }
+  if (safeName.length > 120) {
+    safeName = safeName.slice(0, 116).trim() + '.pdf';
+  }
+
+  const bytes = Utilities.base64Decode(cleanBase64);
+  const blob = Utilities.newBlob(bytes, 'application/pdf', safeName);
+  const folder = DriveApp.getFolderById(targetFolderId);
+  const file = folder.createFile(blob);
+
+  return jsonResponse({
+    status: 'success',
+    fileId: file.getId(),
+    fileName: safeName,
+    url: file.getUrl(),
+    folderId: targetFolderId,
+    message: 'PDF respaldado en Google Drive.',
+  });
+}
+
+/**
+ * Devuelve imágenes de Drive en DataURL base64 para incrustar fotos reales
+ * en el generador PDF cliente evitando restricciones CORS del navegador.
+ */
+function handleGetPhotosBase64(payload) {
+  const rawIds = Array.isArray(payload.fileIds) ? payload.fileIds : [];
+  const uniqueIds = [];
+
+  for (let i = 0; i < rawIds.length && uniqueIds.length < 50; i++) {
+    const id = String(rawIds[i] || '').trim();
+    if (/^[a-zA-Z0-9_-]{10,80}$/.test(id) && uniqueIds.indexOf(id) === -1) {
+      uniqueIds.push(id);
+    }
+  }
+
+  const photos = {};
+  for (let j = 0; j < uniqueIds.length; j++) {
+    const fileId = uniqueIds[j];
+    try {
+      const file = DriveApp.getFileById(fileId);
+      const blob = file.getBlob();
+      const mime = String(blob.getContentType() || 'image/jpeg').toLowerCase();
+      if (mime.indexOf('image/') !== 0) continue;
+      const bytes = blob.getBytes();
+      if (!bytes || bytes.length === 0 || bytes.length > 1500000) continue;
+      photos[fileId] = 'data:' + mime + ';base64,' + Utilities.base64Encode(bytes);
+    } catch (_err) {
+      // Si un archivo no existe o no es accesible, continúa con el resto
+    }
+  }
+
+  return jsonResponse({
+    status: 'success',
+    photos: photos,
   });
 }
 

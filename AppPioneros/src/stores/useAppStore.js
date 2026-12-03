@@ -294,10 +294,11 @@ function createStore() {
 
     async savePionero(pionero) {
       const prev = [...state.pioneros];
+      const normCom = pionero.comunidad ? normalizarComunidad(pionero.comunidad) : '';
       const normalized = {
         ...pionero,
         id: pionero.rut || pionero.id || `pionero-${Date.now()}`,
-        comunidad: pionero.comunidad ? normalizarComunidad(pionero.comunidad) : '',
+        comunidad: normCom === 'Sin comunidad' ? '' : normCom,
         photoUrl: pionero.photoUrl ? getDriveThumbUrl(pionero.photoUrl, 400) || pionero.photoUrl : null,
       };
 
@@ -373,18 +374,26 @@ function createStore() {
       }
     },
 
-    async updateProgression(id, competencia, comentario, promesa, lugarPromesa, etapa) {
+    async updateProgression(id, competencia, comentario, promesa, lugarPromesa, etapa, comunidad) {
       const prev = [...state.pioneros];
       const target = prev.find((p) => p.id === id || p.rut === id);
       if (!target) return false;
 
       const nextEtapa = etapa !== undefined ? etapa : target.etapa;
+      let nextComunidad = target.comunidad || '';
+      if (comunidad !== undefined) {
+        const normCom = comunidad ? normalizarComunidad(comunidad) : '';
+        nextComunidad = normCom === 'Sin comunidad' ? '' : normCom;
+      }
+      const comunidadChanged = comunidad !== undefined && nextComunidad !== (target.comunidad || '');
+
       const updatedFields = {
         competencia: competencia ?? target.competencia ?? '',
         comentario: comentario ?? target.comentario ?? '',
         promesa: promesa || target.promesa || 'No promesado',
         lugarPromesa: lugarPromesa ?? target.lugarPromesa ?? '',
         etapa: nextEtapa,
+        comunidad: nextComunidad,
       };
 
       state.pioneros = prev.map((p) => (p.id === target.id ? { ...p, ...updatedFields } : p));
@@ -398,6 +407,7 @@ function createStore() {
             rut: target.rut,
             name: target.name,
             etapa: updatedFields.etapa,
+            comunidad: updatedFields.comunidad,
             competencia: updatedFields.competencia,
             comentario: updatedFields.comentario,
             promesa: updatedFields.promesa,
@@ -409,6 +419,15 @@ function createStore() {
         if (!res || res.success === false) {
           throw new Error(res?.message || 'Error al guardar progresión.');
         }
+
+        // Respaldo compatible si el Apps Script desplegado aún no procesa comunidad en updateProgression
+        if (comunidadChanged && target.rut) {
+          const syncRes = await savePioneroApi({ ...target, ...updatedFields }, state.staffPin);
+          if (!syncRes || syncRes.success === false) {
+            throw new Error(syncRes?.message || 'Error al actualizar comunidad en planilla.');
+          }
+        }
+
         state.showToast('Progresión actualizada.', 'success');
         return true;
       } catch (err) {

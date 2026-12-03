@@ -1,5 +1,5 @@
 export const SCRIPT_URL =
-  import.meta.env.VITE_APPS_SCRIPT_URL ||
+  import.meta.env?.VITE_APPS_SCRIPT_URL ||
   'https://script.google.com/macros/s/AKfycbz7Rtgj3bb7IZtYMuF_x76aniwkjAnP4ZFHLBH91e_1gUuywJDd-RjGeM4BBkHFpIiL/exec';
 
 async function parseJsonSafe(response) {
@@ -157,6 +157,9 @@ export async function updateProgressionApi(payload, pin = '') {
     promesa: payload.promesa || 'No promesado',
     lugarPromesa: payload.lugarPromesa || '',
   };
+  if (payload.comunidad !== undefined) {
+    body.comunidad = payload.comunidad;
+  }
 
   const result = await postJson(body, pin);
   return {
@@ -190,6 +193,51 @@ export async function uploadPhotoApi(base64, nombre, rut, pin = '') {
     url,
     success: result.status === 'success' || Boolean(url),
   };
+}
+
+/**
+ * Respalda un PDF generado en la carpeta oficial de Drive ('consejo' o 'paso_clan').
+ */
+export async function uploadPdfApi({ base64, fileName, folderType = 'paso_clan' }, pin = '') {
+  const result = await postJson(
+    {
+      action: 'uploadPdf',
+      base64,
+      fileName: fileName || 'Progresion.pdf',
+      folderType,
+    },
+    pin
+  );
+
+  const isLegacy = Boolean(result?.message && /no reconocida/i.test(result.message));
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+    isLegacy,
+  };
+}
+
+/**
+ * Obtiene fotos reales desde Drive como DataURL base64 para incrustar en PDF sin CORS.
+ */
+export async function getPhotosBase64Api(fileIds = [], pin = '') {
+  if (!Array.isArray(fileIds) || fileIds.length === 0) return {};
+
+  try {
+    const result = await postJson(
+      {
+        action: 'getPhotosBase64',
+        fileIds,
+      },
+      pin
+    );
+    if (result?.status === 'success' && result.photos && typeof result.photos === 'object') {
+      return result.photos;
+    }
+    return {};
+  } catch {
+    return {};
+  }
 }
 
 function normalizeCicloResponse(raw) {

@@ -186,7 +186,7 @@
                 />
               </div>
 
-              <div class="col-12">
+              <div v-if="!isEditing" class="col-12">
                 <label for="pf-comunidad" class="label-app">Comunidad</label>
                 <select id="pf-comunidad" v-model="form.comunidad" class="select-app">
                   <option value="">Seleccionar comunidad</option>
@@ -518,7 +518,7 @@ import {
   formatRut,
   openGoogleMaps,
   normalizarComunidad,
-  claveComunidad,
+  getComunidadOptions,
 } from '../utils/helpers';
 import { getDriveThumbUrl, compressImageToBase64 } from '../utils/image';
 import {
@@ -531,7 +531,6 @@ import {
 } from '../services/googleMaps';
 
 const DEFAULT_CENTER = { lat: -33.4569, lng: -70.6482 }; // Santiago, Chile
-const OFFICIAL_COMMUNITIES = ['Kuyenquitral', 'Antumawida', 'Kayisaya', 'Quriqala'];
 const AUTOCOMPLETE_DEBOUNCE_MS = 280;
 const AUTOCOMPLETE_MIN_CHARS = 3;
 
@@ -657,19 +656,9 @@ const form = reactive({
 
 const isEditing = computed(() => Boolean(props.pionero));
 
-const comunidadOptions = computed(() => {
-  const seen = new Map();
-  const addOption = (raw) => {
-    const clean = normalizarComunidad(raw);
-    if (!clean || clean === 'Sin comunidad') return;
-    const key = claveComunidad(clean);
-    if (!seen.has(key)) seen.set(key, clean);
-  };
-  OFFICIAL_COMMUNITIES.forEach(addOption);
-  (store.comunidades || []).forEach(addOption);
-  if (form.comunidad) addOption(form.comunidad);
-  return Array.from(seen.values());
-});
+const comunidadOptions = computed(() =>
+  getComunidadOptions(store.comunidades, form.comunidad)
+);
 
 const effectivePhotoUrl = computed(() => {
   if (pendingPhotoBase64.value) return pendingPhotoBase64.value;
@@ -760,7 +749,8 @@ function populateForm() {
   form.id = p?.id || '';
   form.name = p?.name || '';
   form.rut = p?.rut ? formatRut(p.rut) : '';
-  form.comunidad = p?.comunidad ? normalizarComunidad(p.comunidad) : '';
+  const normCom = p?.comunidad ? normalizarComunidad(p.comunidad) : '';
+  form.comunidad = normCom === 'Sin comunidad' ? '' : normCom;
   form.fechaNacimiento = toInputDate(p?.fechaNacimiento);
   form.telefono = p?.telefono || '';
   form.email = p?.email || '';
@@ -1250,12 +1240,13 @@ async function geocodeAddressToPin() {
 
 function buildPayload(finalPhotoUrl) {
   const existing = props.pionero || {};
+  const normCom = form.comunidad ? normalizarComunidad(form.comunidad) : '';
   return {
     ...existing,
     id: existing.id || form.rut.trim() || `pionero-${Date.now()}`,
     name: form.name.trim(),
     rut: formatRut(form.rut.trim()),
-    comunidad: form.comunidad ? normalizarComunidad(form.comunidad) : '',
+    comunidad: normCom === 'Sin comunidad' ? '' : normCom,
     etapa: existing.etapa ?? '',
     fechaNacimiento: form.fechaNacimiento || '',
     telefono: form.telefono.trim(),

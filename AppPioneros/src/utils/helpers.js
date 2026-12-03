@@ -155,6 +155,13 @@ export function openGoogleMaps(coordsOrAddress) {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
+export const OFFICIAL_COMMUNITIES = [
+  'Kuyenquitral',
+  'Antumawida',
+  'Kayisaya',
+  'Quriqala',
+];
+
 /**
  * Normaliza el nombre de comunidad evitando duplicados por espacios o mayúsculas.
  * @param {string} comunidad
@@ -188,4 +195,24 @@ export function claveComunidad(comunidad) {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+}
+
+/**
+ * Construye la lista deduplicada de comunidades disponibles (oficiales + existentes).
+ * @param {string[]} extraCommunities
+ * @param {string} currentComunidad
+ * @returns {string[]}
+ */
+export function getComunidadOptions(extraCommunities = [], currentComunidad = '') {
+  const seen = new Map();
+  const addOption = (raw) => {
+    const clean = normalizarComunidad(raw);
+    if (!clean || clean === 'Sin comunidad') return;
+    const key = claveComunidad(clean);
+    if (!seen.has(key)) seen.set(key, clean);
+  };
+  OFFICIAL_COMMUNITIES.forEach(addOption);
+  (extraCommunities || []).forEach(addOption);
+  if (currentComunidad) addOption(currentComunidad);
+  return Array.from(seen.values());
 }

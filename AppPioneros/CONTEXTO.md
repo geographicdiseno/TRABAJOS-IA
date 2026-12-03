@@ -7,7 +7,7 @@
 - `feat/apppioneros-web-pwa-vue3`: versión Web/PWA limpia en Vue 3 desplegada en Netlify (`app-pioneros-aj.netlify.app`).
 
 ## Stack y comandos
-- Vue 3 (`^3.5.13`), Vite 6 (`^6.2.0`), Bootstrap 5 modular (`reboot`, `grid`, `utilities`), Font Awesome 6 (`@fortawesome/fontawesome-free`), Google Maps JS API + Places API (New).
+- Vue 3 (`^3.5.13`), Vite 6 (`^6.2.0`), Bootstrap 5 modular (`reboot`, `grid`, `utilities`), Font Awesome 6 (`@fortawesome/fontawesome-free`), `jsPDF`, Google Maps JS API + Places API (New).
 - Comandos: `npm run dev` | `npm run build` | `npm run preview`.
 - Variables en `.env` (no commitear; plantilla en `.env.example`): `VITE_APPS_SCRIPT_URL`, `VITE_GOOGLE_MAPS_KEY` (restringida por HTTP Referrer en Google Cloud).
 
@@ -17,6 +17,7 @@
 - `src/main.js` y `src/styles/theme.css`: sistema visual "Bitácora Estelar" (Indigo `#2E0854`/`#3F1068` + Gold `#FFD700`/`#E6B800`, fuentes `Bricolage Grotesque` + `Manrope`).
 - `src/services/api.js`: cliente fetch hacia Apps Script (`Content-Type: text/plain;charset=utf-8` sin `no-cors`; envía `pin` en GET y POST).
 - `src/services/googleMaps.js`: cargador singleton async (`callback=` + `importLibrary('maps'|'places')`) y helpers de Places API (New) para Chile (`AutocompleteSuggestion` con `sessionToken`, `fetchFields` Essentials `['formattedAddress', 'location']`, `Place.searchByText`).
+- `src/services/pdfProgresion.js`: generador PDF Carta con `jsPDF` para *Seguimiento Consejo* (grupal, datos esenciales) y *Paso a Clan Pumanque* (individual, ficha completa + firmas), descarga móvil/PC y respaldo en 2 carpetas Drive vía `backend/code.gs`.
 - `src/stores/useAppStore.js`: estado reactivo global + caché `localStorage` (`app_pioneros_web_v1`), auth PIN, pioner@s, ciclo y UI.
 - `src/utils/helpers.js` y `src/utils/image.js`: edad, RUT, tel/mailto/Maps, WhatsApp (en Android Chromium usa `intent://` hacia `com.whatsapp` con fallback a `wa.me`; iOS/PC mantienen `wa.me`), normalización de comunidades, miniaturas Drive y compresión Canvas JPEG.
 - `src/App.vue` y `src/components/`: `LoginPin.vue`, `DashboardView.vue`, `PionerosView.vue`, `PioneroFormModal.vue` (autocompletado Places New + mini-mapa Google Maps Calle/Satélite + botones separados Tomar foto/Galería en móvil táctil), `CicloView.vue`, `ProgresionView.vue`, `MapaUnidadView.vue` (Google Maps Calle/Satélite con pines SVG Indigo & Gold vía `OverlayView`, GPS y detalle del pionero).

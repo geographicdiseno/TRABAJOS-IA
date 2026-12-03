@@ -20,6 +20,59 @@
       </button>
     </header>
 
+    <!-- Selector y descarga grupal Seguimiento Consejo (fuera de las tarjetas) -->
+    <div
+      v-if="store.pioneros.length > 0"
+      class="app-card consejo-export-card stagger-item p-3 mb-3"
+      style="--stagger-i: 0"
+    >
+      <div class="consejo-export-head">
+        <div class="consejo-export-icon" aria-hidden="true">
+          <i class="fa-solid fa-file-pdf"></i>
+        </div>
+        <div class="min-w-0">
+          <h2 class="consejo-export-title">Seguimiento Consejo (PDF)</h2>
+          <p class="text-sm-app text-muted-app mt-1 tabular-nums">
+            1 PDF grupal · {{ consejoTargetPioneros.length }} {{ consejoTargetPioneros.length === 1 ? 'pioner@' : 'pioner@s' }} · Progresión esencial y respaldo en Drive
+          </p>
+        </div>
+      </div>
+
+      <div class="consejo-export-controls">
+        <select
+          v-model="consejoScope"
+          class="select-app consejo-select"
+          aria-label="Seleccionar alcance para PDF Seguimiento Consejo"
+          :disabled="isExportingPdf"
+        >
+          <option value="ALL">
+            Todos los pioneros ({{ sortedPioneros.length }})
+          </option>
+          <option
+            v-for="com in consejoComunidadesOptions"
+            :key="com"
+            :value="com"
+          >
+            Solo comunidad: {{ com }}
+          </option>
+        </select>
+
+        <button
+          type="button"
+          class="btn-app btn-app-gold consejo-export-btn"
+          :disabled="isExportingPdf || consejoTargetPioneros.length === 0"
+          @click="handleDownloadConsejo"
+        >
+          <i
+            class="fa-solid"
+            :class="isExportingConsejo ? 'fa-spinner fa-spin' : 'fa-download'"
+            aria-hidden="true"
+          ></i>
+          <span>{{ isExportingConsejo ? 'Generando PDF...' : 'Generar PDF Consejo' }}</span>
+        </button>
+      </div>
+    </div>
+
     <!-- Buscador inteligente en vivo -->
     <div class="app-card stagger-item p-3 mb-3" style="--stagger-i: 0">
       <div class="search-field">
@@ -331,15 +384,37 @@
                   Sin comentarios registrados para este pioner@.
                 </p>
               </div>
+
+              <div class="prog-pdf-drive-note">
+                <i class="fa-solid fa-cloud-arrow-up text-indigo" aria-hidden="true"></i>
+                <span>
+                  El PDF incluye ficha completa, firmas para <strong>Paso a Clan Pumanque</strong> y se respalda en Google Drive.
+                </span>
+              </div>
             </div>
 
-            <div class="app-modal-footer">
+            <div class="app-modal-footer prog-detail-footer">
               <button
                 type="button"
                 class="btn-app btn-app-ghost"
                 @click="closeDetailModal"
               >
                 Cerrar
+              </button>
+              <button
+                type="button"
+                class="btn-app btn-app-gold"
+                :disabled="isExportingPdf"
+                @click="handleDownloadPasoClan(detailPionero)"
+              >
+                <i
+                  class="fa-solid"
+                  :class="exportingPioneroId === detailPionero.id ? 'fa-spinner fa-spin' : 'fa-file-pdf'"
+                  aria-hidden="true"
+                ></i>
+                <span>
+                  {{ exportingPioneroId === detailPionero.id ? 'Generando PDF...' : 'Descargar PDF Paso a Clan' }}
+                </span>
               </button>
               <button
                 type="button"
@@ -396,6 +471,25 @@
                     :value="p.id"
                   >
                     {{ p.name }}{{ p.comunidad ? ` (${p.comunidad})` : '' }}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Desplegable de comunidad -->
+              <div>
+                <label for="prog-comunidad-select" class="label-app">Comunidad</label>
+                <select
+                  id="prog-comunidad-select"
+                  v-model="form.comunidad"
+                  class="select-app"
+                >
+                  <option value="">Sin comunidad</option>
+                  <option
+                    v-for="com in comunidadOptions"
+                    :key="com"
+                    :value="com"
+                  >
+                    {{ com }}
                   </option>
                 </select>
               </div>
@@ -519,6 +613,11 @@
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useAppStore } from '../stores/useAppStore';
 import { getDriveThumbUrl } from '../utils/image';
+import { getComunidadOptions, normalizarComunidad } from '../utils/helpers';
+import {
+  exportPioneroPasoClanPdf,
+  exportSeguimientoConsejoPdf,
+} from '../services/pdfProgresion';
 
 const store = useAppStore();
 
@@ -551,13 +650,25 @@ const showEditModal = ref(false);
 const selectedPioneroId = ref('');
 const isSavingModal = ref(false);
 
+const consejoScope = ref('ALL');
+const isExportingConsejo = ref(false);
+const exportingPioneroId = ref('');
+const isExportingPdf = computed(
+  () => isExportingConsejo.value || Boolean(exportingPioneroId.value)
+);
+
 const form = reactive({
+  comunidad: '',
   etapa: '',
   competencias: [],
   promesa: 'No promesado',
   lugarPromesa: '',
   comentario: '',
 });
+
+const comunidadOptions = computed(() =>
+  getComunidadOptions(store.comunidades, form.comunidad)
+);
 
 function normalizeSearch(value) {
   return String(value || '')
@@ -701,6 +812,80 @@ const sortedPioneros = computed(() =>
   )
 );
 
+const consejoComunidadesOptions = computed(() => {
+  const names = new Set();
+  store.pioneros.forEach((p) => {
+    const name = p.comunidad && p.comunidad.trim() ? normalizarComunidad(p.comunidad) : 'Sin comunidad';
+    names.add(name);
+  });
+  return Array.from(names).sort((a, b) => {
+    if (a === 'Sin comunidad') return 1;
+    if (b === 'Sin comunidad') return -1;
+    return a.localeCompare(b, 'es');
+  });
+});
+
+const consejoTargetPioneros = computed(() => {
+  if (consejoScope.value === 'ALL') return sortedPioneros.value;
+  return sortedPioneros.value.filter((p) => {
+    const name = p.comunidad && p.comunidad.trim() ? normalizarComunidad(p.comunidad) : 'Sin comunidad';
+    return name === consejoScope.value;
+  });
+});
+
+watch(consejoComunidadesOptions, (list) => {
+  if (consejoScope.value !== 'ALL' && !list.includes(consejoScope.value)) {
+    consejoScope.value = 'ALL';
+  }
+});
+
+function notifyPdfResult(res) {
+  if (res?.driveSaved) {
+    store.showToast(`PDF "${res.fileName}" descargado y guardado en Drive.`, 'success');
+  } else if (res?.driveLegacy) {
+    store.showToast(
+      `PDF "${res.fileName}" descargado. Actualiza backend/code.gs en Apps Script para respaldo en Drive.`,
+      'info'
+    );
+  } else {
+    store.showToast(
+      `PDF "${res.fileName}" descargado en tu dispositivo (no se pudo subir a Drive).`,
+      'info'
+    );
+  }
+}
+
+async function handleDownloadPasoClan(pionero) {
+  if (!pionero || isExportingPdf.value) return;
+  exportingPioneroId.value = pionero.id;
+  try {
+    const res = await exportPioneroPasoClanPdf(pionero, { pin: store.staffPin });
+    notifyPdfResult(res);
+  } catch (err) {
+    console.error('[ProgresionView] Error al generar PDF Paso a Clan:', err);
+    store.showToast('No se pudo generar el PDF. Inténtalo nuevamente.', 'error');
+  } finally {
+    exportingPioneroId.value = '';
+  }
+}
+
+async function handleDownloadConsejo() {
+  if (isExportingPdf.value || consejoTargetPioneros.value.length === 0) return;
+  isExportingConsejo.value = true;
+  try {
+    const res = await exportSeguimientoConsejoPdf(consejoTargetPioneros.value, {
+      comunidadLabel: consejoScope.value,
+      pin: store.staffPin,
+    });
+    notifyPdfResult(res);
+  } catch (err) {
+    console.error('[ProgresionView] Error al generar PDF Seguimiento Consejo:', err);
+    store.showToast('No se pudo generar el PDF de Consejo. Inténtalo nuevamente.', 'error');
+  } finally {
+    isExportingConsejo.value = false;
+  }
+}
+
 const filteredPioneros = computed(() => {
   const q = normalizeSearch(searchQuery.value);
   if (!q) return sortedPioneros.value;
@@ -769,6 +954,8 @@ function hydrateFormForPionero(id) {
   const target = store.pioneros.find((p) => p.id === id);
   if (!target) return;
 
+  const normCom = target.comunidad ? normalizarComunidad(target.comunidad) : '';
+  form.comunidad = normCom === 'Sin comunidad' ? '' : normCom;
   form.etapa = normalizeEtapaValue(target.etapa);
   form.competencias = parseCompetencias(target.competencia).filter((c) =>
     COMPETENCIAS_OFICIALES.includes(c)
@@ -824,9 +1011,17 @@ async function saveProgression() {
       form.comentario.trim(),
       form.promesa,
       form.lugarPromesa.trim(),
-      form.etapa
+      form.etapa,
+      form.comunidad
     );
     if (ok) {
+      const nextGroupName = form.comunidad
+        ? normalizarComunidad(form.comunidad)
+        : 'Sin comunidad';
+      openCommunities.value = {
+        ...openCommunities.value,
+        [nextGroupName]: true,
+      };
       closeEditModal();
     }
   } finally {
@@ -865,6 +1060,85 @@ onBeforeUnmount(() => {
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+}
+
+/* Selector y descarga grupal Seguimiento Consejo */
+.consejo-export-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  border-color: var(--border);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--surface-soft) 100%);
+}
+
+@media (min-width: 768px) {
+  .consejo-export-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.consejo-export-head {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.consejo-export-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  background: var(--indigo-deep);
+  color: var(--gold-bright);
+  border: 1px solid rgba(255, 215, 0, 0.35);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+  flex-shrink: 0;
+}
+
+.consejo-export-title {
+  font-size: var(--text-body);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--indigo-deep);
+  margin: 0;
+}
+
+.consejo-export-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+
+.consejo-select {
+  width: 100%;
+  min-width: 210px;
+}
+
+.consejo-export-btn {
+  width: 100%;
+}
+
+@media (min-width: 576px) {
+  .consejo-export-controls {
+    flex-wrap: nowrap;
+  }
+
+  .consejo-select {
+    width: auto;
+    max-width: 260px;
+  }
+
+  .consejo-export-btn {
+    width: auto;
+    white-space: nowrap;
+  }
 }
 
 /* Buscador */
@@ -1025,6 +1299,23 @@ onBeforeUnmount(() => {
 .prog-row-footer {
   display: flex;
   justify-content: flex-end;
+}
+
+.prog-pdf-drive-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.65rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.prog-detail-footer {
+  flex-wrap: wrap;
 }
 
 .prog-readmore-btn {
