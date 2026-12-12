@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"],
+    "typeRoots": ["../frontend/node_modules/@types"],
+    "baseUrl": ".",
+    "paths": {
+      "vitest": ["../frontend/node_modules/vitest/dist/index.d.ts"]
+    },
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["shared/**/*.ts", "netlify/**/*.ts", "__tests__/**/*.ts"]
+}

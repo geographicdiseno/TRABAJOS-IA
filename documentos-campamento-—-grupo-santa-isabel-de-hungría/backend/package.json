@@ -1,0 +1,10 @@
+{
+  "name": "gsidh-camp-documents-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "..\\frontend\\node_modules\\.bin\\tsc.cmd -p tsconfig.json --noEmit",
+    "test": "..\\frontend\\node_modules\\.bin\\vitest.cmd run --root . --environment node"
+  }
+}

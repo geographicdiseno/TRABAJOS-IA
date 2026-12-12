@@ -1,0 +1,6 @@
+{
+  "name": "Documentos Campamento — Grupo Santa Isabel de Hungría",
+  "description": "Plantilla interactiva de Autorización de Campamento y Ficha Médica para el Grupo Guías y Scouts Santa Isabel de Hungría, con vista previa tipo libro y exportación en un solo PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

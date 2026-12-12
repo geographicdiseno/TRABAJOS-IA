@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-crimson: #8E1F1A;
+  --color-crimson-dark: #711713;
+  --color-paper: #F7F4EE;
+  --color-parchment: #EFE9DE;
+  --color-ink: #1C1917;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #1C1917;
+    background-color: #F7F4EE;
+  }
+
+  h1, h2, .font-editorial {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+/* Book-page 3D perspective helpers */
+.book-stage {
+  perspective: 2400px;
+}
+
+.book-leaf {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+}
+
+/* Paper document hairline table styling for print/preview fidelity */
+.doc-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.doc-table th,
+.doc-table td {
+  border: 1px solid #332E2A;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-page {
+    break-after: page;
+    page-break-after: always;
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

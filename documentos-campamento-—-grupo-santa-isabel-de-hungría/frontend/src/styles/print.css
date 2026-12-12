@@ -1,0 +1,65 @@
+/* ==========================================================================
+   Impresión nativa (@media print)
+   Muestra únicamente las 5 hojas Carta limpias sin escalado ni chrome de UI
+   ========================================================================== */
+
+@page {
+  size: letter portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #16191D !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print,
+  header.app-header,
+  nav,
+  footer.app-footer,
+  .app-workspace {
+    display: none !important;
+  }
+
+  .print-only-stack {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .print-only-stack .letter-sheet-scaler {
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .print-only-stack .letter-sheet-scaler__inner {
+    transform: none !important;
+    width: 8.5in !important;
+    height: 11in !important;
+  }
+
+  .print-only-stack .letter-sheet {
+    width: 8.5in !important;
+    height: 11in !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-only-stack .letter-sheet:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}

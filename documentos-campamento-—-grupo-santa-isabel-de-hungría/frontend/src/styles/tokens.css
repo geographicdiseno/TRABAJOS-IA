@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Propuesta A — Archivo Institucional (Piedra Fría y Carmesí Heráldico)
+   Tipografía T2 (0% serif): Instrument Sans (display) + Source Sans 3 (body)
+   Disciplina estricta de 3 tamaños de cuerpo (cero < 13px en UI)
+   ========================================================================== */
+
+:root {
+  /* Superficies y bordes (Editorial / Swiss Grid) */
+  --bg-canvas: #F1F3F5;
+  --bg-surface: #FBFBFC;
+  --bg-subtle: #E7EAEE;
+  --border-subtle: #D2D7DF;
+  --border-strong: #858E9B;
+
+  /* Tinta y contraste verificado WCAG AA (>= 5.0:1) */
+  --text-primary: #16191D;
+  --text-secondary: #47505C;
+  --text-muted: #596370;
+  --text-placeholder: #646E7C;
+
+  /* Carmesí Heráldico del escudo oficial */
+  --brand-primary: #9B1B18;
+  --brand-primary-hover: #7A1311;
+  --brand-primary-soft: #F9ECEB;
+  --brand-on-primary: #FCF9F8;
+  --brand-banner-sub: #F6DDD8;
+
+  /* Semántica de estados */
+  --state-success: #165B3A;
+  --state-success-bg: #EBF6F0;
+  --state-danger: #B42318;
+  --state-danger-bg: #FDF1F0;
+  --state-warning: #854D0E;
+  --state-warning-bg: #FAF4E6;
+
+  /* Alias semánticos del Sistema Documental Compartido */
+  --doc-brand: var(--brand-primary);
+  --doc-brand-hover: var(--brand-primary-hover);
+  --doc-on-brand: var(--brand-on-primary);
+  --doc-brand-sub: var(--brand-banner-sub);
+  --doc-surface: #FFFFFF;
+  --doc-subtle: #E7EAEE;
+  --doc-table-head: #DDE2E8;
+  --doc-table-label: #E7EAEE;
+  --doc-table-border: #333A45;
+  --doc-border: var(--border-subtle);
+  --doc-ink: var(--text-primary);
+  --doc-muted: var(--text-secondary);
+
+  /* Sombras multicapa calibradas */
+  --shadow-surface: 0 1px 2px rgba(22, 25, 29, 0.04), 0 8px 24px rgba(22, 25, 29, 0.05);
+  --shadow-sheet: 0 2px 6px rgba(22, 25, 29, 0.06), 0 14px 36px rgba(22, 25, 29, 0.08);
+  --shadow-popover: 0 2px 6px rgba(22, 25, 29, 0.08), 0 14px 32px rgba(22, 25, 29, 0.12);
+
+  /* Tipografía T2 — 100% Sans-Serif */
+  --font-display: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Exentos above-the-fold */
+  --text-wordmark: clamp(1.0625rem, 1.1vw + 0.75rem, 1.1875rem);
+  --text-page-title: clamp(1.625rem, 2.2vw + 0.75rem, 2.125rem);
+
+  /* 3 tamaños estrictos de cuerpo (cero < 13px en UI) */
+  --text-heading: 1.125rem; /* 18px */
+  --text-body: 0.9375rem;   /* 15px */
+  --text-sm: 0.8125rem;     /* 13px */
+
+  /* Geometría y física táctil */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 140ms;
+  --duration-ui: 180ms;
+  --duration-page: 280ms;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  color: var(--text-primary);
+}
+
+h1 {
+  font-size: var(--text-page-title);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  font-size: var(--text-heading);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-ui-heading {
+  font-family: var(--font-display);
+  font-size: var(--text-heading);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.text-ui-body {
+  font-size: var(--text-body);
+  line-height: 1.55;
+}
+
+.text-ui-sm {
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.prose-measure {
+  max-width: 65ch;
+}
+
+/* Accesibilidad de movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
