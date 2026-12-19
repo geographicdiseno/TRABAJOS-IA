@@ -38,6 +38,21 @@ import {
   INSTRUCTIVO_FPS,
   INSTRUCTIVO_TOTAL_FRAMES,
 } from './InstructivoVideo';
+import {
+  VotacionesVideo,
+  VOTACIONES_FPS,
+  VOTACIONES_TOTAL_FRAMES,
+} from './VotacionesVideo';
+import {
+  InvitacionCamverVideo,
+  INVITACION_FPS,
+  INVITACION_TOTAL_FRAMES,
+} from './InvitacionCamverVideo';
+import {
+  Willy3dAgradecimientoVideo,
+  WILLY3D_FPS,
+  WILLY3D_TOTAL_FRAMES,
+} from './Willy3dAgradecimientoVideo';
 import { BusMasterVideo } from './bus/MasterVideo';
 import {
   SCENE_DURATIONS,
@@ -81,6 +96,48 @@ import { Scene07_Outro as EndiraScene07_Outro } from './endira/scenes/Scene07_Ou
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Folder name="Willy3D-Agradecimiento-CAMVER2027">
+        <Composition
+          id="Willy3dAgradecimiento9x16"
+          component={Willy3dAgradecimientoVideo}
+          durationInFrames={WILLY3D_TOTAL_FRAMES}
+          fps={WILLY3D_FPS}
+          width={1080}
+          height={1920}
+          defaultProps={{ enableMusic: true }}
+        />
+        <Composition
+          id="Willy3dAgradecimiento1x1"
+          component={Willy3dAgradecimientoVideo}
+          durationInFrames={WILLY3D_TOTAL_FRAMES}
+          fps={WILLY3D_FPS}
+          width={1080}
+          height={1080}
+          defaultProps={{ enableMusic: true }}
+        />
+      </Folder>
+
+      <Folder name="InvitacionVotaciones-CAMVER2027">
+        <Composition
+          id="InvitacionCamver1x1"
+          component={InvitacionCamverVideo}
+          durationInFrames={INVITACION_TOTAL_FRAMES}
+          fps={INVITACION_FPS}
+          width={1080}
+          height={1080}
+          defaultProps={{ enableMusic: true }}
+        />
+        <Composition
+          id="InvitacionCamver9x16"
+          component={InvitacionCamverVideo}
+          durationInFrames={INVITACION_TOTAL_FRAMES}
+          fps={INVITACION_FPS}
+          width={1080}
+          height={1920}
+          defaultProps={{ enableMusic: true }}
+        />
+      </Folder>
+
       <Folder name="EndiraScout-9x16">
         <Composition
           id="EndiraMasterVideo"
@@ -350,6 +407,31 @@ export const RemotionRoot: React.FC = () => {
           height={VIDEO_16X9_HEIGHT}
         />
       </Folder>
+
+      {/* VOTACIONES CAMVER 2027 (ENFOQUE EN FLUJO DE VOTACIÓN) - 16:9 Full HD */}
+      <Composition
+        id="Votaciones16x9"
+        component={VotacionesVideo}
+        durationInFrames={VOTACIONES_TOTAL_FRAMES}
+        fps={VOTACIONES_FPS}
+        width={1920}
+        height={1080}
+        defaultProps={{
+          enableMusic: true,
+        }}
+      />
+      {/* VOTACIONES CAMVER 2027 (ENFOQUE EN FLUJO DE VOTACIÓN) - 9:16 Vertical */}
+      <Composition
+        id="Votaciones9x16"
+        component={VotacionesVideo}
+        durationInFrames={VOTACIONES_TOTAL_FRAMES}
+        fps={VOTACIONES_FPS}
+        width={1080}
+        height={1920}
+        defaultProps={{
+          enableMusic: true,
+        }}
+      />
 
       {/* INSTRUCTIVO OFICIAL (ENVÍO DE INSIGNIAS + CÓMO VOTAR) - 16:9 Full HD */}
       <Composition
