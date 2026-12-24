@@ -53,6 +53,11 @@ import {
   WILLY3D_FPS,
   WILLY3D_TOTAL_FRAMES,
 } from './Willy3dAgradecimientoVideo';
+import {
+  Camver2027WillyAbonosVideo,
+  CAMVER_ABONOS_FPS,
+  CAMVER_ABONOS_TOTAL_FRAMES,
+} from './camver2027/Camver2027WillyAbonosVideo';
 import { BusMasterVideo } from './bus/MasterVideo';
 import {
   SCENE_DURATIONS,
@@ -96,6 +101,27 @@ import { Scene07_Outro as EndiraScene07_Outro } from './endira/scenes/Scene07_Ou
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Folder name="CAMVER2027-Video01-Willy-Abonos">
+        <Composition
+          id="Camver2027WillyAbonos9x16"
+          component={Camver2027WillyAbonosVideo}
+          durationInFrames={CAMVER_ABONOS_TOTAL_FRAMES}
+          fps={CAMVER_ABONOS_FPS}
+          width={1080}
+          height={1920}
+          defaultProps={{ enableMusic: true }}
+        />
+        <Composition
+          id="Camver2027WillyAbonos1x1"
+          component={Camver2027WillyAbonosVideo}
+          durationInFrames={CAMVER_ABONOS_TOTAL_FRAMES}
+          fps={CAMVER_ABONOS_FPS}
+          width={1080}
+          height={1080}
+          defaultProps={{ enableMusic: true }}
+        />
+      </Folder>
+
       <Folder name="Willy3D-Agradecimiento-CAMVER2027">
         <Composition
           id="Willy3dAgradecimiento9x16"
