@@ -404,6 +404,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useAppStore } from '../stores/useAppStore';
 import { getDriveThumbUrl } from '../utils/image';
+import { useBackLayer } from '../utils/backNavigation';
 
 const store = useAppStore();
 
@@ -606,6 +607,8 @@ function handleKeydown(event) {
     closePioneroSummary();
   }
 }
+
+useBackLayer(() => Boolean(selectedPionero.value), closePioneroSummary);
 
 onMounted(() => {
   requestAnimationFrame(() => {

@@ -374,6 +374,90 @@ function createStore() {
       }
     },
 
+    async deletePioneros(targets) {
+      if (!Array.isArray(targets) || targets.length === 0) {
+        return { deleted: 0, failed: 0, failedKeys: [] };
+      }
+
+      const prev = [...state.pioneros];
+      const matched = [];
+      const seen = new Set();
+
+      targets.forEach((entry) => {
+        const rutOrId = typeof entry === 'object' ? (entry?.rut || entry?.id) : entry;
+        const found = prev.find(
+          (p) =>
+            p === entry ||
+            p.id === rutOrId ||
+            p.rut === rutOrId ||
+            (cleanRut(p.rut) && cleanRut(p.rut) === cleanRut(rutOrId))
+        );
+        if (found && !seen.has(found)) {
+          seen.add(found);
+          matched.push(found);
+        }
+      });
+
+      if (matched.length === 0) {
+        return { deleted: 0, failed: 0, failedKeys: [] };
+      }
+
+      const matchedSet = new Set(matched);
+      state.pioneros = prev.filter((p) => !matchedSet.has(p));
+      state.isSaving = true;
+      state.error = null;
+
+      const deletedSet = new Set();
+      const failedKeys = [];
+
+      try {
+        for (const pionero of matched) {
+          const rutToDelete = pionero.rut || pionero.id;
+          try {
+            const res = await deletePioneroApi(rutToDelete, state.staffPin);
+            if (!res || res.success === false) {
+              failedKeys.push(cleanRut(pionero.rut) || String(pionero.id || pionero.name || ''));
+            } else {
+              deletedSet.add(pionero);
+            }
+          } catch (err) {
+            if (err?.code === 'UNAUTHORIZED') {
+              state.pioneros = prev.filter((p) => !deletedSet.has(p));
+              state.logout();
+              return { deleted: deletedSet.size, failed: matched.length - deletedSet.size, failedKeys };
+            }
+            console.error('[store] Error en deletePioneros:', err);
+            failedKeys.push(cleanRut(pionero.rut) || String(pionero.id || pionero.name || ''));
+          }
+        }
+
+        if (failedKeys.length > 0) {
+          state.pioneros = prev.filter((p) => !deletedSet.has(p));
+          if (deletedSet.size > 0) {
+            state.showToast(
+              `Se eliminaron ${deletedSet.size} registros; ${failedKeys.length} no se pudieron borrar.`,
+              'error',
+              3600
+            );
+          } else {
+            state.showToast('No se pudieron eliminar los registros en Google Sheets.', 'error');
+          }
+        } else {
+          const count = deletedSet.size;
+          state.showToast(
+            count === 1
+              ? '1 registro eliminado de la planilla.'
+              : `${count} registros eliminados de la planilla.`,
+            'success'
+          );
+        }
+
+        return { deleted: deletedSet.size, failed: failedKeys.length, failedKeys };
+      } finally {
+        state.isSaving = false;
+      }
+    },
+
     async updateProgression(id, competencia, comentario, promesa, lugarPromesa, etapa, comunidad) {
       const prev = [...state.pioneros];
       const target = prev.find((p) => p.id === id || p.rut === id);
@@ -512,11 +596,20 @@ function createStore() {
       const prevFase = state.ciclo.faseActual;
       state.ciclo = { ...state.ciclo, faseActual: Number(faseActual) || 1 };
       try {
-        await setCicloFaseApi(state.ciclo.faseActual, state.staffPin);
+        const res = await setCicloFaseApi(state.ciclo.faseActual, state.staffPin);
+        if (!res?.success) {
+          throw new Error(res?.message || 'El servidor no confirmó el cambio de fase.');
+        }
         state.showToast(`Fase ${state.ciclo.faseActual} guardada.`, 'success', 2000);
+        return true;
       } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.logout();
+          return false;
+        }
         state.ciclo = { ...state.ciclo, faseActual: prevFase };
-        state.showToast('No se pudo actualizar la fase.', 'error');
+        state.showToast(err?.message || 'No se pudo actualizar la fase.', 'error');
+        return false;
       }
     },
 
@@ -524,17 +617,26 @@ function createStore() {
       const prevEnfasis = state.ciclo.enfasis;
       state.ciclo = { ...state.ciclo, enfasis: String(enfasis || '').trim() || 'Sin énfasis' };
       try {
-        await setEnfasisApi(state.ciclo.enfasis, state.staffPin);
+        const res = await setEnfasisApi(state.ciclo.enfasis, state.staffPin);
+        if (!res?.success) {
+          throw new Error(res?.message || 'El servidor no confirmó el énfasis.');
+        }
         state.showToast('Énfasis actualizado.', 'success', 2000);
+        return true;
       } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.logout();
+          return false;
+        }
         state.ciclo = { ...state.ciclo, enfasis: prevEnfasis };
-        state.showToast('No se pudo actualizar el énfasis.', 'error');
+        state.showToast(err?.message || 'No se pudo actualizar el énfasis.', 'error');
+        return false;
       }
     },
 
     async addCicloItem(seccion, data) {
       const estadoLimpio = data.estado ? String(data.estado).toLowerCase().trim() : 'pendiente';
-      const item = { ...data, estado: estadoLimpio, id: data.id || Date.now() };
+      const item = { ...data, estado: estadoLimpio, id: String(data.id || Date.now()) };
       const prevCiclo = { ...state.ciclo };
 
       const nuevoCiclo = {
@@ -545,12 +647,19 @@ function createStore() {
       state.ciclo = nuevoCiclo;
 
       try {
-        await saveCicloItemApi(seccion, item, state.staffPin);
+        const res = await saveCicloItemApi(seccion, item, state.staffPin);
+        if (!res?.success) {
+          throw new Error(res?.message || 'El servidor no confirmó el guardado.');
+        }
         state.showToast('Elemento agregado al ciclo.', 'success', 2200);
         return item;
       } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.logout();
+          return null;
+        }
         state.ciclo = prevCiclo;
-        state.showToast('Error al guardar elemento del ciclo.', 'error');
+        state.showToast(err?.message || 'Error al guardar elemento del ciclo.', 'error');
         return null;
       }
     },
@@ -578,11 +687,18 @@ function createStore() {
       state.ciclo = nuevoCiclo;
 
       try {
-        await saveCicloItemApi(seccion, itemActualizado, state.staffPin);
+        const res = await saveCicloItemApi(seccion, itemActualizado, state.staffPin);
+        if (!res?.success) {
+          throw new Error(res?.message || 'El servidor no confirmó la actualización.');
+        }
         return itemActualizado;
       } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.logout();
+          return null;
+        }
         state.ciclo = prevCiclo;
-        state.showToast('No se pudo actualizar el elemento.', 'error');
+        state.showToast(err?.message || 'No se pudo actualizar el elemento.', 'error');
         return null;
       }
     },
@@ -597,12 +713,19 @@ function createStore() {
       state.ciclo = nuevoCiclo;
 
       try {
-        await deleteCicloItemApi(seccion, id, state.staffPin);
+        const res = await deleteCicloItemApi(seccion, id, state.staffPin);
+        if (!res?.success) {
+          throw new Error(res?.message || 'El servidor no confirmó la eliminación.');
+        }
         state.showToast('Elemento eliminado del ciclo.', 'success', 2000);
         return true;
       } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.logout();
+          return false;
+        }
         state.ciclo = prevCiclo;
-        state.showToast('No se pudo eliminar el elemento.', 'error');
+        state.showToast(err?.message || 'No se pudo eliminar el elemento.', 'error');
         return false;
       }
     },
@@ -641,8 +764,12 @@ function createStore() {
       try {
         for (const { seccion, id } of validEntries) {
           try {
-            await deleteCicloItemApi(seccion, id, state.staffPin);
-            deletedKeys.add(`${seccion}::${String(id)}`);
+            const res = await deleteCicloItemApi(seccion, id, state.staffPin);
+            if (!res?.success) {
+              failedCount++;
+            } else {
+              deletedKeys.add(`${seccion}::${String(id)}`);
+            }
           } catch (err) {
             if (err?.code === 'UNAUTHORIZED') {
               state.ciclo = prevCiclo;

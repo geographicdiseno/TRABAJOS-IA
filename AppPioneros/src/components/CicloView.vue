@@ -600,6 +600,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useAppStore } from '../stores/useAppStore';
+import { useBackLayer } from '../utils/backNavigation';
 
 const store = useAppStore();
 
@@ -870,8 +871,10 @@ function closeEnfasisModal() {
 async function saveEnfasis() {
   isSubmitting.value = true;
   try {
-    await store.setEnfasis(enfasisDraft.value);
-    showEnfasisModal.value = false;
+    const ok = await store.setEnfasis(enfasisDraft.value);
+    if (ok) {
+      showEnfasisModal.value = false;
+    }
   } finally {
     isSubmitting.value = false;
   }
@@ -915,6 +918,7 @@ async function saveItem() {
   isSubmitting.value = true;
   try {
     const payload = {
+      nombre: tituloLimpio,
       titulo: tituloLimpio,
       descripcion: itemForm.descripcion.trim(),
       fecha: itemForm.fecha.trim(),
@@ -965,6 +969,23 @@ function handleKeydown(event) {
     toggleSelectionMode();
   }
 }
+
+function exitSelectionMode() {
+  if (isDeletingBulk.value || !selectionMode.value) return;
+  selectionMode.value = false;
+  clearSelection();
+  confirmBulkDelete.value = false;
+}
+
+useBackLayer(selectionMode, exitSelectionMode);
+useBackLayer(confirmBulkDelete, () => {
+  if (!isDeletingBulk.value) confirmBulkDelete.value = false;
+});
+useBackLayer(showEnfasisModal, closeEnfasisModal);
+useBackLayer(showItemModal, closeItemModal);
+useBackLayer(confirmDelete, () => {
+  if (!isSubmitting.value) confirmDelete.value = false;
+});
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown);

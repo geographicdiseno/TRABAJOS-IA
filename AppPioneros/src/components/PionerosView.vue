@@ -154,11 +154,20 @@
             <button
               type="button"
               class="btn-app btn-app-soft btn-app-sm"
-              :disabled="selectedIds.size === 0"
+              :disabled="selectedIds.size === 0 || isDeletingBulk"
               @click="copySelectedField('email', 'correos')"
             >
               <i class="fa-solid fa-envelope" aria-hidden="true"></i>
               <span>Copiar correos</span>
+            </button>
+            <button
+              type="button"
+              class="btn-app btn-app-danger btn-app-sm"
+              :disabled="selectedIds.size === 0 || isDeletingBulk"
+              @click="openBulkDeleteModal"
+            >
+              <i class="fa-solid fa-trash" aria-hidden="true"></i>
+              <span>Eliminar</span>
             </button>
           </div>
         </div>
@@ -261,18 +270,30 @@
             </button>
 
             <div class="detail-hero-inner">
-              <div class="detail-photo-frame app-avatar">
-                <img
-                  v-if="detailPhotoUrl && !detailImgFailed"
-                  :src="detailPhotoUrl"
-                  :alt="`Foto de ${selectedPionero.name}`"
-                  referrerpolicy="no-referrer"
-                  @error="detailImgFailed = true"
-                />
-                <span v-else-if="detailInitials" class="detail-initials" aria-hidden="true">
-                  {{ detailInitials }}
+              <div class="detail-photo-wrap">
+                <button
+                  v-if="canOpenPhotoModal"
+                  type="button"
+                  class="detail-photo-frame app-avatar is-clickable"
+                  :aria-label="`Ver fotografía completa de ${selectedPionero.name || 'pionero'}`"
+                  @click="openPhotoModal"
+                >
+                  <img
+                    :src="detailPhotoUrl"
+                    :alt="`Foto de ${selectedPionero.name}`"
+                    referrerpolicy="no-referrer"
+                    @error="detailImgFailed = true"
+                  />
+                </button>
+                <div v-else class="detail-photo-frame app-avatar">
+                  <span v-if="detailInitials" class="detail-initials" aria-hidden="true">
+                    {{ detailInitials }}
+                  </span>
+                  <i v-else class="fa-solid fa-user" aria-hidden="true"></i>
+                </div>
+                <span v-if="canOpenPhotoModal" class="detail-photo-zoom-badge" aria-hidden="true">
+                  <i class="fa-solid fa-magnifying-glass"></i>
                 </span>
-                <i v-else class="fa-solid fa-user" aria-hidden="true"></i>
               </div>
 
               <div class="detail-hero-text">
@@ -475,6 +496,170 @@
       </Transition>
     </Teleport>
 
+    <!-- Modal visor de foto estilo WP (tarjeta flotante) -->
+    <Teleport to="body">
+      <Transition name="photo-viewer">
+        <div
+          v-if="showPhotoModal && selectedPionero && canOpenPhotoModal"
+          class="photo-viewer-backdrop"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="`Fotografía de ${selectedPionero.name || 'pionero'}`"
+          @click.self="closePhotoModal"
+        >
+          <div class="photo-viewer-card" @click.stop>
+            <header class="photo-viewer-header">
+              <div class="photo-viewer-identity">
+                <button
+                  type="button"
+                  class="photo-viewer-icon-btn"
+                  aria-label="Volver a la ficha"
+                  @click="closePhotoModal"
+                >
+                  <i class="fa-solid fa-arrow-left" aria-hidden="true"></i>
+                </button>
+                <div class="photo-viewer-meta">
+                  <p class="photo-viewer-name">{{ selectedPionero.name || 'Sin nombre' }}</p>
+                  <p class="photo-viewer-sub">
+                    {{
+                      selectedPionero.comunidad
+                        ? normalizarComunidad(selectedPionero.comunidad)
+                        : (selectedPionero.etapa || 'Pioner@')
+                    }}
+                  </p>
+                </div>
+              </div>
+
+              <div class="photo-viewer-actions">
+                <button
+                  type="button"
+                  class="photo-viewer-zoom-btn tabular-nums"
+                  :aria-label="isPhotoZoomed ? 'Reducir zoom' : 'Ampliar fotografía'"
+                  @click="togglePhotoZoom"
+                >
+                  {{ isPhotoZoomed ? '1.6x' : '1x' }}
+                </button>
+                <button
+                  type="button"
+                  class="photo-viewer-icon-btn"
+                  aria-label="Cerrar visor"
+                  @click="closePhotoModal"
+                >
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+              </div>
+            </header>
+
+            <div class="photo-viewer-stage">
+              <img
+                :src="detailPhotoFullUrl || detailPhotoUrl"
+                :alt="`Fotografía completa de ${selectedPionero.name || 'pionero'}`"
+                class="photo-viewer-img"
+                :class="{ 'is-zoomed': isPhotoZoomed }"
+                referrerpolicy="no-referrer"
+                @click="togglePhotoZoom"
+              />
+            </div>
+
+            <footer class="photo-viewer-footer">
+              <span>Toca la foto para zoom · Toca afuera para cerrar</span>
+            </footer>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
+    <!-- Modal de confirmación para eliminación múltiple -->
+    <Teleport to="body">
+      <Transition name="modal-sheet">
+        <div
+          v-if="showBulkDeleteModal"
+          class="app-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="bulk-delete-title"
+          @click.self="closeBulkDeleteModal"
+        >
+          <div class="app-modal-panel bulk-delete-panel">
+            <div class="app-modal-header">
+              <div class="d-flex align-items-center gap-2 min-w-0">
+                <span class="bulk-delete-icon" aria-hidden="true">
+                  <i class="fa-solid fa-triangle-exclamation"></i>
+                </span>
+                <h2 id="bulk-delete-title" class="text-heading-app mb-0">
+                  {{
+                    selectedPionerosList.length === 1
+                      ? '¿Eliminar 1 pioner@?'
+                      : `¿Eliminar ${selectedPionerosList.length} pioner@s?`
+                  }}
+                </h2>
+              </div>
+              <button
+                type="button"
+                class="btn-app btn-app-ghost btn-app-icon"
+                aria-label="Cerrar confirmación"
+                :disabled="isDeletingBulk"
+                @click="closeBulkDeleteModal"
+              >
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <div class="app-modal-body d-flex flex-column gap-3">
+              <p class="text-sm-app text-muted-app mb-0">
+                Esta acción eliminará permanentemente {{ selectedPionerosList.length === 1 ? 'este registro' : 'estos registros' }} de la lista y de Google Sheets.
+              </p>
+
+              <ul class="bulk-delete-list" aria-label="Pioneros seleccionados para eliminar">
+                <li
+                  v-for="item in bulkDeletePreviewNames"
+                  :key="pioneroKey(item)"
+                  class="bulk-delete-item"
+                >
+                  <i class="fa-solid fa-user" aria-hidden="true"></i>
+                  <span class="text-truncate">{{ item.name || 'Sin nombre' }}</span>
+                  <span v-if="item.rut" class="bulk-delete-rut tabular-nums">{{ formatRut(item.rut) }}</span>
+                </li>
+                <li v-if="bulkDeleteExtraCount > 0" class="bulk-delete-more tabular-nums">
+                  y {{ bulkDeleteExtraCount }} {{ bulkDeleteExtraCount === 1 ? 'integrante más' : 'integrantes más' }}…
+                </li>
+              </ul>
+            </div>
+
+            <div class="app-modal-footer">
+              <button
+                type="button"
+                class="btn-app btn-app-ghost"
+                :disabled="isDeletingBulk"
+                @click="closeBulkDeleteModal"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                class="btn-app btn-app-danger"
+                :disabled="isDeletingBulk || selectedPionerosList.length === 0"
+                @click="confirmBulkDelete"
+              >
+                <i
+                  class="fa-solid"
+                  :class="isDeletingBulk ? 'fa-spinner fa-spin' : 'fa-trash'"
+                  aria-hidden="true"
+                ></i>
+                <span>
+                  {{
+                    isDeletingBulk
+                      ? 'Eliminando...'
+                      : `Sí, eliminar (${selectedPionerosList.length})`
+                  }}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
+
     <!-- Modal crear / editar pionero -->
     <PioneroFormModal
       :show="showFormModal"
@@ -500,6 +685,7 @@ import {
   claveComunidad,
 } from '../utils/helpers';
 import { getDriveThumbUrl } from '../utils/image';
+import { useBackLayer } from '../utils/backNavigation';
 import PioneroCard from './PioneroCard.vue';
 import PioneroFormModal from './PioneroFormModal.vue';
 
@@ -520,9 +706,13 @@ const selectedEtapa = ref('');
 
 const selectionMode = ref(false);
 const selectedIds = ref(new Set());
+const showBulkDeleteModal = ref(false);
+const isDeletingBulk = ref(false);
 
 const selectedPionero = ref(null);
 const detailImgFailed = ref(false);
+const showPhotoModal = ref(false);
+const isPhotoZoomed = ref(false);
 const confirmingDelete = ref(false);
 const isDeleting = ref(false);
 
@@ -594,6 +784,15 @@ const detailPhotoUrl = computed(() => {
   return getDriveThumbUrl(selectedPionero.value.photoUrl, 700);
 });
 
+const detailPhotoFullUrl = computed(() => {
+  if (!selectedPionero.value?.photoUrl) return '';
+  return getDriveThumbUrl(selectedPionero.value.photoUrl, 1200);
+});
+
+const canOpenPhotoModal = computed(() =>
+  Boolean(detailPhotoUrl.value && !detailImgFailed.value)
+);
+
 const detailInitials = computed(() => {
   const name = String(selectedPionero.value?.name || '').trim();
   if (!name) return '';
@@ -648,6 +847,16 @@ const formattedBirthDate = computed(() => {
   }).format(date);
 });
 
+const selectedPionerosList = computed(() =>
+  (store.pioneros || []).filter((p) => selectedIds.value.has(pioneroKey(p)))
+);
+
+const bulkDeletePreviewNames = computed(() => selectedPionerosList.value.slice(0, 5));
+
+const bulkDeleteExtraCount = computed(() =>
+  Math.max(0, selectedPionerosList.value.length - bulkDeletePreviewNames.value.length)
+);
+
 function resetFilters() {
   searchQuery.value = '';
   selectedComunidad.value = '';
@@ -655,10 +864,19 @@ function resetFilters() {
 }
 
 function toggleSelectionMode() {
+  if (isDeletingBulk.value) return;
   selectionMode.value = !selectionMode.value;
   if (!selectionMode.value) {
     selectedIds.value = new Set();
+    showBulkDeleteModal.value = false;
   }
+}
+
+function exitSelectionMode() {
+  if (isDeletingBulk.value || !selectionMode.value) return;
+  selectionMode.value = false;
+  selectedIds.value = new Set();
+  showBulkDeleteModal.value = false;
 }
 
 function togglePioneroSelection(pionero) {
@@ -680,6 +898,36 @@ function selectAllVisible() {
 
 function clearSelection() {
   selectedIds.value = new Set();
+  showBulkDeleteModal.value = false;
+}
+
+function openBulkDeleteModal() {
+  if (selectedPionerosList.value.length === 0 || isDeletingBulk.value) return;
+  showBulkDeleteModal.value = true;
+}
+
+function closeBulkDeleteModal() {
+  if (isDeletingBulk.value) return;
+  showBulkDeleteModal.value = false;
+}
+
+async function confirmBulkDelete() {
+  const targets = selectedPionerosList.value;
+  if (targets.length === 0 || isDeletingBulk.value) return;
+
+  isDeletingBulk.value = true;
+  try {
+    const result = await store.deletePioneros(targets);
+    showBulkDeleteModal.value = false;
+    if (result.failed === 0) {
+      selectedIds.value = new Set();
+      selectionMode.value = false;
+    } else {
+      selectedIds.value = new Set(result.failedKeys);
+    }
+  } finally {
+    isDeletingBulk.value = false;
+  }
 }
 
 async function copySelectedField(field, label) {
@@ -709,18 +957,39 @@ function openCreateModal() {
 function openDetailModal(pionero) {
   selectedPionero.value = pionero;
   detailImgFailed.value = false;
+  showPhotoModal.value = false;
+  isPhotoZoomed.value = false;
   confirmingDelete.value = false;
 }
 
 function closeDetailModal() {
   if (isDeleting.value) return;
+  showPhotoModal.value = false;
+  isPhotoZoomed.value = false;
   selectedPionero.value = null;
   confirmingDelete.value = false;
+}
+
+function openPhotoModal() {
+  if (!canOpenPhotoModal.value) return;
+  isPhotoZoomed.value = false;
+  showPhotoModal.value = true;
+}
+
+function closePhotoModal() {
+  showPhotoModal.value = false;
+  isPhotoZoomed.value = false;
+}
+
+function togglePhotoZoom() {
+  isPhotoZoomed.value = !isPhotoZoomed.value;
 }
 
 function openEditFromDetail() {
   if (!selectedPionero.value) return;
   editingPionero.value = { ...selectedPionero.value };
+  showPhotoModal.value = false;
+  isPhotoZoomed.value = false;
   selectedPionero.value = null;
   confirmingDelete.value = false;
   showFormModal.value = true;
@@ -752,17 +1021,47 @@ async function confirmDeletePionero() {
 }
 
 function handleKeydown(event) {
-  if (event.key === 'Escape' && selectedPionero.value && !isDeleting.value) {
+  if (event.key !== 'Escape') return;
+  if (showBulkDeleteModal.value) {
+    closeBulkDeleteModal();
+    return;
+  }
+  if (showPhotoModal.value) {
+    closePhotoModal();
+    return;
+  }
+  if (confirmingDelete.value && !isDeleting.value) {
+    confirmingDelete.value = false;
+    return;
+  }
+  if (selectedPionero.value && !isDeleting.value) {
     closeDetailModal();
+    return;
+  }
+  if (selectionMode.value && !isDeletingBulk.value) {
+    exitSelectionMode();
   }
 }
 
 watch(
-  () => Boolean(selectedPionero.value) || showFormModal.value,
+  () =>
+    Boolean(selectedPionero.value) ||
+    showFormModal.value ||
+    showPhotoModal.value ||
+    showBulkDeleteModal.value,
   (isAnyModalOpen) => {
     document.body.style.overflow = isAnyModalOpen ? 'hidden' : '';
   }
 );
+
+useBackLayer(selectionMode, exitSelectionMode);
+useBackLayer(() => Boolean(selectedPionero.value), closeDetailModal);
+useBackLayer(confirmingDelete, () => {
+  if (!isDeleting.value) confirmingDelete.value = false;
+});
+useBackLayer(showPhotoModal, closePhotoModal);
+useBackLayer(showFormModal, closeFormModal);
+useBackLayer(showBulkDeleteModal, closeBulkDeleteModal);
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown);
@@ -993,6 +1292,11 @@ onBeforeUnmount(() => {
   padding-right: 2.25rem;
 }
 
+.detail-photo-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
 .detail-photo-frame {
   width: 88px;
   height: 88px;
@@ -1001,6 +1305,256 @@ onBeforeUnmount(() => {
   background: rgba(255, 255, 255, 0.14);
   color: #FFFFFF;
   font-size: 1.5rem;
+  padding: 0;
+}
+
+.detail-photo-frame.is-clickable {
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.detail-photo-frame.is-clickable:active {
+  transform: scale(0.97);
+}
+
+.detail-photo-frame.is-clickable:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .detail-photo-frame.is-clickable:hover {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 4px rgba(255, 215, 0, 0.28);
+  }
+}
+
+.detail-photo-zoom-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(46, 8, 84, 0.92);
+  border: 1.5px solid rgba(255, 215, 0, 0.78);
+  color: var(--gold-bright);
+  font-size: 0.68rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
+/* Modal visor de fotografía estilo WP (Índigo Nocturno - Bitácora Estelar) */
+.photo-viewer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1080;
+  background: rgba(33, 9, 56, 0.74);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.photo-viewer-card {
+  width: 100%;
+  max-width: 440px;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: #1A062E;
+  border: 1px solid rgba(255, 215, 0, 0.28);
+  box-shadow: 0 24px 60px rgba(18, 4, 34, 0.58), 0 4px 16px rgba(18, 4, 34, 0.32);
+  display: flex;
+  flex-direction: column;
+}
+
+.photo-viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  background: linear-gradient(145deg, var(--indigo-deep) 0%, var(--indigo-accent) 68%, var(--indigo-main) 100%);
+  border-bottom: 2px solid rgba(255, 215, 0, 0.35);
+}
+
+.photo-viewer-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.photo-viewer-meta {
+  min-width: 0;
+}
+
+.photo-viewer-name {
+  margin: 0;
+  color: #FFFFFF;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.photo-viewer-sub {
+  margin: 0.12rem 0 0;
+  color: rgba(255, 248, 220, 0.85);
+  font-size: 0.76rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.photo-viewer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.photo-viewer-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.1);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.photo-viewer-icon-btn:active {
+  transform: scale(0.98);
+}
+
+.photo-viewer-icon-btn:focus-visible,
+.photo-viewer-zoom-btn:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
+}
+
+.photo-viewer-zoom-btn {
+  height: 30px;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 215, 0, 0.38);
+  background: rgba(255, 215, 0, 0.16);
+  color: var(--gold-bright);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.photo-viewer-zoom-btn:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) {
+  .photo-viewer-icon-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    color: #FFFFFF;
+  }
+
+  .photo-viewer-zoom-btn:hover {
+    background: rgba(255, 215, 0, 0.26);
+  }
+}
+
+.photo-viewer-stage {
+  background: #1A062E;
+  padding: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  min-height: 260px;
+  max-height: 68dvh;
+}
+
+.photo-viewer-img {
+  display: block;
+  width: 100%;
+  max-height: 62dvh;
+  object-fit: contain;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 215, 0, 0.2);
+  box-shadow: 0 12px 28px rgba(10, 2, 20, 0.42);
+  user-select: none;
+  cursor: zoom-in;
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.photo-viewer-img.is-zoomed {
+  transform: scale(1.65);
+  cursor: zoom-out;
+}
+
+.photo-viewer-footer {
+  padding: 0.65rem 1rem;
+  background: #24083F;
+  border-top: 1px solid rgba(255, 215, 0, 0.18);
+  text-align: center;
+  color: rgba(255, 248, 220, 0.78);
+  font-size: 0.76rem;
+}
+
+.photo-viewer-enter-active {
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.photo-viewer-leave-active {
+  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.photo-viewer-enter-from,
+.photo-viewer-leave-to {
+  opacity: 0;
+}
+
+.photo-viewer-enter-active .photo-viewer-card {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.photo-viewer-leave-active .photo-viewer-card {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+              opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.photo-viewer-enter-from .photo-viewer-card,
+.photo-viewer-leave-to .photo-viewer-card {
+  opacity: 0;
+  transform: scale(0.92) translateY(10px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-photo-frame.is-clickable,
+  .photo-viewer-img,
+  .photo-viewer-enter-active,
+  .photo-viewer-leave-active,
+  .photo-viewer-enter-active .photo-viewer-card,
+  .photo-viewer-leave-active .photo-viewer-card {
+    transition: none;
+  }
 }
 
 .detail-initials {
@@ -1176,6 +1730,68 @@ onBeforeUnmount(() => {
   background: var(--danger-soft);
   border: 1px solid rgba(180, 35, 24, 0.28);
   color: var(--danger);
+}
+
+/* Modal de confirmación de eliminación múltiple */
+.bulk-delete-panel {
+  max-width: 460px;
+}
+
+.bulk-delete-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid rgba(180, 35, 24, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bulk-delete-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.bulk-delete-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-main);
+  min-width: 0;
+}
+
+.bulk-delete-item i {
+  color: var(--danger);
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+.bulk-delete-rut {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.bulk-delete-more {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding-top: 0.2rem;
+  border-top: 1px solid var(--border);
 }
 
 @media (max-width: 479.98px) {

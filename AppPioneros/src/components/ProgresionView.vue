@@ -173,6 +173,7 @@
                         :src="getThumbUrl(p.photoUrl)"
                         :alt="p.name"
                         loading="lazy"
+                        referrerpolicy="no-referrer"
                         @error="markPhotoFailed(p.id)"
                       />
                       <span v-else>{{ getInitials(p.name) }}</span>
@@ -285,6 +286,7 @@
                     :src="getThumbUrl(detailPionero.photoUrl)"
                     :alt="detailPionero.name"
                     loading="lazy"
+                    referrerpolicy="no-referrer"
                     @error="markPhotoFailed(detailPionero.id)"
                   />
                   <span v-else>{{ getInitials(detailPionero.name) }}</span>
@@ -613,6 +615,7 @@
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useAppStore } from '../stores/useAppStore';
 import { getDriveThumbUrl } from '../utils/image';
+import { useBackLayer } from '../utils/backNavigation';
 import { getComunidadOptions, normalizarComunidad } from '../utils/helpers';
 import {
   exportPioneroPasoClanPdf,
@@ -1039,6 +1042,9 @@ function handleKeydown(event) {
     closeDetailModal();
   }
 }
+
+useBackLayer(() => Boolean(detailPioneroId.value), closeDetailModal);
+useBackLayer(showEditModal, closeEditModal);
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown);

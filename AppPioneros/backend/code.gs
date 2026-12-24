@@ -101,6 +101,7 @@ const CICLO_ITEMS_HEADERS = [
   'estado',
   'fecha',
   'descripcion',
+  'responsable',
 ];
 
 const CICLO_ITEMS_ALIASES = {

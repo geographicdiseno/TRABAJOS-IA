@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useAppStore } from './stores/useAppStore';
+import { initMobileBackNavigation } from './utils/backNavigation';
 import LoginPin from './components/LoginPin.vue';
 import DashboardView from './components/DashboardView.vue';
 import PionerosView from './components/PionerosView.vue';
@@ -21,6 +22,7 @@ const navItems = [
 
 const tabOrder = navItems.map((item) => item.id);
 const viewTransitionName = ref('view-forward');
+const mainEl = ref(null);
 
 const mobileBottomItems = navItems.slice(0, 4);
 
@@ -34,24 +36,54 @@ const viewMap = {
 
 const currentView = computed(() => viewMap[store.activeTab] || DashboardView);
 
+let backNavController = null;
+
+function resetScrollTop() {
+  if (typeof window === 'undefined') return;
+  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  document.documentElement.scrollTop = 0;
+  document.body.scrollTop = 0;
+  if (mainEl.value) {
+    mainEl.value.scrollTop = 0;
+  }
+}
+
 watch(
   () => store.activeTab,
   (nextTab, prevTab) => {
+    backNavController?.recordTabChange(prevTab, nextTab);
+
     const nextIdx = tabOrder.indexOf(nextTab);
     const prevIdx = tabOrder.indexOf(prevTab);
     viewTransitionName.value = nextIdx < prevIdx ? 'view-backward' : 'view-forward';
 
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
+    resetScrollTop();
+    nextTick(() => {
+      requestAnimationFrame(resetScrollTop);
+    });
   }
 );
 
 onMounted(() => {
+  if (typeof window !== 'undefined' && 'scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual';
+  }
+
+  backNavController = initMobileBackNavigation({
+    getActiveTab: () => store.activeTab,
+    setActiveTab: (tab) => store.setActiveTab(tab),
+    isAuthenticated: () => store.isAuthenticated,
+    showExitToast: () =>
+      store.showToast('Desliza o pulsa atrás otra vez para salir', 'info', 2500),
+  });
+
   if (store.isAuthenticated) {
     store.syncAll(true);
   }
+});
+
+onBeforeUnmount(() => {
+  backNavController?.cleanup();
 });
 </script>
 
@@ -154,7 +186,7 @@ onMounted(() => {
     </header>
 
     <!-- Contenido principal -->
-    <main class="app-main">
+    <main ref="mainEl" class="app-main">
       <div class="app-main-inner">
         <Transition name="dropdown-pop">
           <div v-if="store.legacyPinNotice" class="legacy-banner app-card-soft mb-3" role="status">
@@ -173,7 +205,12 @@ onMounted(() => {
           </div>
         </Transition>
 
-        <Transition :name="viewTransitionName" mode="out-in">
+        <Transition
+          :name="viewTransitionName"
+          mode="out-in"
+          @before-enter="resetScrollTop"
+          @after-enter="resetScrollTop"
+        >
           <component :is="currentView" :key="store.activeTab" />
         </Transition>
       </div>

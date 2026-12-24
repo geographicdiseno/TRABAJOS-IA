@@ -348,6 +348,7 @@ import {
   claveComunidad,
 } from '../utils/helpers';
 import { getDriveThumbUrl } from '../utils/image';
+import { useBackLayer } from '../utils/backNavigation';
 
 const DEFAULT_CENTER = { lat: -33.4569, lng: -70.6482 }; // Santiago, Chile
 const OFFICIAL_COMMUNITIES = ['Kuyenquitral', 'Antumawida', 'Kayisaya', 'Quriqala'];
@@ -363,6 +364,11 @@ const quickSearch = ref('');
 
 const activePioneroKey = ref('');
 const activeImgFailed = ref(false);
+
+useBackLayer(() => Boolean(activePioneroKey.value), clearActivePionero);
+useBackLayer(quickListOpen, () => {
+  quickListOpen.value = false;
+});
 
 const userCoords = ref(null);
 const isLocatingGps = ref(false);

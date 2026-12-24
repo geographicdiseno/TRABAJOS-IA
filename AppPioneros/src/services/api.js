@@ -240,6 +240,24 @@ export async function getPhotosBase64Api(fileIds = [], pin = '') {
   }
 }
 
+function normalizeCicloItem(item, fallbackSeccion = '') {
+  if (!item || typeof item !== 'object') return null;
+  const titulo = String(item.titulo || item.nombre || '').trim();
+  const rawFecha = item.fecha !== undefined && item.fecha !== null ? String(item.fecha).trim() : '';
+  const fecha = /^\d{4}-\d{2}-\d{2}/.test(rawFecha) ? rawFecha.slice(0, 10) : rawFecha;
+  return {
+    ...item,
+    id: item.id !== undefined && item.id !== null ? String(item.id).trim() : '',
+    seccion: String(item.seccion || fallbackSeccion || '').trim(),
+    nombre: titulo,
+    titulo,
+    estado: String(item.estado || 'pendiente').toLowerCase().trim(),
+    fecha,
+    descripcion: String(item.descripcion || '').trim(),
+    responsable: String(item.responsable || item.encargado || '').trim(),
+  };
+}
+
 function normalizeCicloResponse(raw) {
   if (!raw || typeof raw !== 'object') return null;
 
@@ -249,9 +267,15 @@ function normalizeCicloResponse(raw) {
     return {
       faseActual: Number(d.faseActual) || 1,
       enfasis: d.enfasis || 'Sin énfasis',
-      actividades: Array.isArray(d.actividades) ? d.actividades : [],
-      proyectos: Array.isArray(d.proyectos) ? d.proyectos : [],
-      servicios: Array.isArray(d.servicios) ? d.servicios : [],
+      actividades: (Array.isArray(d.actividades) ? d.actividades : [])
+        .map((i) => normalizeCicloItem(i, 'actividades'))
+        .filter(Boolean),
+      proyectos: (Array.isArray(d.proyectos) ? d.proyectos : [])
+        .map((i) => normalizeCicloItem(i, 'proyectos'))
+        .filter(Boolean),
+      servicios: (Array.isArray(d.servicios) ? d.servicios : [])
+        .map((i) => normalizeCicloItem(i, 'servicios'))
+        .filter(Boolean),
     };
   }
 
@@ -261,9 +285,18 @@ function normalizeCicloResponse(raw) {
     return {
       faseActual: Number(raw.config?.faseActual) || 1,
       enfasis: raw.config?.enfasis || 'Sin énfasis',
-      actividades: items.filter((i) => i.seccion === 'actividades' || i.seccion === 'actividad'),
-      proyectos: items.filter((i) => i.seccion === 'proyectos' || i.seccion === 'proyecto'),
-      servicios: items.filter((i) => i.seccion === 'servicios' || i.seccion === 'servicio'),
+      actividades: items
+        .filter((i) => i.seccion === 'actividades' || i.seccion === 'actividad')
+        .map((i) => normalizeCicloItem(i, 'actividades'))
+        .filter(Boolean),
+      proyectos: items
+        .filter((i) => i.seccion === 'proyectos' || i.seccion === 'proyecto')
+        .map((i) => normalizeCicloItem(i, 'proyectos'))
+        .filter(Boolean),
+      servicios: items
+        .filter((i) => i.seccion === 'servicios' || i.seccion === 'servicio')
+        .map((i) => normalizeCicloItem(i, 'servicios'))
+        .filter(Boolean),
     };
   }
 
@@ -292,7 +325,20 @@ export async function getCicloApi(pin = '') {
 }
 
 export async function saveCicloItemApi(seccion, item, pin = '') {
-  const result = await postJson({ action: 'saveCicloItem', seccion, item }, pin);
+  const titulo = String(item?.titulo || item?.nombre || '').trim();
+  const normalizedItem = {
+    ...item,
+    id: item?.id !== undefined && item?.id !== null ? String(item.id).trim() : '',
+    seccion: seccion || item?.seccion || '',
+    nombre: titulo,
+    titulo,
+    estado: String(item?.estado || 'pendiente').toLowerCase().trim(),
+    fecha: String(item?.fecha || '').trim(),
+    descripcion: String(item?.descripcion || '').trim(),
+    responsable: String(item?.responsable || '').trim(),
+  };
+
+  const result = await postJson({ action: 'saveCicloItem', seccion, item: normalizedItem }, pin);
   return {
     ...result,
     success: result.status === 'success' || result.success === true,
