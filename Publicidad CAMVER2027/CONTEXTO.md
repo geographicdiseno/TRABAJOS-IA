@@ -54,13 +54,13 @@ Publicidad CAMVER2027/
 ├── 01_Afiches/                  # [ACTIVA — Afiche #1 exportado en 1:1 y 9:16 JPG]
 │   ├── 1x1_IG_WP/               # CAMVER2027_Afiche01_Lugar_Fechas_Valores_1x1.jpg
 │   └── 9x16_Reels_Historias/    # CAMVER2027_Afiche01_Lugar_Fechas_Valores_9x16.jpg
-├── 02_Videos_y_Reels/           # [VACÍA — esperando guiones/vistas previas]
-│   ├── 1x1_IG_WP/
-│   └── 9x16_Reels_Historias/
-└── 03_Activos_Fuente/           # [11 ACTIVOS BASE ORDENADOS]
+├── 02_Videos_y_Reels/           # [ACTIVA — Video #1 Willy Abonos exportado en 1:1 y 9:16 MP4]
+│   ├── 1x1_IG_WP/               # CAMVER2027_Video01_Willy_Abonos_1x1.mp4
+│   └── 9x16_Reels_Historias/    # CAMVER2027_Video01_Willy_Abonos_9x16.mp4
+└── 03_Activos_Fuente/           # [ACTIVOS BASE ORDENADOS + VOZ OFICIAL WILLY]
     ├── Escudo_y_Grafica/        # Escudo oficial + carpeta referencias/ (3 refs previas)
     ├── Fotos_Grupo/
-    ├── Audio_Limpio/
+    ├── Audio_Limpio/            # willy-voz-base-oficial.mp3 + willy-abonos-opcionA-prueba.mp3
     └── Willy_y_Dioramas/        # Turnaround Willy + grid 4x + 5 dioramas individuales
 ```
 
@@ -80,3 +80,5 @@ Publicidad CAMVER2027/
 | 2026-12-22 | `v0.2` | Aprobado / En vista previa | Regla de Patrón Z ajustada (aplica a afiches y videos Motion Graphics; videos 3D/stop-motion con composición libre). Se crea árbol oficial de carpetas (`1:1` y `9:16`), se organizan 11 activos fuente (escudo, referencias, Willy y dioramas) y se genera vista previa visual de Afiche #1 (Lugar, Fechas, Valores y Pagos a tesorero de unidad). |
 | 2026-12-22 | `v0.3` | Completado | Aprobado y exportado Afiche #1 (Lugar, Fechas, Valores `$95.000`, cuotas `19 Dic` y `09 Ene`, pagos a tesorero de unidad) en estilo Fusión B+C Carmesí Editorial, JPG alta resolución (`2160×2160` en `01_Afiches/1x1_IG_WP/` y `2160×3840` en `01_Afiches/9x16_Reels_Historias/`). |
 | 2026-12-22 | `v0.4` | Aprobado | Se incorpora regla de uso de Nano Banana (`image-generator`) exclusivamente para imágenes de afiches (`01_Afiches/`), excluido para videos, bajo flujo híbrido (arte/fondo/escena en Nano Banana + render final en alta resolución JPG RGB). |
+| 2026-12-23 | `v0.5` | Completado | Aprobado y exportado Video #1 (`CAMVER2027_Video01_Willy_Abonos` en `9:16` `1080×1920` y `1:1` `1080×1080`, `24.9s`, H.264/AAC): voz oficial de Willy (`voice_bvaj4ybwierp`) extraída y sincronizada con lip-sync fonémico exacto en español (15 fps stop-motion) bajo el mismo estilo de rig Remotion del video anterior (autorizado por el usuario ante cuota Free Tier 0 de Gemini Omni), escena billetera vacía + mosquito artesanal con zumbido, crash zoom cómico, tarjetas oficiales con doble clic (`Georgia Bold` + `Montserrat`) y cierre institucional GGSSIH. |
+| 2026-12-23 | `v0.6` | Completado | Revisión y re-exportación de Video #1 (`9:16` y `1:1`): tipografías ampliadas para lectura móvil nítida en encabezado, tarjetas de cuotas, tarjeta completa (`$95.000`, Tesorero y salida) y cierre institucional; seguimiento ocular real al vuelo del mosquito antes del cambio de escena conservando 100% el color original de ojos de Willy; brazos, manos y billetera articulados en 2 niveles (hombro + muñeca, 15 fps stop-motion) sincronizados a la voz y a los hitos de pantalla. |

@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vista Previa · Video #1 Willy y los Abonos — CAMVER 2027 (GGSSIH)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,800;9..144,900&family=JetBrains+Mono:wght@500;600&family=Libre+Baskerville:wght@700&family=Montserrat:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Paleta Oficial CAMVER 2027 (CONTEXTO.md) */
+      --crimson: #9E1B1B;
+      --burgundy: #6E1111;
+      --cream: #F2D2B6;
+      --parchment: #FBF5E8;
+      --cocoa: #2B1810;
+      --gold: #F2B705;
+      --tangerine: #E86F25;
+      --araucaria: #3E6B48;
+      --sky: #2E86AB;
+      --willy-purple: #5E4387;
+      --kraft: #C89F72;
+
+      /* Superficies Estudio Tactil */
+      --bg-canvas: #140E0C;
+      --bg-surface: #1D1512;
+      --bg-elevated: #271C18;
+      --bg-card-hover: #2F221D;
+      --border-subtle: rgba(242, 210, 182, 0.12);
+      --border-medium: rgba(242, 210, 182, 0.22);
+      --border-gold: rgba(242, 183, 5, 0.42);
+      --text-primary: #FBF5E8;
+      --text-secondary: #D9C3B0;
+      --text-muted: #9E8675;
+
+      /* Tipografia fluida */
+      --font-serif: 'Fraunces', Georgia, serif;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+      /* Tipografia oficial de las tarjetas del video (identica al Afiche #1 y render Remotion) */
+      --font-card-serif: Georgia, 'Libre Baskerville', 'Times New Roman', serif;
+      --font-card-sans: 'Montserrat', 'Plus Jakarta Sans', system-ui, sans-serif;
+      --text-display: clamp(1.75rem, 2.8vw + 0.8rem, 2.75rem);
+      --text-h2: clamp(1.25rem, 1.5vw + 0.7rem, 1.75rem);
+      --text-body: clamp(0.9rem, 0.25vw + 0.84rem, 1rem);
+
+      /* Movimiento fisico */
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.24), 0 10px 28px rgba(0, 0, 0, 0.34);
+      --shadow-stage: 0 2px 6px rgba(0, 0, 0, 0.35), 0 24px 64px rgba(0, 0, 0, 0.56);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background:
+        radial-gradient(1200px 600px at 12% -10%, rgba(158, 27, 27, 0.22), transparent 60%),
+        radial-gradient(900px 520px at 88% 8%, rgba(94, 67, 135, 0.16), transparent 60%),
+        var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      line-height: 1.55;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px clamp(16px, 3vw, 36px) 80px;
+    }
+
+    /* Header editorial */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 20px 24px;
+      background: linear-gradient(180deg, rgba(39, 28, 24, 0.92), rgba(29, 21, 18, 0.92));
+      border: 1px solid var(--border-subtle);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 28px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand-shield {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      background: var(--parchment);
+      padding: 3px;
+      border: 2px solid var(--gold);
+      box-shadow: 0 4px 16px rgba(158, 27, 27, 0.35);
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--gold);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .eyebrow-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: var(--text-display);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.08;
+      color: var(--parchment);
+    }
+
+    .subtitle {
+      color: var(--text-secondary);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .meta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(251, 245, 232, 0.06);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .pill--accent {
+      background: rgba(158, 27, 27, 0.28);
+      border-color: rgba(242, 183, 5, 0.35);
+      color: var(--parchment);
+    }
+
+    .pill--green {
+      background: rgba(62, 107, 72, 0.3);
+      border-color: rgba(102, 184, 120, 0.35);
+      color: #DDF5E2;
+    }
+
+    /* Section headings */
+    .section {
+      margin-top: 38px;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-head h2 {
+      font-family: var(--font-serif);
+      font-size: var(--text-h2);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--parchment);
+    }
+
+    .section-head p {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+    }
+
+    /* Audio comparator grid */
+    .voice-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 860px) {
+      .voice-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .panel--highlight {
+      border-color: var(--border-gold);
+      background: linear-gradient(180deg, rgba(158, 27, 27, 0.14), rgba(29, 21, 18, 0.96));
+    }
+
+    .panel-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+
+    .badge--base {
+      background: rgba(94, 67, 135, 0.28);
+      border: 1px solid rgba(164, 132, 214, 0.35);
+      color: #E7DAFF;
+    }
+
+    .badge--new {
+      background: rgba(242, 183, 5, 0.2);
+      border: 1px solid rgba(242, 183, 5, 0.45);
+      color: var(--gold);
+    }
+
+    .voice-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--parchment);
+      margin-bottom: 4px;
+    }
+
+    .voice-desc {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    audio {
+      width: 100%;
+      height: 42px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      filter: sepia(16%) saturate(95%) contrast(98%);
+    }
+
+    .quote-box {
+      background: rgba(15, 10, 9, 0.48);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .quote-box strong { color: var(--parchment); }
+    .clic-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 1px 7px;
+      margin: 0 3px;
+      border-radius: 6px;
+      background: var(--gold);
+      color: var(--cocoa);
+      vertical-align: middle;
+    }
+
+    /* Interactive Stage */
+    .simulator-layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 470px) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .simulator-layout { grid-template-columns: 1fr; }
+    }
+
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .format-switcher {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 4px;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .fmt-btn {
+      flex: 1;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 9px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: background 220ms var(--ease-out-expo), color 220ms var(--ease-out-expo), transform 140ms var(--ease-spring);
+    }
+
+    .fmt-btn:hover { color: var(--parchment); background: rgba(251, 245, 232, 0.05); }
+    .fmt-btn:active { transform: scale(0.98); }
+    .fmt-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+    .fmt-btn.is-active {
+      background: var(--crimson);
+      color: var(--parchment);
+      box-shadow: 0 2px 10px rgba(158, 27, 27, 0.45);
+    }
+
+    /* Viewport Mockup */
+    .video-stage {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      aspect-ratio: 9 / 16;
+      border-radius: 26px;
+      overflow: hidden;
+      background: #1A120E;
+      border: 2px solid rgba(242, 210, 182, 0.22);
+      box-shadow: var(--shadow-stage);
+      transition: aspect-ratio 360ms var(--ease-out-expo), max-width 360ms var(--ease-out-expo);
+      user-select: none;
+    }
+
+    .video-stage.is-square {
+      aspect-ratio: 1 / 1;
+      max-width: 460px;
+    }
+
+    /* Diorama background layer */
+    .stage-bg {
+      position: absolute;
+      inset: 0;
+      background-image: url('03_Activos_Fuente/Willy_y_Dioramas/diorama-cuarto-de-willy.jpg');
+      background-size: cover;
+      background-position: 50% 45%;
+      transform-origin: 50% 44%;
+      transition: transform 420ms var(--ease-out-expo), filter 380ms ease;
+    }
+
+    .stage-bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        180deg,
+        rgba(20, 12, 9, 0.34) 0%,
+        rgba(20, 12, 9, 0.06) 36%,
+        rgba(20, 12, 9, 0.25) 68%,
+        rgba(20, 12, 9, 0.78) 100%
+      );
+    }
+
+    /* Scene camera states */
+    .video-stage[data-scene="1"] .stage-bg { transform: scale(1.06); }
+    .video-stage[data-scene="2"] .stage-bg {
+      transform: scale(1.42);
+      transition: transform 280ms cubic-bezier(0.12, 0.96, 0.25, 1);
+    }
+    .video-stage[data-scene="3"] .stage-bg,
+    .video-stage[data-scene="3b"] .stage-bg {
+      transform: scale(1.22);
+      filter: brightness(0.92);
+    }
+    .video-stage[data-scene="4"] .stage-bg {
+      transform: scale(1.02);
+      filter: brightness(0.32) blur(3px);
+    }
+
+    /* Top HUD inside preview */
+    .stage-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .hud-chip {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(20, 14, 12, 0.72);
+      border: 1px solid rgba(251, 245, 232, 0.2);
+      color: var(--parchment);
+      backdrop-filter: blur(6px);
+    }
+
+    .hud-chip--live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+    }
+
+    /* Willy puppet visual layer (cropped cleanly from turnaround reference) */
+    .willy-actor {
+      position: absolute;
+      left: 50%;
+      bottom: 24%;
+      width: 58%;
+      aspect-ratio: 1 / 1.12;
+      transform: translateX(-50%) scale(1);
+      border-radius: 28px;
+      overflow: hidden;
+      border: 2px solid rgba(251, 245, 232, 0.22);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
+      z-index: 6;
+      transition: transform 340ms var(--ease-out-expo), bottom 340ms var(--ease-out-expo), width 340ms var(--ease-out-expo), opacity 280ms ease, border-radius 320ms ease;
+      background: #6E6A67;
+    }
+
+    .willy-actor-img {
+      width: 100%;
+      height: 100%;
+      background-image: url('03_Activos_Fuente/Willy_y_Dioramas/willy-turnaround-oficial.jpg');
+      background-repeat: no-repeat;
+      /* Crops cleanly onto FRONT full-body Willy */
+      background-size: 465% auto;
+      background-position: 39.8% 10%;
+      transition: background-size 280ms var(--ease-out-expo), background-position 280ms var(--ease-out-expo);
+    }
+
+    .video-stage.is-square .willy-actor {
+      bottom: 24%;
+      width: 44%;
+    }
+
+    /* Scene 2: Crash zoom directly onto Willy's face */
+    .video-stage[data-scene="2"] .willy-actor {
+      width: 78%;
+      bottom: 26%;
+      border-radius: 36px;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 4px rgba(242, 183, 5, 0.22), 0 18px 46px rgba(0, 0, 0, 0.6);
+      transform: translateX(-50%) scale(1.06);
+    }
+
+    .video-stage.is-square[data-scene="2"] .willy-actor {
+      width: 56%;
+      bottom: 22%;
+    }
+
+    .video-stage[data-scene="2"] .willy-actor-img {
+      /* Crops tightly onto Willy's FACE close-up */
+      background-size: 360% auto;
+      background-position: 1.8% 7.5%;
+    }
+
+    /* Scene 3 & 3b: Willy happy talking top/center while cards pop below */
+    .video-stage[data-scene="3"] .willy-actor,
+    .video-stage[data-scene="3b"] .willy-actor {
+      width: 56%;
+      bottom: 44%;
+      border-radius: 26px;
+      border-color: rgba(251, 245, 232, 0.34);
+    }
+
+    .video-stage.is-square[data-scene="3"] .willy-actor,
+    .video-stage.is-square[data-scene="3b"] .willy-actor {
+      width: 39%;
+      bottom: 47%;
+    }
+
+    .video-stage[data-scene="3"] .willy-actor-img,
+    .video-stage[data-scene="3b"] .willy-actor-img {
+      background-size: 445% auto;
+      background-position: 39.8% 9.5%;
+    }
+
+    .video-stage[data-scene="4"] .willy-actor {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.92);
+    }
+
+    .willy-actor.is-speaking {
+      animation: willyTalkBob 420ms ease-in-out infinite alternate;
+    }
+
+    @keyframes willyTalkBob {
+      from { transform: translateX(-50%) translateY(0px) rotate(-0.6deg); }
+      to   { transform: translateX(-50%) translateY(-4px) rotate(0.6deg); }
+    }
+
+    .actor-caption-tag {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(20, 14, 12, 0.78);
+      color: var(--parchment);
+      font-size: 0.66rem;
+      font-family: var(--font-mono);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid rgba(251, 245, 232, 0.16);
+    }
+
+    /* Prop Overlay: Handcrafted Wallet + Flying Mosquito (Scene 1) */
+    .prop-wallet-layer {
+      position: absolute;
+      left: 50%;
+      bottom: 10%;
+      transform: translateX(-50%);
+      z-index: 10;
+      width: 78%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 260ms ease, transform 320ms var(--ease-out-expo);
+    }
+
+    .video-stage[data-scene="1"] .prop-wallet-layer {
+      opacity: 1;
+    }
+
+    .wallet-badge {
+      background: rgba(43, 24, 16, 0.9);
+      border: 1px solid var(--kraft);
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(6px);
+    }
+
+    .wallet-svg-wrap {
+      position: relative;
+      width: 64px;
+      height: 52px;
+      flex-shrink: 0;
+    }
+
+    .mosquito-fly {
+      position: absolute;
+      left: 26px;
+      top: 12px;
+      animation: mosquitoLoop 2.4s ease-in-out infinite;
+    }
+
+    @keyframes mosquitoLoop {
+      0%   { transform: translate(0, 8px) scale(0.6) rotate(-10deg); opacity: 0; }
+      18%  { opacity: 1; }
+      50%  { transform: translate(22px, -22px) scale(1.05) rotate(12deg); opacity: 1; }
+      78%  { transform: translate(-6px, -34px) scale(0.95) rotate(-14deg); opacity: 1; }
+      100% { transform: translate(32px, -46px) scale(0.75) rotate(18deg); opacity: 0; }
+    }
+
+    .wallet-text strong {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--gold);
+    }
+    .wallet-text span {
+      font-size: 0.72rem;
+      color: var(--cream);
+      line-height: 1.3;
+      display: block;
+    }
+
+    /* Impact Lines (Scene 2) */
+    .impact-burst {
+      position: absolute;
+      inset: 0;
+      z-index: 9;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 50% 42%, transparent 36%, rgba(242, 183, 5, 0.24) 76%, rgba(158, 27, 27, 0.44) 100%);
+      transition: opacity 200ms ease;
+    }
+
+    .video-stage[data-scene="2"] .impact-burst { opacity: 1; }
+
+    .impact-callout {
+      position: absolute;
+      bottom: 12%;
+      left: 50%;
+      transform: translateX(-50%) scale(0.85);
+      z-index: 12;
+      background: var(--gold);
+      color: var(--cocoa);
+      font-family: var(--font-card-sans);
+      font-weight: 800;
+      font-size: 0.86rem;
+      letter-spacing: 0.02em;
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      white-space: nowrap;
+      transition: opacity 220ms ease, transform 280ms var(--ease-spring);
+    }
+
+    .video-stage[data-scene="2"] .impact-callout {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+
+    /* Graphic Cards Overlay inside Stage (Scene 3 & 3b) */
+    .gfx-layer {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 14px;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .stage-card {
+      font-family: var(--font-card-sans);
+      background: var(--parchment);
+      color: var(--cocoa);
+      border-radius: 15px;
+      padding: 10px 12px;
+      border: 1.5px solid rgba(158, 27, 27, 0.22);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+      opacity: 0;
+      transform: translateY(18px) scale(0.95);
+      transition: opacity 260ms var(--ease-out-expo), transform 340ms var(--ease-spring);
+      display: none;
+    }
+
+    .stage-card.is-visible {
+      display: block;
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .stage-card.pop-click {
+      animation: cardClickPop 360ms var(--ease-spring);
+    }
+
+    @keyframes cardClickPop {
+      0%   { transform: scale(0.86) translateY(12px); }
+      65%  { transform: scale(1.03) translateY(-2px); }
+      100% { transform: scale(1) translateY(0); }
+    }
+
+    .card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+
+    .card-kicker {
+      font-family: var(--font-card-sans);
+      font-size: 0.63rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cocoa);
+    }
+
+    .card-subkicker {
+      font-family: var(--font-card-sans);
+      font-size: 0.62rem;
+      font-weight: 500;
+      color: #6B5344;
+      margin-top: 1px;
+    }
+
+    .card-price {
+      font-family: var(--font-card-sans);
+      font-weight: 900;
+      font-size: 1.32rem;
+      letter-spacing: -0.025em;
+      color: var(--crimson);
+      line-height: 1;
+    }
+
+    .cuotas-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .cuota-box {
+      border-radius: 10px;
+      padding: 7px 8px;
+      border: 1px solid rgba(43, 24, 16, 0.14);
+      background: #F4EAD8;
+      opacity: 0.22;
+      transform: scale(0.92);
+      transition: opacity 240ms var(--ease-out-expo), transform 280ms var(--ease-spring), border-color 240ms ease;
+    }
+
+    .cuota-box.is-shown {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .cuota-box--past {
+      background: #EFE4D4;
+      border-style: dashed;
+      border-color: rgba(110, 17, 17, 0.35);
+    }
+
+    .cuota-box--active {
+      background: #FFF9E6;
+      border: 2px solid var(--gold);
+      box-shadow: 0 4px 14px rgba(242, 183, 5, 0.25);
+    }
+
+    .cuota-label {
+      font-size: 0.6rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--burgundy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .cuota-pill-past {
+      font-size: 0.54rem;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: rgba(110, 17, 17, 0.14);
+      color: var(--burgundy);
+    }
+
+    .cuota-pill-ok {
+      font-size: 0.54rem;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: var(--araucaria);
+      color: #fff;
+    }
+
+    .cuota-date {
+      font-weight: 800;
+      font-size: 0.86rem;
+      color: var(--cocoa);
+      margin-top: 2px;
+    }
+
+    .info-dest-title {
+      font-family: var(--font-card-serif);
+      font-weight: 800;
+      font-size: 1.02rem;
+      letter-spacing: -0.015em;
+      color: var(--crimson);
+      line-height: 1.15;
+    }
+
+    .info-dest-sub {
+      font-family: var(--font-card-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--araucaria);
+      margin-bottom: 6px;
+    }
+
+    .info-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 9px;
+      background: #F4EAD8;
+      margin-bottom: 7px;
+    }
+
+    .info-dates {
+      font-family: var(--font-card-sans);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--cocoa);
+      line-height: 1.35;
+    }
+
+    .info-km {
+      font-family: var(--font-card-sans);
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--gold);
+      color: var(--cocoa);
+    }
+
+    .cta-tesorero {
+      background: var(--araucaria);
+      color: var(--parchment);
+      border-radius: 10px;
+      padding: 7px 10px;
+      text-align: center;
+    }
+
+    .cta-tesorero small {
+      display: block;
+      font-size: 0.58rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 800;
+    }
+
+    .cta-tesorero strong {
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+
+    /* Scene 4 Institutional Closing Overlay */
+    .closing-overlay {
+      font-family: var(--font-card-sans);
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      background: radial-gradient(circle at 50% 35%, rgba(158, 27, 27, 0.92), rgba(74, 11, 11, 0.96));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 18px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 340ms var(--ease-out-expo);
+    }
+
+    .video-stage[data-scene="4"] .closing-overlay { opacity: 1; }
+
+    .closing-shield {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      background: var(--parchment);
+      padding: 4px;
+      border: 2.5px solid var(--gold);
+      margin-bottom: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+    }
+
+    .closing-kicker {
+      font-family: var(--font-card-sans);
+      font-size: 0.64rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .closing-title {
+      font-family: var(--font-card-serif);
+      font-size: 1.92rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--parchment);
+      line-height: 1.05;
+    }
+
+    .closing-tagline {
+      font-family: var(--font-card-sans);
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--cream);
+      margin-top: 4px;
+      margin-bottom: 14px;
+    }
+
+    .closing-units {
+      font-family: var(--font-card-sans);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(20, 10, 8, 0.34);
+      border: 1px solid rgba(242, 183, 5, 0.25);
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .closing-legal {
+      font-family: var(--font-card-sans);
+      font-size: 0.66rem;
+      font-weight: 500;
+      color: rgba(251, 245, 232, 0.88);
+      line-height: 1.45;
+      border-top: 1px solid rgba(251, 245, 232, 0.18);
+      padding-top: 10px;
+      width: 100%;
+    }
+
+    /* Subtitle bar inside stage */
+    .stage-sub {
+      position: absolute;
+      top: 46px;
+      left: 12px;
+      right: 12px;
+      z-index: 16;
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 220ms ease;
+    }
+
+    .stage-sub.is-visible { opacity: 1; }
+
+    .stage-sub span {
+      display: inline-block;
+      font-family: var(--font-card-sans);
+      background: rgba(20, 14, 12, 0.82);
+      color: var(--parchment);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 10px;
+      border: 1px solid rgba(242, 183, 5, 0.35);
+      backdrop-filter: blur(6px);
+      line-height: 1.35;
+    }
+
+    /* Controls panel */
+    .controls-box {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .play-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      border: 0;
+      background: linear-gradient(180deg, #B52424, var(--crimson));
+      color: var(--parchment);
+      font-family: var(--font-sans);
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 12px 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 6px 20px rgba(158, 27, 27, 0.45);
+      transition: transform 150ms var(--ease-spring), filter 180ms ease;
+    }
+
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-primary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .btn-ghost {
+      border: 1px solid var(--border-medium);
+      background: rgba(251, 245, 232, 0.04);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-weight: 600;
+      font-size: 0.84rem;
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: background 180ms ease, color 180ms ease, transform 140ms var(--ease-spring);
+    }
+
+    .btn-ghost:hover { background: rgba(251, 245, 232, 0.09); color: var(--parchment); }
+    .btn-ghost:active { transform: scale(0.98); }
+    .btn-ghost:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .sfx-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-left: auto;
+      cursor: pointer;
+    }
+
+    .sfx-toggle input { accent-color: var(--gold); width: 15px; height: 15px; }
+
+    /* Timeline scrubber */
+    .timeline-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .scrubber {
+      position: relative;
+      height: 10px;
+      background: rgba(251, 245, 232, 0.1);
+      border-radius: 999px;
+      cursor: pointer;
+      overflow: hidden;
+      margin-bottom: 12px;
+    }
+
+    .scrubber-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--gold), var(--tangerine), var(--crimson));
+      border-radius: 999px;
+      transition: width 80ms linear;
+    }
+
+    .scene-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .scene-jump {
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 180ms var(--ease-out-expo);
+    }
+
+    .scene-jump:hover { border-color: var(--border-medium); color: var(--parchment); }
+    .scene-jump:active { transform: scale(0.98); }
+    .scene-jump.is-current {
+      background: rgba(242, 183, 5, 0.16);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    /* Live script beats */
+    .beats-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .beat-item {
+      display: grid;
+      grid-template-columns: 76px 1fr;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: 13px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      transition: all 220ms var(--ease-out-expo);
+    }
+
+    .beat-item:hover { background: var(--bg-card-hover); border-color: var(--border-medium); }
+    .beat-item.is-active {
+      background: rgba(158, 27, 27, 0.2);
+      border-color: var(--gold);
+      box-shadow: 0 4px 18px rgba(158, 27, 27, 0.24);
+    }
+
+    .beat-time {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--gold);
+      font-weight: 600;
+      padding-top: 2px;
+    }
+
+    .beat-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--parchment);
+      margin-bottom: 2px;
+    }
+
+    .beat-desc {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Storyboard grid */
+    .storyboard-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 1080px) {
+      .storyboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .storyboard-grid { grid-template-columns: 1fr; }
+    }
+
+    .sb-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-card);
+    }
+
+    .sb-visual {
+      position: relative;
+      height: 164px;
+      background: #1B1310;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .sb-visual img.bg {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.88;
+    }
+
+    .sb-num {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(20, 14, 12, 0.82);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+    }
+
+    .sb-time {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(20, 14, 12, 0.78);
+      color: var(--parchment);
+    }
+
+    .sb-body {
+      padding: 15px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+
+    .sb-body h3 {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--parchment);
+      line-height: 1.25;
+    }
+
+    .sb-body p {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .sb-tags {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .sb-tag {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(251, 245, 232, 0.06);
+      color: var(--cream);
+    }
+
+    /* Reference & Cards gallery */
+    .cards-showcase {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    @media (max-width: 960px) {
+      .cards-showcase { grid-template-columns: 1fr; }
+    }
+
+    .showcase-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .showcase-wrap h3 {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--parchment);
+    }
+
+    .showcase-wrap .hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .static-card {
+      font-family: var(--font-card-sans);
+      background: var(--parchment);
+      color: var(--cocoa);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1.5px solid rgba(158, 27, 27, 0.22);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+    }
+
+    .static-closing {
+      font-family: var(--font-card-sans);
+      background: linear-gradient(160deg, var(--crimson), var(--burgundy));
+      color: var(--parchment);
+      border-radius: 14px;
+      padding: 18px 14px;
+      text-align: center;
+      border: 1px solid rgba(242, 183, 5, 0.35);
+    }
+
+    /* Continuity & Production Spec */
+    .spec-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 18px;
+    }
+
+    @media (max-width: 900px) {
+      .spec-grid { grid-template-columns: 1fr; }
+    }
+
+    .check-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .check-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+    }
+
+    .check-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: rgba(62, 107, 72, 0.35);
+      border: 1px solid rgba(102, 184, 120, 0.45);
+      color: #B7F0C4;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .ref-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .ref-thumb {
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      background: #16100E;
+    }
+
+    .ref-thumb img {
+      width: 100%;
+      height: 92px;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ref-thumb span {
+      display: block;
+      padding: 6px 8px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .footer-note {
+      margin-top: 40px;
+      padding: 18px 22px;
+      border-radius: 16px;
+      background: rgba(62, 107, 72, 0.14);
+      border: 1px solid rgba(102, 184, 120, 0.3);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .footer-note strong { color: var(--parchment); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="brand-lockup">
+        <img class="brand-shield" src="00_Marca_y_Manual/escudo-ggssih-oficial.png" alt="Escudo GGSSIH" />
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span> Vista Previa Pre-Producción · Sin Renders Finales</div>
+          <h1>Video #1 · Willy y los Abonos CAMVER 2027</h1>
+          <p class="subtitle">Guion Opción A · Continuidad Stop-Motion en la Habitación de Willy · Datos Exactos del Afiche #1</p>
+        </div>
+      </div>
+      <div class="meta-pills">
+        <span class="pill pill--accent">Duración: ~24.3 s</span>
+        <span class="pill">Formatos: 9:16 + 1:1</span>
+        <span class="pill pill--green">Voz Oficial Willy v2</span>
+        <span class="pill">Sin Nano Banana</span>
+      </div>
+    </header>
+
+    <!-- 1. COMPARADOR DE VOZ -->
+    <section class="section">
+      <div class="section-head">
+        <h2>1. Prueba de Voz de Willy (Base Extraída vs. Guion Opción A)</h2>
+        <p>Compara el timbre original del video anterior con la nueva locución generada con la misma voz oficial guardada.</p>
+      </div>
+      <div class="voice-grid">
+        <article class="panel">
+          <div class="panel-kicker">
+            <span class="badge badge--base">Referencia Extraída</span>
+            <span class="pill">7.42 s · Limpia sin música</span>
+          </div>
+          <div class="voice-title">Voz Base Oficial de Willy (Video Anterior)</div>
+          <p class="voice-desc">Extraída de <code>VIDEOS INSIGNIA Y CAMVER</code> y respaldada en <code>03_Activos_Fuente/Audio_Limpio/willy-voz-base-oficial.mp3</code>.</p>
+          <audio id="audioBase" controls preload="metadata" src="03_Activos_Fuente/Audio_Limpio/willy-voz-base-oficial.mp3"></audio>
+          <div class="quote-box">
+            “Gracias a todos por participar en el concurso insignia 2027. Los esperamos en Cámver. ¡No se lo pierdan!”
+          </div>
+        </article>
+
+        <article class="panel panel--highlight">
+          <div class="panel-kicker">
+            <span class="badge badge--new">Nueva Toma · Opción A</span>
+            <span class="pill pill--accent">15.05 s · Misma voz oficial</span>
+          </div>
+          <div class="voice-title">Audio de Prueba — Guion Abonos CAMVER 2027</div>
+          <p class="voice-desc">Generada con la misma voz exacta (<code>Willy Camver Alegre Tierno Varonil CL v2</code>) y tono alegre y feliz.</p>
+          <audio id="audioOpcionA" controls preload="metadata" src="03_Activos_Fuente/Audio_Limpio/willy-abonos-opcionA-prueba.mp3"></audio>
+          <div class="quote-box">
+            <strong>“¡Ups, que no te pase como a mí!</strong> Ya pasó la <strong>primera cuota</strong> <span class="clic-tag">CLIC 19 Dic</span>, ¡pero todavía queda tiempo para abonar <strong>la segunda</strong> <span class="clic-tag">CLIC 09 Ene</span> y asegurar tu cupo en <strong>CAMVER 2027</strong>! Todos los detalles están aquí en pantalla: paga directo al <strong>tesorero de tu unidad</strong>. ¡Nos vemos en <strong>San Fabián</strong>!”
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 2. SIMULADOR EN VIVO 9:16 Y 1:1 -->
+    <section class="section">
+      <div class="section-head">
+        <h2>2. Simulador Interactivo de Escenas y Tarjetas (9:16 y 1:1)</h2>
+        <p>Reproduce la línea de tiempo completa con la voz real de Willy, el zumbido del mosquito, el zoom de impacto y el clic de fechas.</p>
+      </div>
+
+      <div class="simulator-layout">
+        <!-- Escenario -->
+        <div class="stage-column">
+          <div class="format-switcher" role="tablist" aria-label="Formato de vista previa">
+            <button type="button" class="fmt-btn is-active" id="btnFmt916">9:16 Reels / Historias</button>
+            <button type="button" class="fmt-btn" id="btnFmt11">1:1 Feed IG / WhatsApp</button>
+          </div>
+
+          <div class="video-stage" id="videoStage" data-scene="1">
+            <div class="stage-bg"></div>
+
+            <div class="stage-hud">
+              <span class="hud-chip hud-chip--live"><span class="hud-dot"></span> <span id="hudSceneLabel">ESCENA 1 · BILLETERA</span></span>
+              <span class="hud-chip" id="hudClock">00:00.0 / 00:24.3</span>
+            </div>
+
+            <!-- Subtitulo de referencia -->
+            <div class="stage-sub" id="stageSub"><span id="stageSubText"></span></div>
+
+            <!-- Efecto impacto escena 2 -->
+            <div class="impact-burst"></div>
+            <div class="impact-callout">¡OH! ¡LAS FECHAS DE ABONO!</div>
+
+            <!-- Willy (referencia visual real) -->
+            <div class="willy-actor" id="willyActor">
+              <div class="willy-actor-img"></div>
+              <div class="actor-caption-tag" id="actorMoodTag">Revisando billetera vacía</div>
+            </div>
+
+            <!-- Prop artesanal billetera + mosquito (Escena 1) -->
+            <div class="prop-wallet-layer">
+              <div class="wallet-badge">
+                <div class="wallet-svg-wrap" aria-hidden="true">
+                  <!-- Billetera artesanal de fieltro cosida a mano -->
+                  <svg viewBox="0 0 80 64" width="64" height="52">
+                    <rect x="8" y="24" width="58" height="34" rx="8" fill="#7D4927" stroke="#F2D2B6" stroke-width="2" stroke-dasharray="4 3" />
+                    <path d="M12 28 L42 14 L66 28 Z" fill="#5A3219" stroke="#F2D2B6" stroke-width="1.6" stroke-dasharray="3 3" />
+                    <rect x="14" y="34" width="46" height="16" rx="4" fill="#3B2010" />
+                    <circle cx="56" cy="42" r="3.5" fill="#F2B705" />
+                  </svg>
+                  <!-- Mosquito artesanal saliendo volando -->
+                  <svg class="mosquito-fly" viewBox="0 0 36 30" width="32" height="26">
+                    <ellipse cx="14" cy="11" rx="8" ry="4" fill="rgba(251,245,232,0.78)" transform="rotate(-24 14 11)" />
+                    <ellipse cx="22" cy="11" rx="8" ry="4" fill="rgba(251,245,232,0.78)" transform="rotate(24 22 11)" />
+                    <ellipse cx="18" cy="17" rx="5.5" ry="3.5" fill="#2B1810" stroke="#F2D2B6" stroke-width="1" />
+                    <circle cx="12" cy="16" r="2.6" fill="#2B1810" />
+                    <line x1="9" y1="16" x2="4" y2="18" stroke="#F2D2B6" stroke-width="1.2" />
+                    <path d="M16 20 L14 26 M19 20 L19 26 M21 20 L24 25" stroke="#F2D2B6" stroke-width="1" />
+                  </svg>
+                </div>
+                <div class="wallet-text">
+                  <strong>Billetera artesanal vacía</strong>
+                  <span>Sale volando un mosquito stop-motion (bzzz…)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tarjetas Graficas del Afiche #1 (Escena 3 y 3B) -->
+            <div class="gfx-layer">
+              <!-- Tarjeta A: Cuotas con CLIC -->
+              <div class="stage-card" id="cardCuotas">
+                <div class="card-top-row">
+                  <div>
+                    <div class="card-kicker">Valor Total</div>
+                    <div class="card-subkicker">Por participante · Campamento completo</div>
+                  </div>
+                  <div class="card-price">$95.000</div>
+                </div>
+                <div class="cuotas-row">
+                  <div class="cuota-box cuota-box--past" id="cuota1Box">
+                    <div class="cuota-label">1ª Cuota <span class="cuota-pill-past">Ya pasó</span></div>
+                    <div class="cuota-date">19 Diciembre</div>
+                  </div>
+                  <div class="cuota-box cuota-box--active" id="cuota2Box">
+                    <div class="cuota-label">2ª Cuota <span class="cuota-pill-ok">¡A tiempo!</span></div>
+                    <div class="cuota-date">09 Enero</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Tarjeta B: Destino, fechas y tesorero -->
+              <div class="stage-card" id="cardDetalles">
+                <div class="info-dest-title">Camping Don Memo</div>
+                <div class="info-dest-sub">San Fabián de Alico · Naturaleza, río, luz y hermandad</div>
+                <div class="info-meta-grid">
+                  <div class="info-dates">30 Ene — 06 Feb 2027<br />Salida 07:00 AM · Plaza del Cristo</div>
+                  <div class="info-km">407 KM</div>
+                </div>
+                <div class="cta-tesorero">
+                  <small>Realiza tus pagos</small>
+                  <strong>Al Tesorero de tu Unidad</strong>
+                </div>
+              </div>
+            </div>
+
+            <!-- Escena 4: Cierre Institucional Obligatorio -->
+            <div class="closing-overlay">
+              <img class="closing-shield" src="00_Marca_y_Manual/escudo-ggssih-oficial.png" alt="Escudo GGSSIH" />
+              <div class="closing-kicker">Campamento de Verano</div>
+              <div class="closing-title">CAMVER 2027</div>
+              <div class="closing-tagline">Naturaleza, río, luz y hermandad Scout</div>
+              <div class="closing-units">MANADA · GOLONDRINAS · COMPAÑÍA<br />TROPA · AVANZADA · CLAN</div>
+              <div class="closing-legal">
+                <strong>Grupo Guías y Scout Santa Isabel de Hungría</strong><br />
+                Todos los derechos reservados
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Controles y guion en vivo -->
+        <div class="controls-box">
+          <div class="timeline-card">
+            <div class="play-bar" style="margin-bottom: 14px;">
+              <button type="button" class="btn-primary" id="btnPlayAll">▶ Reproducir Vista Previa (24.3 s)</button>
+              <button type="button" class="btn-ghost" id="btnStopAll">↺ Reiniciar</button>
+              <label class="sfx-toggle">
+                <input type="checkbox" id="chkSfx" checked />
+                SFX (zumbido, zoom y clic)
+              </label>
+            </div>
+
+            <div class="time-row">
+              <span id="statusLabel">Listo para previsualizar · Haz clic en Reproducir o salta a cualquier escena</span>
+              <span id="timeCounter">0.0 s / 24.3 s</span>
+            </div>
+
+            <div class="scrubber" id="scrubber" title="Haz clic para saltar en la línea de tiempo">
+              <div class="scrubber-fill" id="scrubberFill"></div>
+            </div>
+
+            <div class="scene-pills">
+              <button type="button" class="scene-jump is-current" data-jump="0">1. Billetera + Mosquito (0:00)</button>
+              <button type="button" class="scene-jump" data-jump="5.2">2. Zoom de Impacto (0:05.2)</button>
+              <button type="button" class="scene-jump" data-jump="8.4">3A. Cuotas con CLIC (0:08.4)</button>
+              <button type="button" class="scene-jump" data-jump="15.5">3B. Destino y Pago (0:15.5)</button>
+              <button type="button" class="scene-jump" data-jump="21.3">4. Cierre GGSSIH (0:21.3)</button>
+            </div>
+          </div>
+
+          <div class="beats-list" id="beatsList">
+            <div class="beat-item is-active" data-beat="0" data-jump="0">
+              <div class="beat-time">0:00 – 0:05.2</div>
+              <div>
+                <div class="beat-title">Escena 1 · Billetera vacía y mosquito stop-motion</div>
+                <div class="beat-desc">Plano medio en el cuarto de Willy. Abre su billetera artesanal de fieltro cosido a mano y sale volando un mosquito (SFX zumbido suave). Reacción cómica al verse sin plata.</div>
+              </div>
+            </div>
+            <div class="beat-item" data-beat="1" data-jump="5.2">
+              <div class="beat-time">0:05.2 – 0:06.2</div>
+              <div>
+                <div class="beat-title">Escena 2 · Recuerdo y zoom brusco de impacto</div>
+                <div class="beat-desc">Recuerda de golpe que ya estamos encima de las fechas para abonar → acercamiento rápido (crash zoom) a su cara de impresión que se ilumina al instante en una sonrisa feliz.</div>
+              </div>
+            </div>
+            <div class="beat-item" data-beat="2" data-jump="6.2">
+              <div class="beat-time">0:06.2 – 0:15.5</div>
+              <div>
+                <div class="beat-title">Escena 3A · Willy feliz + aparición con CLIC de ambas cuotas</div>
+                <div class="beat-desc">“¡Ups, que no te pase como a mí! Ya pasó la primera cuota <strong>[CLIC: 19 Dic]</strong>, ¡pero todavía queda tiempo para abonar la segunda <strong>[CLIC: 09 Ene + $95.000]</strong> y asegurar tu cupo en CAMVER 2027!”</div>
+              </div>
+            </div>
+            <div class="beat-item" data-beat="3" data-jump="15.5">
+              <div class="beat-time">0:15.5 – 0:21.3</div>
+              <div>
+                <div class="beat-title">Escena 3B · Tarjeta completa del Afiche #1 + despedida feliz</div>
+                <div class="beat-desc">“Todos los detalles están aquí en pantalla: paga directo al tesorero de tu unidad. ¡Nos vemos en San Fabián!” Aparecen Camping Don Memo, 30 Ene–06 Feb, 07:00 AM Plaza del Cristo y pago al Tesorero de Unidad.</div>
+              </div>
+            </div>
+            <div class="beat-item" data-beat="4" data-jump="21.3">
+              <div class="beat-time">0:21.3 – 0:24.3</div>
+              <div>
+                <div class="beat-title">Escena 4 · Cierre institucional obligatorio GGSSIH</div>
+                <div class="beat-desc">Escudo oficial GGSSIH, CAMVER 2027, las 6 unidades oficiales, “Grupo Guías y Scout Santa Isabel de Hungría” y “Todos los derechos reservados”.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. STORYBOARD PLANO POR PLANO -->
+    <section class="section">
+      <div class="section-head">
+        <h2>3. Storyboard Plano por Plano (Continuidad y Estética Stop-Motion)</h2>
+        <p>Cada plano encadena su último fotograma con el siguiente para mantener iluminación, encuadre y textura artesanal intactos.</p>
+      </div>
+
+      <div class="storyboard-grid">
+        <article class="sb-card">
+          <div class="sb-visual">
+            <img class="bg" src="03_Activos_Fuente/Willy_y_Dioramas/diorama-cuarto-de-willy.jpg" alt="Cuarto diorama de Willy" />
+            <span class="sb-num">PLANO 01</span>
+            <span class="sb-time">0:00 – 0:05.2</span>
+          </div>
+          <div class="sb-body">
+            <h3>Billetera vacía + Mosquito</h3>
+            <p>Willy de pie/sentado en su pieza de cartón corrugado (cama verde, banderines, luces cálidas y mapa <em>Camping Don Memo</em> detrás). Abre una billetera artesanal de fieltro café cosida con hilo crema; sale volando un pequeño mosquito de fieltro y alambre.</p>
+            <div class="sb-tags">
+              <span class="sb-tag">Plano medio</span>
+              <span class="sb-tag">Prop billetera</span>
+              <span class="sb-tag">SFX zumbido</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="sb-card">
+          <div class="sb-visual" style="background: #3B2820;">
+            <div style="width:100%;height:100%;background:url('03_Activos_Fuente/Willy_y_Dioramas/willy-turnaround-oficial.jpg') 1.8% 23.4% / 360% auto no-repeat;"></div>
+            <span class="sb-num">PLANO 02</span>
+            <span class="sb-time">0:05.2 – 0:06.2</span>
+          </div>
+          <div class="sb-body">
+            <h3>Zoom Brusco de Impacto</h3>
+            <p>Aun sin dinero, Willy cae en cuenta de las fechas de abono. La cámara realiza un acercamiento súbito (crash zoom) hacia su rostro; sus ojos redondos tras los lentes se abren sorprendidos y el impacto da paso inmediato a una sonrisa radiante.</p>
+            <div class="sb-tags">
+              <span class="sb-tag">Crash zoom</span>
+              <span class="sb-tag">Impresión → Feliz</span>
+              <span class="sb-tag">SFX impacto</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="sb-card">
+          <div class="sb-visual">
+            <img class="bg" src="01_Afiches/9x16_Reels_Historias/CAMVER2027_Afiche01_Lugar_Fechas_Valores_9x16.jpg" style="object-position: 50% 62%;" alt="Detalle Afiche #1 CAMVER 2027" />
+            <span class="sb-num">PLANO 03</span>
+            <span class="sb-time">0:06.2 – 0:21.3</span>
+          </div>
+          <div class="sb-body">
+            <h3>Willy Habla Feliz + Gráficas</h3>
+            <p>Willy entrega el guion Opción A con expresión alegre y gesticulación stop-motion natural, encuadrado arriba/centro para dejar espacio limpio abajo a las tarjetas del Afiche #1. Las cuotas entran con doble <strong>CLIC</strong> sincronizado a su voz.</p>
+            <div class="sb-tags">
+              <span class="sb-tag">Voz Willy v2</span>
+              <span class="sb-tag">2x CLIC fechas</span>
+              <span class="sb-tag">Zona segura 9:16 + 1:1</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="sb-card">
+          <div class="sb-visual" style="background: linear-gradient(150deg, #9E1B1B, #590D0D); display:flex; align-items:center; justify-content:center;">
+            <img src="00_Marca_y_Manual/escudo-ggssih-oficial.png" alt="Escudo GGSSIH" style="width:94px;height:94px;border-radius:50%;background:#FBF5E8;padding:4px;border:2px solid #F2B705;" />
+            <span class="sb-num">PLANO 04</span>
+            <span class="sb-time">0:21.3 – 0:24.3</span>
+          </div>
+          <div class="sb-body">
+            <h3>Cierre Oficial GGSSIH</h3>
+            <p>Willy se despide alegre agitando la mano en “¡Nos vemos en San Fabián!” y funde limpio al cierre institucional obligatorio: Escudo GGSSIH, CAMVER 2027, 6 unidades oficiales, nombre del grupo y derechos reservados.</p>
+            <div class="sb-tags">
+              <span class="sb-tag">Escudo oficial</span>
+              <span class="sb-tag">6 Unidades</span>
+              <span class="sb-tag">Legal obligatorio</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4. DISENO EXACTO DE TARJETAS -->
+    <section class="section">
+      <div class="section-head">
+        <h2>4. Diseño de Tarjetas Gráficas (Tipografía y Datos Exactos del Afiche #1)</h2>
+        <p>Diseño definitivo que irá al video en Remotion: <strong>Fraunces</strong> solo en títulos principales (<em>CAMVER 2027</em> y <em>Camping Don Memo</em>) y <strong>Montserrat</strong> en todos los montos, fechas, unidades y botones.</p>
+      </div>
+
+      <div class="cards-showcase">
+        <div class="showcase-wrap">
+          <h3>Tarjeta 1 · Abonos y Cuotas (Entrada con CLIC)</h3>
+          <p class="hint">Entra al mencionar la 1ª cuota (19 Dic) y la 2ª cuota (09 Ene) con doble clic audible.</p>
+          <div class="static-card">
+            <div class="card-top-row">
+              <div>
+                <div class="card-kicker">Valor Total</div>
+                <div class="card-subkicker">Por participante · Campamento completo</div>
+              </div>
+              <div class="card-price">$95.000</div>
+            </div>
+            <div class="cuotas-row">
+              <div class="cuota-box cuota-box--past is-shown">
+                <div class="cuota-label">1ª Cuota <span class="cuota-pill-past">Ya pasó</span></div>
+                <div class="cuota-date">19 Diciembre</div>
+              </div>
+              <div class="cuota-box cuota-box--active is-shown">
+                <div class="cuota-label">2ª Cuota <span class="cuota-pill-ok">¡A tiempo!</span></div>
+                <div class="cuota-date">09 Enero</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="showcase-wrap">
+          <h3>Tarjeta 2 · Lugar, Fechas y Tesorero</h3>
+          <p class="hint">Aparece en “Todos los detalles están aquí en pantalla: paga directo al tesorero de tu unidad”.</p>
+          <div class="static-card">
+            <div class="info-dest-title">Camping Don Memo</div>
+            <div class="info-dest-sub">San Fabián de Alico · Naturaleza, río, luz y hermandad</div>
+            <div class="info-meta-grid">
+              <div class="info-dates"><strong>30 ENE — 06 FEB 2027</strong><br />Salida 07:00 AM · Desde Plaza del Cristo</div>
+              <div class="info-km">407 KM</div>
+            </div>
+            <div class="cta-tesorero">
+              <small>Realiza tus pagos</small>
+              <strong>Al Tesorero de tu Unidad</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="showcase-wrap">
+          <h3>Tarjeta 3 · Cierre Institucional Obligatorio</h3>
+          <p class="hint">Remate final en ambos formatos (9:16 y 1:1) cumpliendo la regla de marca GGSSIH.</p>
+          <div class="static-closing">
+            <img src="00_Marca_y_Manual/escudo-ggssih-oficial.png" alt="Escudo GGSSIH" style="width:58px;height:58px;border-radius:50%;background:#FBF5E8;padding:3px;border:2px solid #F2B705;margin-bottom:8px;" />
+            <div class="closing-kicker">Campamento de Verano</div>
+            <div class="closing-title" style="font-size:1.55rem;">CAMVER 2027</div>
+            <div class="closing-tagline" style="margin-bottom:10px;">Naturaleza, río, luz y hermandad Scout</div>
+            <div class="closing-units" style="margin-bottom:10px;">MANADA · GOLONDRINAS · COMPAÑÍA · TROPA · AVANZADA · CLAN</div>
+            <div class="closing-legal" style="font-size:0.7rem;">
+              <strong>Grupo Guías y Scout Santa Isabel de Hungría</strong><br />Todos los derechos reservados
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CONTINUIDAD Y FLUJO DE PRODUCCION -->
+    <section class="section">
+      <div class="section-head">
+        <h2>5. Control de Continuidad y Producción (Cuando Apruebes)</h2>
+        <p>Respeto total al universo artesanal de Willy y a todas las reglas cerradas en CONTEXTO.md.</p>
+      </div>
+
+      <div class="spec-grid">
+        <div class="panel">
+          <div class="voice-title" style="margin-bottom:12px;">Checklist de Continuidad Stop-Motion</div>
+          <ul class="check-list">
+            <li><span class="check-dot">✓</span><span><strong>Willy idéntico:</strong> fieltro café cálido, pelo rizado oscuro de lana, lentes redondos negros, barba corta, polerón morado con parche <code>SCOUTS</code>, pañoleta oficial rojo-crema con pasador café, jeans con doblez y botas cosidas.</span></li>
+            <li><span class="check-dot">✓</span><span><strong>Habitación exacta:</strong> maqueta de cartón corrugado, palitos de helado en el zócalo, cama verde a la izquierda, banderines Scout, ventana con cortinas patchwork, guirnalda de luces cálidas y mapa <em>Camping Don Memo</em>.</span></li>
+            <li><span class="check-dot">✓</span><span><strong>Props nuevos artesanales:</strong> billetera café de fieltro/cuero con puntadas visibles y mosquito miniatura de fieltro, papel translúcido y alambre fino (100% coherentes con el diorama).</span></li>
+            <li><span class="check-dot">✓</span><span><strong>Motor de video sin Nano Banana:</strong> clips animados stop-motion generados con <strong>Gemini Omni 1.2 Flash</strong> referenciando las fotos oficiales y encadenando el último fotograma entre escenas para continuidad limpia.</span></li>
+            <li><span class="check-dot">✓</span><span><strong>Ensamble y entregas finales en Remotion:</strong> voz oficial Willy v2, música alegre Scout limpia (mismo estilo del video previo), SFX (zumbido, zoom, doble clic), tarjetas del Afiche #1 y exportación en <code>9:16</code> y <code>1:1</code>.</span></li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <div class="voice-title" style="margin-bottom:6px;">Activos Base Referenciados</div>
+          <p class="voice-desc">Se usarán directamente como guía de identidad visual en la producción del video.</p>
+          <div class="ref-strip">
+            <div class="ref-thumb">
+              <img src="03_Activos_Fuente/Willy_y_Dioramas/willy-turnaround-oficial.jpg" alt="Turnaround Willy" />
+              <span>Willy oficial</span>
+            </div>
+            <div class="ref-thumb">
+              <img src="03_Activos_Fuente/Willy_y_Dioramas/diorama-cuarto-de-willy.jpg" alt="Cuarto de Willy" />
+              <span>Cuarto diorama</span>
+            </div>
+            <div class="ref-thumb">
+              <img src="01_Afiches/9x16_Reels_Historias/CAMVER2027_Afiche01_Lugar_Fechas_Valores_9x16.jpg" alt="Afiche #1" />
+              <span>Afiche #1</span>
+            </div>
+          </div>
+          <div class="quote-box" style="margin-top:14px;">
+            <strong>Archivos de entrega previstos al aprobar:</strong><br />
+            • <code>02_Videos_y_Reels/9x16_Reels_Historias/CAMVER2027_Video01_Willy_Abonos_9x16.mp4</code><br />
+            • <code>02_Videos_y_Reels/1x1_IG_WP/CAMVER2027_Video01_Willy_Abonos_1x1.mp4</code>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        <div><strong>Estado actual:</strong> Vista previa lista para revisión. Aún no se ha generado ningún clip de video ni render final.</div>
+        <div>Avísame en el chat si apruebas la voz, el ritmo y las tarjetas, o qué detalle deseas ajustar.</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Audio oculto sincronizado para el simulador -->
+  <audio id="simVoice" preload="auto" src="03_Activos_Fuente/Audio_Limpio/willy-abonos-opcionA-prueba.mp3"></audio>
+
+  <script>
+    (function () {
+      const TOTAL_SEC = 24.3;
+      const VOICE_START = 6.2;   // Inicio exacto de la voz tras el zoom de impacto
+      const CLIC1_TIME  = 8.6;   // "Ya pasó la primera cuota" (2.4s de voz)
+      const CLIC2_TIME  = 11.0;  // "para abonar la segunda" (4.8s de voz)
+      const DET_TIME    = 15.5;  // "Todos los detalles están aquí en pantalla" (9.3s de voz)
+      const CLOSE_TIME  = 21.3;  // Cierre institucional (15.1s de voz)
+
+      const stage = document.getElementById('videoStage');
+      const btnFmt916 = document.getElementById('btnFmt916');
+      const btnFmt11 = document.getElementById('btnFmt11');
+      const btnPlayAll = document.getElementById('btnPlayAll');
+      const btnStopAll = document.getElementById('btnStopAll');
+      const chkSfx = document.getElementById('chkSfx');
+      const scrubber = document.getElementById('scrubber');
+      const scrubberFill = document.getElementById('scrubberFill');
+      const hudSceneLabel = document.getElementById('hudSceneLabel');
+      const hudClock = document.getElementById('hudClock');
+      const timeCounter = document.getElementById('timeCounter');
+      const statusLabel = document.getElementById('statusLabel');
+      const stageSub = document.getElementById('stageSub');
+      const stageSubText = document.getElementById('stageSubText');
+      const willyActor = document.getElementById('willyActor');
+      const actorMoodTag = document.getElementById('actorMoodTag');
+      const cardCuotas = document.getElementById('cardCuotas');
+      const cuota1Box = document.getElementById('cuota1Box');
+      const cuota2Box = document.getElementById('cuota2Box');
+      const cardDetalles = document.getElementById('cardDetalles');
+      const simVoice = document.getElementById('simVoice');
+
+      const jumpBtns = Array.from(document.querySelectorAll('.scene-jump'));
+      const beatItems = Array.from(document.querySelectorAll('.beat-item'));
+
+      // Web Audio API para SFX limpios en la vista previa (zumbido, impacto zoom, clic fechas)
+      let audioCtx = null;
+      function ensureCtx() {
+        if (!chkSfx.checked) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      }
+
+      function playMosquitoBuzz() {
+        const ctx = ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.linearRampToValueAtTime(640, now + 0.55);
+        osc.frequency.linearRampToValueAtTime(480, now + 1.15);
+        lfo.frequency.value = 34;
+        lfoGain.gain.value = 28;
+        lfo.connect(lfoGain).connect(osc.frequency);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.032, now + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + 1.25);
+        lfo.stop(now + 1.25);
+      }
+
+      function playZoomImpact() {
+        const ctx = ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.28);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      }
+
+      function playUiClick(pitch = 980) {
+        const ctx = ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(pitch, now);
+        osc.frequency.exponentialRampToValueAtTime(pitch * 1.45, now + 0.045);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      // Format switcher
+      btnFmt916.addEventListener('click', () => {
+        stage.classList.remove('is-square');
+        btnFmt916.classList.add('is-active');
+        btnFmt11.classList.remove('is-active');
+      });
+      btnFmt11.addEventListener('click', () => {
+        stage.classList.add('is-square');
+        btnFmt11.classList.add('is-active');
+        btnFmt916.classList.remove('is-active');
+      });
+
+      let playing = false;
+      let currentTime = 0;
+      let lastTs = 0;
+      let rafId = null;
+      let voiceStarted = false;
+      let fired = { buzz: false, zoom: false, clic1: false, clic2: false, det: false };
+
+      function resetTriggersForTime(t) {
+        fired.buzz = t >= 1.6;
+        fired.zoom = t >= 5.2;
+        fired.clic1 = t >= CLIC1_TIME;
+        fired.clic2 = t >= CLIC2_TIME;
+        fired.det = t >= DET_TIME;
+      }
+
+      function formatSec(s) {
+        const mm = String(Math.floor(s / 60)).padStart(2, '0');
+        const ss = (s % 60).toFixed(1).padStart(4, '0');
+        return `${mm}:${ss}`;
+      }
+
+      function renderAt(t, triggerSfx) {
+        const clamped = Math.max(0, Math.min(TOTAL_SEC, t));
+        currentTime = clamped;
+        const pct = (clamped / TOTAL_SEC) * 100;
+        scrubberFill.style.width = pct + '%';
+        hudClock.textContent = `${formatSec(clamped)} / ${formatSec(TOTAL_SEC)}`;
+        timeCounter.textContent = `${clamped.toFixed(1)} s / ${TOTAL_SEC.toFixed(1)} s`;
+
+        // Determinar escena activa
+        let scene = '1';
+        let beatIdx = 0;
+        if (clamped < 5.2) {
+          scene = '1'; beatIdx = 0;
+          hudSceneLabel.textContent = 'ESCENA 1 · BILLETERA';
+          actorMoodTag.textContent = 'Revisando billetera vacía';
+          stageSub.classList.remove('is-visible');
+          willyActor.classList.remove('is-speaking');
+          cardCuotas.classList.remove('is-visible');
+          cardDetalles.classList.remove('is-visible');
+          cuota1Box.classList.remove('is-shown');
+          cuota2Box.classList.remove('is-shown');
+          if (triggerSfx && !fired.buzz && clamped >= 1.6) {
+            fired.buzz = true;
+            playMosquitoBuzz();
+          }
+        } else if (clamped < VOICE_START) {
+          scene = '2'; beatIdx = 1;
+          hudSceneLabel.textContent = 'ESCENA 2 · ZOOM IMPACTO';
+          actorMoodTag.textContent = '¡Impresión → Sonrisa feliz!';
+          stageSub.classList.remove('is-visible');
+          willyActor.classList.remove('is-speaking');
+          cardCuotas.classList.remove('is-visible');
+          cardDetalles.classList.remove('is-visible');
+          if (triggerSfx && !fired.zoom) {
+            fired.zoom = true;
+            playZoomImpact();
+          }
+        } else if (clamped < DET_TIME) {
+          scene = '3'; beatIdx = 2;
+          hudSceneLabel.textContent = 'ESCENA 3A · CUOTAS [CLIC]';
+          actorMoodTag.textContent = 'Hablando feliz y entusiasta';
+          willyActor.classList.toggle('is-speaking', playing);
+          cardDetalles.classList.remove('is-visible');
+
+          // Subtitulo dinamico
+          stageSub.classList.add('is-visible');
+          if (clamped < CLIC1_TIME) {
+            stageSubText.textContent = '“¡Ups, que no te pase como a mí!”';
+            cardCuotas.classList.remove('is-visible');
+            cuota1Box.classList.remove('is-shown');
+            cuota2Box.classList.remove('is-shown');
+          } else if (clamped < CLIC2_TIME) {
+            stageSubText.textContent = '“Ya pasó la primera cuota…” [CLIC 19 Dic]';
+            cardCuotas.classList.add('is-visible');
+            cuota1Box.classList.add('is-shown');
+            cuota2Box.classList.remove('is-shown');
+            if (triggerSfx && !fired.clic1) {
+              fired.clic1 = true;
+              playUiClick(920);
+              cardCuotas.classList.remove('pop-click');
+              void cardCuotas.offsetWidth;
+              cardCuotas.classList.add('pop-click');
+            }
+          } else {
+            stageSubText.textContent = '“…¡pero queda tiempo para la segunda y asegurar tu cupo en CAMVER 2027!”';
+            cardCuotas.classList.add('is-visible');
+            cuota1Box.classList.add('is-shown');
+            cuota2Box.classList.add('is-shown');
+            if (triggerSfx && !fired.clic2) {
+              fired.clic2 = true;
+              playUiClick(1260);
+              cardCuotas.classList.remove('pop-click');
+              void cardCuotas.offsetWidth;
+              cardCuotas.classList.add('pop-click');
+            }
+          }
+        } else if (clamped < CLOSE_TIME) {
+          scene = '3b'; beatIdx = 3;
+          hudSceneLabel.textContent = 'ESCENA 3B · DESTINO Y PAGO';
+          actorMoodTag.textContent = 'Despidiéndose feliz';
+          willyActor.classList.toggle('is-speaking', playing);
+          cardCuotas.classList.remove('is-visible');
+          cardDetalles.classList.add('is-visible');
+          stageSub.classList.add('is-visible');
+          if (clamped < 19.6) {
+            stageSubText.textContent = '“Todos los detalles están aquí en pantalla: paga directo al tesorero de tu unidad.”';
+          } else {
+            stageSubText.textContent = '“¡Nos vemos en San Fabián!”';
+          }
+          if (triggerSfx && !fired.det) {
+            fired.det = true;
+            playUiClick(1080);
+            cardDetalles.classList.remove('pop-click');
+            void cardDetalles.offsetWidth;
+            cardDetalles.classList.add('pop-click');
+          }
+        } else {
+          scene = '4'; beatIdx = 4;
+          hudSceneLabel.textContent = 'ESCENA 4 · CIERRE GGSSIH';
+          stageSub.classList.remove('is-visible');
+          willyActor.classList.remove('is-speaking');
+          cardCuotas.classList.remove('is-visible');
+          cardDetalles.classList.remove('is-visible');
+        }
+
+        stage.dataset.scene = scene;
+        beatItems.forEach((el, idx) => el.classList.toggle('is-active', idx === beatIdx));
+        jumpBtns.forEach((btn, idx) => btn.classList.toggle('is-current', idx === beatIdx));
+      }
+
+      function stopPlayback(resetToZero) {
+        playing = false;
+        voiceStarted = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = null;
+        simVoice.pause();
+        if (resetToZero) {
+          simVoice.currentTime = 0;
+          resetTriggersForTime(0);
+          renderAt(0, false);
+          statusLabel.textContent = 'Reiniciado al comienzo (Escena 1 · Billetera y mosquito)';
+        } else {
+          statusLabel.textContent = 'En pausa';
+        }
+        willyActor.classList.remove('is-speaking');
+        btnPlayAll.textContent = '▶ Reproducir Vista Previa (24.3 s)';
+      }
+
+      function tick(ts) {
+        if (!playing) return;
+        const dt = (ts - lastTs) / 1000;
+        lastTs = ts;
+        let nextT = currentTime + Math.min(dt, 0.1);
+
+        // Sincronizar con el reloj real del audio cuando Willy está hablando
+        if (nextT >= VOICE_START && nextT < CLOSE_TIME) {
+          if (!voiceStarted) {
+            voiceStarted = true;
+            const offset = Math.max(0, nextT - VOICE_START);
+            try {
+              simVoice.currentTime = offset;
+              simVoice.play().catch(() => {});
+            } catch (_) {}
+          } else if (!simVoice.paused && !simVoice.ended) {
+            nextT = VOICE_START + simVoice.currentTime;
+          }
+        } else if (nextT >= CLOSE_TIME && voiceStarted) {
+          simVoice.pause();
+          voiceStarted = false;
+        }
+
+        if (nextT >= TOTAL_SEC) {
+          renderAt(TOTAL_SEC, false);
+          playing = false;
+          willyActor.classList.remove('is-speaking');
+          btnPlayAll.textContent = '▶ Reproducir Vista Previa (24.3 s)';
+          statusLabel.textContent = 'Vista previa finalizada · Puedes repetir o saltar a cualquier escena';
+          return;
+        }
+
+        renderAt(nextT, true);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function startPlaybackFrom(t) {
+        // Pausar reproductores superiores para no encimar audio
+        document.getElementById('audioBase').pause();
+        document.getElementById('audioOpcionA').pause();
+        ensureCtx();
+        currentTime = t;
+        resetTriggersForTime(t);
+        voiceStarted = false;
+        simVoice.pause();
+        if (t >= VOICE_START && t < CLOSE_TIME) {
+          simVoice.currentTime = Math.max(0, t - VOICE_START);
+        } else {
+          simVoice.currentTime = 0;
+        }
+        playing = true;
+        lastTs = performance.now();
+        btnPlayAll.textContent = '⏸ Pausar Vista Previa';
+        statusLabel.textContent = 'Reproduciendo secuencia sincronizada con voz real de Willy…';
+        renderAt(t, true);
+        rafId = requestAnimationFrame(tick);
+      }
+
+      btnPlayAll.addEventListener('click', () => {
+        if (playing) {
+          stopPlayback(false);
+        } else {
+          const startAt = currentTime >= TOTAL_SEC - 0.3 ? 0 : currentTime;
+          startPlaybackFrom(startAt);
+        }
+      });
+
+      btnStopAll.addEventListener('click', () => stopPlayback(true));
+
+      function jumpTo(sec, autoplay) {
+        if (autoplay) {
+          startPlaybackFrom(sec);
+        } else {
+          stopPlayback(false);
+          resetTriggersForTime(sec);
+          renderAt(sec, false);
+          statusLabel.textContent = `Inspeccionando segundo ${sec.toFixed(1)} s · Pulsa Reproducir para continuar`;
+        }
+      }
+
+      jumpBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const s = parseFloat(btn.dataset.jump || '0');
+          jumpTo(s, false);
+          if (s === 5.2) playZoomImpact();
+          if (s === 8.4) playUiClick(1120);
+          if (s === 15.5) playUiClick(1040);
+        });
+      });
+
+      beatItems.forEach((item) => {
+        item.addEventListener('click', () => {
+          const s = parseFloat(item.dataset.jump || '0');
+          jumpTo(s, true);
+        });
+      });
+
+      scrubber.addEventListener('click', (e) => {
+        const rect = scrubber.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const target = ratio * TOTAL_SEC;
+        jumpTo(target, playing);
+      });
+
+      // Estado inicial
+      renderAt(0, false);
+    })();
+  </script>
+</body>
+</html>
