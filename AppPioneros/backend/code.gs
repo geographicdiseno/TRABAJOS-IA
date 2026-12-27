@@ -48,6 +48,10 @@ const CONFIG = {
   SHEET_PROGRESION: 'Progresion',
   SHEET_CICLO_ITEMS: 'Ciclo',
   SHEET_CICLO_CONFIG: 'Config',
+  SHEET_ACCESOS: 'Accesos',
+
+  // Sal interna para derivar publicId opaco (pio_<hash>) sin exponer RUTs a beneficiarios.
+  PUBLIC_ID_SALT: 'AJ_PIONEROS_2026_PRIV',
 };
 
 const PIONEROS_HEADERS = [
@@ -83,6 +87,8 @@ const PROGRESION_HEADERS = [
   'comentario',
   'promesa',
   'lugarpromesa',
+  'bitacora',
+  'bitacora_fecha',
 ];
 
 const PROGRESION_FIELD_ALIASES = {
@@ -92,6 +98,8 @@ const PROGRESION_FIELD_ALIASES = {
   Comentario: ['comentario', 'comentarios', 'observaciones'],
   Promesa: ['promesa', 'estadopromesa'],
   LugarPromesa: ['lugarpromesa', 'lugardepromesa', 'lugar'],
+  Bitacora: ['bitacora', 'bitacorapersonal', 'diariopersonal'],
+  BitacoraFecha: ['bitacorafecha', 'bitacora_fecha', 'fechabitacora', 'ultimabitacora'],
 };
 
 const CICLO_ITEMS_HEADERS = [
@@ -102,6 +110,9 @@ const CICLO_ITEMS_HEADERS = [
   'fecha',
   'descripcion',
   'responsable',
+  'desarrollo',
+  'desarrollo_autor',
+  'evaluacion',
 ];
 
 const CICLO_ITEMS_ALIASES = {
@@ -112,9 +123,22 @@ const CICLO_ITEMS_ALIASES = {
   fecha: ['fecha', 'date'],
   descripcion: ['descripcion', 'detalle', 'description'],
   responsable: ['responsable', 'encargado', 'owner'],
+  desarrollo: ['desarrollo', 'ejecucion', 'avance'],
+  desarrolloAutor: ['desarrolloautor', 'desarrollo_autor', 'autordesarrollo'],
+  evaluacion: ['evaluacion', 'evaluaciones', 'retroalimentacion'],
 };
 
 const CICLO_CONFIG_HEADERS = ['clave', 'valor'];
+
+const ACCESOS_HEADERS = ['rut', 'nombre', 'pin', 'activo', 'actualizado'];
+
+const ACCESOS_FIELD_ALIASES = {
+  RUT: ['rut'],
+  Nombre: ['nombre', 'name', 'nombrecompleto'],
+  Pin: ['pin', 'clave', 'codigo'],
+  Activo: ['activo', 'habilitado', 'estado'],
+  Actualizado: ['actualizado', 'updatedat', 'ultimaactualizacion'],
+};
 
 // ============================================================================
 // 2. ENTRY POINTS HTTP (doGet / doPost)
@@ -138,28 +162,48 @@ function doGet(e) {
       return jsonResponse({
         status: 'ok',
         service: 'AppPioneros Backend',
-        version: '2.0.0',
+        version: '3.0.0',
         timestamp: new Date().toISOString(),
       });
     }
 
     const action = rawAction || (rawType.toLowerCase() === 'ciclo' ? 'getCiclo' : rawType);
-    const pin = String(params.pin || '').trim();
+    const pin = sanitizePin(params.pin);
+    const role = String(params.role || '').trim();
+    const publicId = String(params.publicId || '').trim();
 
     if (action === 'verifyPin') {
       return handleVerifyPin(pin);
     }
 
-    if (!isValidPin(pin)) {
-      return unauthorizedResponse();
+    if (action === 'getLoginRoster') {
+      return handleGetLoginRoster();
+    }
+
+    if (action === 'verifyBeneficiarioPin') {
+      return handleVerifyBeneficiarioPin(publicId, pin);
+    }
+
+    const session = resolveSession(role, pin, publicId);
+    if (!session.ok) {
+      return unauthorizedResponse(session.message);
     }
 
     switch (action) {
       case 'getPioneros':
-        return handleGetPioneros();
+        return handleGetPioneros(session);
 
       case 'getCiclo':
         return handleGetCiclo();
+
+      case 'getAccesosStaff':
+        if (session.role !== 'staff') {
+          return forbiddenResponse('Solo el staff puede consultar los PINes de acceso.');
+        }
+        return withScriptLock(function () {
+          syncAccesosWithPioneros();
+          return handleGetAccesosStaff();
+        });
 
       default:
         return jsonResponse({
@@ -205,17 +249,25 @@ function doPost(e) {
       });
     }
 
+    const params = (e && e.parameter) ? e.parameter : {};
     const action = String(payload.action || '').trim();
     const pinFromBody = payload.pin !== undefined && payload.pin !== null ? payload.pin : '';
-    const pinFromQuery = (e.parameter && e.parameter.pin) ? e.parameter.pin : '';
-    const pin = String(pinFromBody || pinFromQuery).trim();
+    const pinFromQuery = params.pin || '';
+    const pin = sanitizePin(pinFromBody || pinFromQuery);
+    const role = String(payload.role || params.role || '').trim();
+    const publicId = String(payload.publicId || params.publicId || '').trim();
 
     if (action === 'verifyPin') {
       return handleVerifyPin(pin);
     }
 
-    if (!isValidPin(pin)) {
-      return unauthorizedResponse();
+    if (action === 'verifyBeneficiarioPin') {
+      return handleVerifyBeneficiarioPin(publicId, pin);
+    }
+
+    const session = resolveSession(role, pin, publicId);
+    if (!session.ok) {
+      return unauthorizedResponse(session.message);
     }
 
     if (!action) {
@@ -223,6 +275,39 @@ function doPost(e) {
         status: 'error',
         message: 'Falta el campo "action" en la solicitud POST.',
       });
+    }
+
+    // Acciones exclusivas de Beneficiarios
+    if (action === 'appendBitacora') {
+      if (session.role !== 'beneficiario') {
+        return forbiddenResponse('Esta acción es exclusiva de la cuenta de beneficiario.');
+      }
+      return withScriptLock(function () {
+        return handleAppendBitacora(session, payload);
+      });
+    }
+
+    if (action === 'updateCicloBeneficiario') {
+      if (session.role !== 'beneficiario') {
+        return forbiddenResponse('Esta acción es exclusiva de la cuenta de beneficiario.');
+      }
+      return withScriptLock(function () {
+        return handleUpdateCicloBeneficiario(session, payload);
+      });
+    }
+
+    if (action === 'changeOwnPin') {
+      if (session.role !== 'beneficiario') {
+        return forbiddenResponse('Solo un beneficiario puede cambiar su PIN individual desde aquí.');
+      }
+      return withScriptLock(function () {
+        return handleChangeOwnPin(session, pin, payload);
+      });
+    }
+
+    // Acciones exclusivas de Staff
+    if (session.role !== 'staff') {
+      return forbiddenResponse('No tienes permisos de staff para realizar esta acción.');
     }
 
     switch (action) {
@@ -270,6 +355,11 @@ function doPost(e) {
           return handleSetEnfasis(payload);
         });
 
+      case 'saveAccesoStaff':
+        return withScriptLock(function () {
+          return handleSaveAccesoStaff(payload);
+        });
+
       default:
         return jsonResponse({
           status: 'error',
@@ -285,18 +375,26 @@ function doPost(e) {
 }
 
 // ============================================================================
-// 3. AUTENTICACIÓN POR PIN DEL STAFF
+// 3. AUTENTICACIÓN DUAL (STAFF + BENEFICIARIOS / HOJA Accesos)
 // ============================================================================
 
 function isValidPin(pin) {
-  return String(pin || '').trim() === String(CONFIG.STAFF_PIN || '').trim();
+  return sanitizePin(pin) === sanitizePin(CONFIG.STAFF_PIN);
 }
 
-function unauthorizedResponse() {
+function unauthorizedResponse(message) {
   return jsonResponse({
     status: 'unauthorized',
     code: 401,
-    message: 'PIN de staff inválido.',
+    message: message || 'PIN inválido o sesión expirada.',
+  });
+}
+
+function forbiddenResponse(message) {
+  return jsonResponse({
+    status: 'forbidden',
+    code: 403,
+    message: message || 'No tienes permisos para realizar esta acción.',
   });
 }
 
@@ -305,6 +403,7 @@ function handleVerifyPin(pin) {
     return jsonResponse({
       status: 'success',
       valid: true,
+      role: 'staff',
       message: 'PIN de staff verificado correctamente.',
     });
   }
@@ -314,6 +413,529 @@ function handleVerifyPin(pin) {
     valid: false,
     code: 401,
     message: 'PIN de staff inválido.',
+  });
+}
+
+function loadPioneroByPublicId(publicId) {
+  const targetId = String(publicId || '').trim();
+  if (!targetId) return null;
+
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_PIONEROS);
+  if (!sheet) return null;
+
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow <= 1 || lastCol === 0) return null;
+
+  const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  const colMap = buildFieldColumnMap(values[0], PIONEROS_FIELD_ALIASES);
+
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    const isEmpty = row.every(function (cell) {
+      return cell === '' || cell === null || cell === undefined;
+    });
+    if (isEmpty) continue;
+
+    const rawRut = colMap.RUT !== -1 ? String(row[colMap.RUT] || '').trim() : '';
+    const nombre = colMap.Nombre !== -1 ? String(row[colMap.Nombre] || '').trim() : '';
+    const pid = buildPublicId(rawRut, nombre);
+    if (pid && pid === targetId) {
+      return {
+        publicId: pid,
+        rut: rawRut,
+        rutNorm: normalizeRut(rawRut),
+        nombre: nombre,
+        nameNorm: normalizeText(nombre),
+        comunidad: colMap.Comunidad !== -1 ? String(row[colMap.Comunidad] || '').trim() : '',
+      };
+    }
+  }
+
+  return null;
+}
+
+function loadAccesosIndex() {
+  const byRut = {};
+  const byName = {};
+  const byPublicId = {};
+  const rows = [];
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(CONFIG.SHEET_ACCESOS);
+  if (!sheet) {
+    return { byRut: byRut, byName: byName, byPublicId: byPublicId, rows: rows };
+  }
+
+  const lastRow = sheet.getLastRow();
+  const lastCol = sheet.getLastColumn();
+  if (lastRow <= 1 || lastCol === 0) {
+    return { byRut: byRut, byName: byName, byPublicId: byPublicId, rows: rows };
+  }
+
+  const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
+  const colMap = buildFieldColumnMap(values[0], ACCESOS_FIELD_ALIASES);
+  const tz = getSpreadsheetTimeZone();
+
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    const isEmpty = row.every(function (cell) {
+      return cell === '' || cell === null || cell === undefined;
+    });
+    if (isEmpty) continue;
+
+    const rawRut = colMap.RUT !== -1 ? String(row[colMap.RUT] || '').trim() : '';
+    const nombre = colMap.Nombre !== -1 ? String(row[colMap.Nombre] || '').trim() : '';
+    const pin = colMap.Pin !== -1 ? sanitizePin(row[colMap.Pin]) : '';
+    const activo = colMap.Activo !== -1 ? normalizeActivoFlag(row[colMap.Activo]) : 'SI';
+    const actualizadoRaw = colMap.Actualizado !== -1 ? row[colMap.Actualizado] : '';
+    const actualizado = formatOutputCell(actualizadoRaw, 'actualizado', tz);
+    const rutNorm = normalizeRut(rawRut);
+    const nameNorm = normalizeText(nombre);
+    const publicId = buildPublicId(rawRut, nombre);
+
+    const entry = {
+      rowIndex: i + 1,
+      rut: rawRut,
+      rutNorm: rutNorm,
+      nombre: nombre,
+      pin: pin,
+      activo: activo,
+      actualizado: String(actualizado || '').trim(),
+      publicId: publicId,
+    };
+
+    rows.push(entry);
+    if (rutNorm) byRut[rutNorm] = entry;
+    if (nameNorm) byName[nameNorm] = entry;
+    if (publicId) byPublicId[publicId] = entry;
+  }
+
+  return { byRut: byRut, byName: byName, byPublicId: byPublicId, rows: rows };
+}
+
+function resolveSession(roleRaw, pinRaw, publicIdRaw) {
+  const roleNorm = String(roleRaw || '').trim().toLowerCase();
+  const pin = sanitizePin(pinRaw);
+  const publicId = String(publicIdRaw || '').trim();
+
+  if (roleNorm === 'beneficiario' || publicId) {
+    if (!publicId || !pin) {
+      return {
+        ok: false,
+        code: 401,
+        message: 'Debes seleccionar tu nombre e ingresar tu PIN individual.',
+      };
+    }
+
+    const pionero = loadPioneroByPublicId(publicId);
+    if (!pionero) {
+      return {
+        ok: false,
+        code: 401,
+        message: 'No se encontró tu cuenta de pioner@.',
+      };
+    }
+
+    const accesos = loadAccesosIndex();
+    const acceso =
+      (pionero.rutNorm && accesos.byRut[pionero.rutNorm]) ||
+      (pionero.nameNorm && accesos.byName[pionero.nameNorm]) ||
+      accesos.byPublicId[pionero.publicId] ||
+      null;
+
+    if (!acceso || acceso.activo === 'NO') {
+      return {
+        ok: false,
+        code: 401,
+        message: 'Tu acceso aún no está habilitado. Consulta con el equipo de dirigentes.',
+      };
+    }
+
+    if (!acceso.pin) {
+      return {
+        ok: false,
+        code: 401,
+        message: 'Aún no tienes un PIN asignado. Pídelo al equipo de dirigentes.',
+      };
+    }
+
+    if (acceso.pin !== pin) {
+      return {
+        ok: false,
+        code: 401,
+        message: 'PIN individual incorrecto.',
+      };
+    }
+
+    return {
+      ok: true,
+      role: 'beneficiario',
+      publicId: pionero.publicId,
+      rut: pionero.rut,
+      rutNorm: pionero.rutNorm,
+      nombre: pionero.nombre,
+      comunidad: pionero.comunidad,
+    };
+  }
+
+  if (isValidPin(pin)) {
+    return {
+      ok: true,
+      role: 'staff',
+    };
+  }
+
+  return {
+    ok: false,
+    code: 401,
+    message: 'PIN de staff inválido.',
+  };
+}
+
+function handleGetLoginRoster() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_PIONEROS);
+  if (!sheet || sheet.getLastRow() <= 1 || sheet.getLastColumn() === 0) {
+    return jsonResponse({ status: 'success', data: [] });
+  }
+
+  const values = sheet.getRange(1, 1, sheet.getLastRow(), sheet.getLastColumn()).getValues();
+  const colMap = buildFieldColumnMap(values[0], PIONEROS_FIELD_ALIASES);
+  const accesos = loadAccesosIndex();
+  const roster = [];
+
+  for (let i = 1; i < values.length; i++) {
+    const row = values[i];
+    const isEmpty = row.every(function (cell) {
+      return cell === '' || cell === null || cell === undefined;
+    });
+    if (isEmpty) continue;
+
+    const rawRut = colMap.RUT !== -1 ? String(row[colMap.RUT] || '').trim() : '';
+    const nombre = colMap.Nombre !== -1 ? String(row[colMap.Nombre] || '').trim() : '';
+    const comunidad = colMap.Comunidad !== -1 ? String(row[colMap.Comunidad] || '').trim() : '';
+    if (!nombre) continue;
+
+    const publicId = buildPublicId(rawRut, nombre);
+    if (!publicId) continue;
+
+    const rutNorm = normalizeRut(rawRut);
+    const nameNorm = normalizeText(nombre);
+    const acceso =
+      (rutNorm && accesos.byRut[rutNorm]) ||
+      (nameNorm && accesos.byName[nameNorm]) ||
+      accesos.byPublicId[publicId] ||
+      null;
+
+    if (acceso && acceso.activo === 'NO') continue;
+
+    roster.push({
+      publicId: publicId,
+      nombre: nombre,
+      comunidad: comunidad,
+      hasPin: Boolean(acceso && acceso.pin),
+    });
+  }
+
+  roster.sort(function (a, b) {
+    return a.nombre.localeCompare(b.nombre, 'es');
+  });
+
+  return jsonResponse({
+    status: 'success',
+    data: roster,
+  });
+}
+
+function handleVerifyBeneficiarioPin(publicId, pin) {
+  const session = resolveSession('beneficiario', pin, publicId);
+  if (session.ok) {
+    return jsonResponse({
+      status: 'success',
+      valid: true,
+      role: 'beneficiario',
+      profile: {
+        publicId: session.publicId,
+        nombre: session.nombre,
+        comunidad: session.comunidad,
+      },
+      message: 'Acceso verificado correctamente.',
+    });
+  }
+
+  return jsonResponse({
+    status: 'success',
+    valid: false,
+    code: 401,
+    message: session.message || 'PIN individual incorrecto.',
+  });
+}
+
+function syncAccesosWithPioneros() {
+  const pSheet = getOrCreateSheet(CONFIG.SHEET_PIONEROS, PIONEROS_HEADERS);
+  const aSheet = getOrCreateSheet(CONFIG.SHEET_ACCESOS, ACCESOS_HEADERS);
+  const aHeaders = ensureSheetHeaders(aSheet, ACCESOS_HEADERS, ACCESOS_FIELD_ALIASES);
+  const aMap = buildFieldColumnMap(aHeaders, ACCESOS_FIELD_ALIASES);
+
+  const pLastRow = pSheet.getLastRow();
+  const pLastCol = pSheet.getLastColumn();
+  if (pLastRow <= 1 || pLastCol === 0) return;
+
+  const pValues = pSheet.getRange(1, 1, pLastRow, pLastCol).getValues();
+  const pMap = buildFieldColumnMap(pValues[0], PIONEROS_FIELD_ALIASES);
+  const accesos = loadAccesosIndex();
+  let nextRowIndex = aSheet.getLastRow() + 1;
+
+  for (let i = 1; i < pValues.length; i++) {
+    const row = pValues[i];
+    const isEmpty = row.every(function (cell) {
+      return cell === '' || cell === null || cell === undefined;
+    });
+    if (isEmpty) continue;
+
+    const rawRut = pMap.RUT !== -1 ? String(row[pMap.RUT] || '').trim() : '';
+    const nombre = pMap.Nombre !== -1 ? String(row[pMap.Nombre] || '').trim() : '';
+    if (!rawRut && !nombre) continue;
+
+    const rutNorm = normalizeRut(rawRut);
+    const nameNorm = normalizeText(nombre);
+    const existing =
+      (rutNorm && accesos.byRut[rutNorm]) ||
+      (nameNorm && accesos.byName[nameNorm]) ||
+      null;
+
+    if (existing) {
+      if (aMap.Nombre !== -1 && nombre && existing.nombre !== nombre) {
+        aSheet.getRange(existing.rowIndex, aMap.Nombre + 1).setValue(nombre);
+        existing.nombre = nombre;
+      }
+      continue;
+    }
+
+    const rowValues = new Array(aHeaders.length).fill('');
+    if (aMap.RUT !== -1) rowValues[aMap.RUT] = rawRut;
+    if (aMap.Nombre !== -1) rowValues[aMap.Nombre] = nombre;
+    if (aMap.Pin !== -1) rowValues[aMap.Pin] = '';
+    if (aMap.Activo !== -1) rowValues[aMap.Activo] = 'SI';
+    if (aMap.Actualizado !== -1) rowValues[aMap.Actualizado] = '';
+
+    writeRowPreservingTextColumns(
+      aSheet,
+      nextRowIndex,
+      rowValues,
+      [aMap.RUT, aMap.Pin, aMap.Actualizado]
+    );
+    const newEntry = {
+      rowIndex: nextRowIndex,
+      rut: rawRut,
+      rutNorm: rutNorm,
+      nombre: nombre,
+      pin: '',
+      activo: 'SI',
+      actualizado: '',
+      publicId: buildPublicId(rawRut, nombre),
+    };
+    if (rutNorm) accesos.byRut[rutNorm] = newEntry;
+    if (nameNorm) accesos.byName[nameNorm] = newEntry;
+    nextRowIndex++;
+  }
+}
+
+function upsertAccesoRow(rawRut, nombre, data) {
+  const cleanRutVal = String(rawRut || '').trim();
+  const cleanNameVal = String(nombre || '').trim();
+  const targetRutNorm = normalizeRut(cleanRutVal);
+  const targetNameNorm = normalizeText(cleanNameVal);
+  if (!targetRutNorm && !targetNameNorm) return null;
+
+  const sheet = getOrCreateSheet(CONFIG.SHEET_ACCESOS, ACCESOS_HEADERS);
+  const headers = ensureSheetHeaders(sheet, ACCESOS_HEADERS, ACCESOS_FIELD_ALIASES);
+  const colMap = buildFieldColumnMap(headers, ACCESOS_FIELD_ALIASES);
+  const lastRow = sheet.getLastRow();
+
+  let matchRowIndex = -1;
+  let existingRow = null;
+
+  if (lastRow > 1) {
+    const allRows = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+    if (targetRutNorm && colMap.RUT !== -1) {
+      for (let i = 0; i < allRows.length; i++) {
+        if (normalizeRut(allRows[i][colMap.RUT]) === targetRutNorm) {
+          matchRowIndex = i + 2;
+          existingRow = allRows[i].slice();
+          break;
+        }
+      }
+    }
+    if (matchRowIndex === -1 && targetNameNorm && colMap.Nombre !== -1) {
+      for (let i = 0; i < allRows.length; i++) {
+        if (normalizeText(allRows[i][colMap.Nombre]) === targetNameNorm) {
+          matchRowIndex = i + 2;
+          existingRow = allRows[i].slice();
+          break;
+        }
+      }
+    }
+  }
+
+  const rowValues = existingRow ? existingRow : new Array(headers.length).fill('');
+  if (colMap.RUT !== -1 && cleanRutVal) rowValues[colMap.RUT] = cleanRutVal;
+  if (colMap.Nombre !== -1 && cleanNameVal) rowValues[colMap.Nombre] = cleanNameVal;
+
+  if (!existingRow && colMap.Activo !== -1 && !rowValues[colMap.Activo]) {
+    rowValues[colMap.Activo] = 'SI';
+  }
+
+  const payload = data || {};
+  if (payload.pin !== undefined && colMap.Pin !== -1) {
+    rowValues[colMap.Pin] = sanitizePin(payload.pin);
+  }
+  if (payload.activo !== undefined && colMap.Activo !== -1) {
+    rowValues[colMap.Activo] = normalizeActivoFlag(payload.activo);
+  }
+  if (payload.actualizado !== undefined && colMap.Actualizado !== -1) {
+    rowValues[colMap.Actualizado] = String(payload.actualizado || '').trim();
+  }
+
+  const targetRow = matchRowIndex !== -1 ? matchRowIndex : lastRow + 1;
+  writeRowPreservingTextColumns(
+    sheet,
+    targetRow,
+    rowValues,
+    [colMap.RUT, colMap.Pin, colMap.Actualizado]
+  );
+
+  const outRut = colMap.RUT !== -1 ? String(rowValues[colMap.RUT] || '').trim() : cleanRutVal;
+  const outNombre = colMap.Nombre !== -1 ? String(rowValues[colMap.Nombre] || '').trim() : cleanNameVal;
+  const outPin = colMap.Pin !== -1 ? sanitizePin(rowValues[colMap.Pin]) : '';
+  const outActivo = colMap.Activo !== -1 ? normalizeActivoFlag(rowValues[colMap.Activo]) : 'SI';
+  const outActualizado = colMap.Actualizado !== -1 ? String(rowValues[colMap.Actualizado] || '').trim() : '';
+
+  return {
+    rut: outRut,
+    nombre: outNombre,
+    publicId: buildPublicId(outRut, outNombre),
+    pin: outPin,
+    activo: outActivo,
+    hasPin: Boolean(outPin),
+    actualizado: outActualizado,
+  };
+}
+
+function handleGetAccesosStaff() {
+  const pSheet = getOrCreateSheet(CONFIG.SHEET_PIONEROS, PIONEROS_HEADERS);
+  const accesos = loadAccesosIndex();
+  const comunidadByRut = {};
+  const comunidadByName = {};
+
+  if (pSheet.getLastRow() > 1 && pSheet.getLastColumn() > 0) {
+    const pValues = pSheet.getRange(1, 1, pSheet.getLastRow(), pSheet.getLastColumn()).getValues();
+    const pMap = buildFieldColumnMap(pValues[0], PIONEROS_FIELD_ALIASES);
+    for (let i = 1; i < pValues.length; i++) {
+      const row = pValues[i];
+      const rawRut = pMap.RUT !== -1 ? String(row[pMap.RUT] || '').trim() : '';
+      const nombre = pMap.Nombre !== -1 ? String(row[pMap.Nombre] || '').trim() : '';
+      const com = pMap.Comunidad !== -1 ? String(row[pMap.Comunidad] || '').trim() : '';
+      if (rawRut) comunidadByRut[normalizeRut(rawRut)] = com;
+      if (nombre) comunidadByName[normalizeText(nombre)] = com;
+    }
+  }
+
+  const data = accesos.rows.map(function (entry) {
+    const comunidad =
+      (entry.rutNorm && comunidadByRut[entry.rutNorm]) ||
+      (normalizeText(entry.nombre) && comunidadByName[normalizeText(entry.nombre)]) ||
+      '';
+    return {
+      rut: entry.rut,
+      nombre: entry.nombre,
+      comunidad: comunidad,
+      publicId: entry.publicId,
+      pin: entry.pin,
+      activo: entry.activo,
+      hasPin: Boolean(entry.pin),
+      actualizado: entry.actualizado,
+    };
+  });
+
+  data.sort(function (a, b) {
+    return a.nombre.localeCompare(b.nombre, 'es');
+  });
+
+  return jsonResponse({
+    status: 'success',
+    data: data,
+  });
+}
+
+function handleSaveAccesoStaff(payload) {
+  const rawRut = String(payload.rut || '').trim();
+  const rawNombre = String(payload.nombre || '').trim();
+  if (!normalizeRut(rawRut) && !normalizeText(rawNombre)) {
+    return jsonResponse({
+      status: 'error',
+      message: 'Debes indicar el RUT o Nombre del pionero.',
+    });
+  }
+
+  const updateData = { actualizado: new Date().toISOString() };
+  if (payload.pin !== undefined) {
+    const cleanPin = sanitizePin(payload.pin);
+    if (cleanPin !== '' && !isValidBeneficiarioPinFormat(cleanPin)) {
+      return jsonResponse({
+        status: 'error',
+        message: 'El PIN debe ser numérico y tener entre 4 y 8 dígitos.',
+      });
+    }
+    updateData.pin = cleanPin;
+  }
+
+  if (payload.activo !== undefined) {
+    updateData.activo = normalizeActivoFlag(payload.activo);
+  }
+
+  const updated = upsertAccesoRow(rawRut, rawNombre, updateData);
+  return jsonResponse({
+    status: 'success',
+    acceso: updated,
+    message: 'Acceso actualizado correctamente.',
+  });
+}
+
+function handleChangeOwnPin(session, currentSessionPin, payload) {
+  const currentPin = sanitizePin(payload.currentPin);
+  const newPin = sanitizePin(payload.newPin);
+
+  if (!currentPin || currentPin !== sanitizePin(currentSessionPin)) {
+    return jsonResponse({
+      status: 'error',
+      message: 'Tu PIN actual no coincide.',
+    });
+  }
+
+  if (!isValidBeneficiarioPinFormat(newPin)) {
+    return jsonResponse({
+      status: 'error',
+      message: 'El nuevo PIN debe ser numérico y tener entre 4 y 8 dígitos.',
+    });
+  }
+
+  const updated = upsertAccesoRow(session.rut, session.nombre, {
+    pin: newPin,
+    activo: 'SI',
+    actualizado: new Date().toISOString(),
+  });
+
+  if (!updated) {
+    return jsonResponse({
+      status: 'error',
+      message: 'No se pudo actualizar tu PIN.',
+    });
+  }
+
+  return jsonResponse({
+    status: 'success',
+    message: 'Tu PIN individual fue actualizado.',
   });
 }
 
@@ -334,6 +956,7 @@ function loadProgresionIndex() {
 
   const values = sheet.getRange(1, 1, lastRow, lastCol).getValues();
   const colMap = buildFieldColumnMap(values[0], PROGRESION_FIELD_ALIASES);
+  const tz = getSpreadsheetTimeZone();
 
   for (let i = 1; i < values.length; i++) {
     const row = values[i];
@@ -342,11 +965,14 @@ function loadProgresionIndex() {
     });
     if (isRowEmpty) continue;
 
+    const rawBitFecha = colMap.BitacoraFecha !== -1 ? row[colMap.BitacoraFecha] : '';
     const entry = {
       Competencia: colMap.Competencia !== -1 ? String(row[colMap.Competencia] || '').trim() : '',
       Comentario: colMap.Comentario !== -1 ? String(row[colMap.Comentario] || '').trim() : '',
       Promesa: colMap.Promesa !== -1 ? String(row[colMap.Promesa] || '').trim() : '',
       LugarPromesa: colMap.LugarPromesa !== -1 ? String(row[colMap.LugarPromesa] || '').trim() : '',
+      Bitacora: colMap.Bitacora !== -1 ? String(row[colMap.Bitacora] || '').trim() : '',
+      BitacoraFecha: String(formatOutputCell(rawBitFecha, 'bitacorafecha', tz) || '').trim(),
     };
 
     const rutNorm = colMap.RUT !== -1 ? normalizeRut(row[colMap.RUT]) : '';
@@ -359,7 +985,7 @@ function loadProgresionIndex() {
   return { byRut: byRut, byName: byName };
 }
 
-function handleGetPioneros() {
+function handleGetPioneros(session) {
   const sheet = getOrCreateSheet(CONFIG.SHEET_PIONEROS, PIONEROS_HEADERS);
   const lastRow = sheet.getLastRow();
   const lastCol = sheet.getLastColumn();
@@ -376,6 +1002,7 @@ function handleGetPioneros() {
 
   const progIndex = loadProgresionIndex();
   const tz = getSpreadsheetTimeZone();
+  const isBeneficiario = Boolean(session && session.role === 'beneficiario');
   const data = [];
 
   for (let i = 1; i < values.length; i++) {
@@ -401,11 +1028,32 @@ function handleGetPioneros() {
       record.Comentario = prog.Comentario || record.Comentario || '';
       record.Promesa = prog.Promesa || record.Promesa || 'No promesado';
       record.LugarPromesa = prog.LugarPromesa || record.LugarPromesa || '';
+      record.Bitacora = prog.Bitacora || '';
+      record.BitacoraFecha = prog.BitacoraFecha || '';
     } else {
       record.Competencia = record.Competencia || '';
       record.Comentario = record.Comentario || '';
       record.Promesa = record.Promesa || 'No promesado';
       record.LugarPromesa = record.LugarPromesa || '';
+      record.Bitacora = '';
+      record.BitacoraFecha = '';
+    }
+
+    const publicId = buildPublicId(record.RUT || '', record.Nombre || '');
+    record.publicId = publicId;
+
+    if (isBeneficiario) {
+      const isSelf = Boolean(publicId && session.publicId && publicId === session.publicId);
+      record.isSelf = isSelf;
+      // Seguridad en servidor: las notas del staff JAMÁS se envían a un beneficiario.
+      record.Comentario = '';
+      if (!isSelf) {
+        record.RUT = '';
+        record.Bitacora = '';
+        record.BitacoraFecha = '';
+      }
+    } else {
+      record.isSelf = false;
     }
 
     data.push(record);
@@ -470,10 +1118,56 @@ function upsertProgresionRow(rawRut, nombre, progData) {
   if (progData.lugarPromesa !== undefined && colMap.LugarPromesa !== -1) {
     rowValues[colMap.LugarPromesa] = String(progData.lugarPromesa || '').trim();
   }
+  if (progData.bitacora !== undefined && colMap.Bitacora !== -1) {
+    rowValues[colMap.Bitacora] = String(progData.bitacora || '').trim();
+  }
+  if (progData.bitacoraFecha !== undefined && colMap.BitacoraFecha !== -1) {
+    rowValues[colMap.BitacoraFecha] = String(progData.bitacoraFecha || '').trim();
+  }
 
   const targetRow = matchRowIndex !== -1 ? matchRowIndex : lastRow + 1;
-  writeRowPreservingTextColumns(sheet, targetRow, rowValues, [colMap.RUT]);
+  writeRowPreservingTextColumns(sheet, targetRow, rowValues, [colMap.RUT, colMap.BitacoraFecha]);
   return true;
+}
+
+function handleAppendBitacora(session, payload) {
+  const texto = String(payload.texto || '').trim();
+  if (!texto) {
+    return jsonResponse({
+      status: 'error',
+      message: 'Escribe un apunte antes de guardar en tu bitácora.',
+    });
+  }
+  if (texto.length > 4000) {
+    return jsonResponse({
+      status: 'error',
+      message: 'El apunte supera el máximo permitido (4000 caracteres).',
+    });
+  }
+
+  const progIndex = loadProgresionIndex();
+  const prevEntry =
+    (session.rutNorm && progIndex.byRut[session.rutNorm]) ||
+    (normalizeText(session.nombre) && progIndex.byName[normalizeText(session.nombre)]) ||
+    null;
+
+  const now = new Date();
+  const prevBitacora = prevEntry && prevEntry.Bitacora ? String(prevEntry.Bitacora).trim() : '';
+  const nuevaEntrada = '[' + formatDisplayTimestamp(now) + ']\n' + texto;
+  const nextBitacora = prevBitacora ? (prevBitacora + '\n\n' + nuevaEntrada) : nuevaEntrada;
+  const nextFecha = now.toISOString();
+
+  upsertProgresionRow(session.rut, session.nombre, {
+    bitacora: nextBitacora,
+    bitacoraFecha: nextFecha,
+  });
+
+  return jsonResponse({
+    status: 'success',
+    bitacora: nextBitacora,
+    bitacoraFecha: nextFecha,
+    message: 'Apunte agregado a tu Bitácora Personal.',
+  });
 }
 
 function handleSavePionero(payload) {
@@ -579,6 +1273,9 @@ function handleSavePionero(payload) {
     });
   }
 
+  // Asegurar fila sincronizada en hoja Accesos sin sobrescribir PIN ni estado activo
+  upsertAccesoRow(rawRut, nombreVal, {});
+
   return jsonResponse({
     status: 'success',
     mode: matchRowIndex !== -1 ? 'updated' : 'created',
@@ -640,6 +1337,21 @@ function handleDeletePionero(payload) {
       for (let j = pRuts.length - 1; j >= 0; j--) {
         if (normalizeRut(pRuts[j][0]) === targetRutNorm) {
           progSheet.deleteRow(j + 2);
+        }
+      }
+    }
+  }
+
+  // Limpiar también fila asociada en hoja Accesos
+  const accesosSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CONFIG.SHEET_ACCESOS);
+  if (accesosSheet && accesosSheet.getLastRow() > 1 && accesosSheet.getLastColumn() > 0) {
+    const aHeaders = accesosSheet.getRange(1, 1, 1, accesosSheet.getLastColumn()).getValues()[0];
+    const aMap = buildFieldColumnMap(aHeaders, ACCESOS_FIELD_ALIASES);
+    if (aMap.RUT !== -1) {
+      const aRuts = accesosSheet.getRange(2, aMap.RUT + 1, accesosSheet.getLastRow() - 1, 1).getValues();
+      for (let k = aRuts.length - 1; k >= 0; k--) {
+        if (normalizeRut(aRuts[k][0]) === targetRutNorm) {
+          accesosSheet.deleteRow(k + 2);
         }
       }
     }
@@ -1048,6 +1760,9 @@ function handleGetCiclo() {
 
       const sec = normalizeSeccion(item.seccion);
       item.seccion = sec || item.seccion || '';
+      item.desarrollo = String(item.desarrollo || '').trim();
+      item.desarrolloAutor = String(item.desarrolloAutor || item.desarrollo_autor || '').trim();
+      item.evaluacion = String(item.evaluacion || '').trim();
 
       if (sec === 'actividades') {
         actividades.push(item);
@@ -1102,6 +1817,13 @@ function handleSaveCicloItem(payload) {
     }
   }
 
+  const prevDesarrollo = existingRow && colMap.desarrollo !== -1
+    ? String(existingRow[colMap.desarrollo] || '').trim()
+    : '';
+  const prevDesarrolloAutor = existingRow && colMap.desarrolloAutor !== -1
+    ? String(existingRow[colMap.desarrolloAutor] || '').trim()
+    : '';
+
   const fields = {
     id: itemId,
     seccion: seccion,
@@ -1111,6 +1833,20 @@ function handleSaveCicloItem(payload) {
     descripcion: String(itemData.descripcion || '').trim(),
     responsable: String(itemData.responsable || '').trim(),
   };
+
+  if (itemData.desarrollo !== undefined) {
+    const incomingDes = String(itemData.desarrollo || '').trim();
+    fields.desarrollo = incomingDes;
+    if (incomingDes !== prevDesarrollo) {
+      fields.desarrolloAutor = incomingDes ? ('Staff · ' + formatDisplayTimestamp(new Date())) : '';
+    } else {
+      fields.desarrolloAutor = prevDesarrolloAutor;
+    }
+  }
+
+  if (itemData.evaluacion !== undefined) {
+    fields.evaluacion = String(itemData.evaluacion || '').trim();
+  }
 
   const rowValues = existingRow ? existingRow : new Array(headers.length).fill('');
   Object.keys(fields).forEach(function (fieldKey) {
@@ -1128,9 +1864,103 @@ function handleSaveCicloItem(payload) {
     mode: matchRowIndex !== -1 ? 'updated' : 'created',
     id: itemId,
     seccion: seccion,
+    desarrollo: colMap.desarrollo !== -1 ? String(rowValues[colMap.desarrollo] || '').trim() : '',
+    desarrolloAutor: colMap.desarrolloAutor !== -1 ? String(rowValues[colMap.desarrolloAutor] || '').trim() : '',
+    evaluacion: colMap.evaluacion !== -1 ? String(rowValues[colMap.evaluacion] || '').trim() : '',
     message: matchRowIndex !== -1
       ? 'Ítem del ciclo actualizado correctamente.'
       : 'Ítem del ciclo creado correctamente.',
+  });
+}
+
+function handleUpdateCicloBeneficiario(session, payload) {
+  const itemId = String(payload.id || '').trim();
+  if (!itemId) {
+    return jsonResponse({
+      status: 'error',
+      message: 'Falta el identificador del ítem del ciclo.',
+    });
+  }
+
+  const sheet = getOrCreateSheet(CONFIG.SHEET_CICLO_ITEMS, CICLO_ITEMS_HEADERS);
+  const headers = ensureSheetHeaders(sheet, CICLO_ITEMS_HEADERS, CICLO_ITEMS_ALIASES);
+  const colMap = buildFieldColumnMap(headers, CICLO_ITEMS_ALIASES);
+  const lastRow = sheet.getLastRow();
+
+  if (lastRow <= 1 || colMap.id === -1) {
+    return jsonResponse({
+      status: 'error',
+      message: 'El ítem del ciclo no existe.',
+    });
+  }
+
+  const allRows = sheet.getRange(2, 1, lastRow - 1, headers.length).getValues();
+  let matchRowIndex = -1;
+  let existingRow = null;
+
+  for (let i = 0; i < allRows.length; i++) {
+    if (String(allRows[i][colMap.id] || '').trim() === itemId) {
+      matchRowIndex = i + 2;
+      existingRow = allRows[i].slice();
+      break;
+    }
+  }
+
+  if (matchRowIndex === -1 || !existingRow) {
+    return jsonResponse({
+      status: 'error',
+      message: 'El ítem del ciclo no existe o fue eliminado.',
+    });
+  }
+
+  const now = new Date();
+  const stamp = formatDisplayTimestamp(now);
+  let nextDesarrollo = colMap.desarrollo !== -1 ? String(existingRow[colMap.desarrollo] || '').trim() : '';
+  let nextDesarrolloAutor = colMap.desarrolloAutor !== -1 ? String(existingRow[colMap.desarrolloAutor] || '').trim() : '';
+  let nextEvaluacion = colMap.evaluacion !== -1 ? String(existingRow[colMap.evaluacion] || '').trim() : '';
+
+  if (payload.desarrollo !== undefined) {
+    const incomingDes = String(payload.desarrollo || '').trim();
+    if (incomingDes.length > 8000) {
+      return jsonResponse({
+        status: 'error',
+        message: 'El texto de Desarrollo supera el máximo permitido (8000 caracteres).',
+      });
+    }
+    if (incomingDes !== nextDesarrollo) {
+      nextDesarrollo = incomingDes;
+      nextDesarrolloAutor = incomingDes ? (session.nombre + ' · ' + stamp) : '';
+    }
+  }
+
+  const nuevaEval = String(payload.nuevaEvaluacion || '').trim();
+  if (nuevaEval) {
+    if (nuevaEval.length > 4000) {
+      return jsonResponse({
+        status: 'error',
+        message: 'El comentario de Evaluación supera el máximo permitido (4000 caracteres).',
+      });
+    }
+    const evalEntry = '[' + stamp + ' · ' + session.nombre + ']\n' + nuevaEval;
+    nextEvaluacion = nextEvaluacion ? (nextEvaluacion + '\n\n' + evalEntry) : evalEntry;
+  }
+
+  if (colMap.desarrollo !== -1) existingRow[colMap.desarrollo] = nextDesarrollo;
+  if (colMap.desarrolloAutor !== -1) existingRow[colMap.desarrolloAutor] = nextDesarrolloAutor;
+  if (colMap.evaluacion !== -1) existingRow[colMap.evaluacion] = nextEvaluacion;
+
+  writeRowPreservingTextColumns(sheet, matchRowIndex, existingRow, [colMap.id, colMap.fecha]);
+
+  const seccion = colMap.seccion !== -1 ? (normalizeSeccion(existingRow[colMap.seccion]) || String(existingRow[colMap.seccion] || '').trim()) : '';
+
+  return jsonResponse({
+    status: 'success',
+    id: itemId,
+    seccion: seccion,
+    desarrollo: nextDesarrollo,
+    desarrolloAutor: nextDesarrolloAutor,
+    evaluacion: nextEvaluacion,
+    message: 'Aporte guardado en el ciclo.',
   });
 }
 
@@ -1376,12 +2206,52 @@ function formatOutputCell(value, fieldKey, timeZone) {
   if (value === null || value === undefined) return '';
   if (value instanceof Date) {
     const keyNorm = normalizeHeader(fieldKey);
-    if (keyNorm === 'actualizado') {
+    if (keyNorm === 'actualizado' || keyNorm === 'bitacorafecha') {
       return value.toISOString();
     }
     return Utilities.formatDate(value, timeZone, 'yyyy-MM-dd');
   }
   return value;
+}
+
+function buildPublicId(rawRut, rawNombre) {
+  const rutNorm = normalizeRut(rawRut);
+  const nameNorm = normalizeText(rawNombre);
+  if (!rutNorm && !nameNorm) return '';
+
+  const seed = rutNorm ? ('R:' + rutNorm) : ('N:' + nameNorm);
+  const rawBytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    CONFIG.PUBLIC_ID_SALT + '|' + seed,
+    Utilities.Charset.UTF_8
+  );
+  let hex = '';
+  for (let i = 0; i < rawBytes.length; i++) {
+    const byteVal = rawBytes[i] < 0 ? rawBytes[i] + 256 : rawBytes[i];
+    hex += ('0' + byteVal.toString(16)).slice(-2);
+  }
+  return 'pio_' + hex.slice(0, 12);
+}
+
+function formatDisplayTimestamp(dateObj) {
+  const target = dateObj instanceof Date ? dateObj : new Date();
+  return Utilities.formatDate(target, getSpreadsheetTimeZone(), 'dd/MM/yyyy HH:mm');
+}
+
+function normalizeActivoFlag(raw) {
+  const norm = normalizeHeader(raw);
+  if (norm === 'no' || norm === 'false' || norm === '0' || norm === 'inactivo') {
+    return 'NO';
+  }
+  return 'SI';
+}
+
+function sanitizePin(raw) {
+  return String(raw !== undefined && raw !== null ? raw : '').trim();
+}
+
+function isValidBeneficiarioPinFormat(pin) {
+  return /^\d{4,8}$/.test(sanitizePin(pin));
 }
 
 function getSpreadsheetTimeZone() {

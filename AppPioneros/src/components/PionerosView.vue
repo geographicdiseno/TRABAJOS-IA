@@ -14,7 +14,16 @@
         </p>
       </div>
 
-      <div class="view-header-actions">
+      <div v-if="store.isStaff" class="view-header-actions">
+        <button
+          type="button"
+          class="btn-app btn-app-soft btn-app-sm"
+          @click="openAccesosModal('')"
+        >
+          <i class="fa-solid fa-key" aria-hidden="true"></i>
+          <span>PINes de acceso</span>
+        </button>
+
         <button
           v-if="store.totalPioneros > 0"
           type="button"
@@ -51,7 +60,11 @@
               v-model.trim="searchQuery"
               type="search"
               class="input-app search-field-input"
-              placeholder="Buscar por nombre, RUT, comunidad o dirección..."
+              :placeholder="
+                store.isStaff
+                  ? 'Buscar por nombre, RUT, comunidad o dirección...'
+                  : 'Buscar por nombre, comunidad o dirección...'
+              "
               aria-label="Buscar pioneros"
             />
             <button
@@ -118,7 +131,7 @@
 
     <!-- Barra de acciones rápidas cuando el modo selección está activo -->
     <Transition name="bar-slide">
-      <div v-if="selectionMode" class="selection-bar app-card-soft">
+      <div v-if="store.isStaff && selectionMode" class="selection-bar app-card-soft">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div class="d-flex align-items-center gap-2">
             <span class="selection-count tabular-nums">
@@ -198,9 +211,14 @@
       </div>
       <h2>Aún no hay pioner@s registrados</h2>
       <p class="text-muted-app">
-        Agrega el primer integrante de la Avanzada para llevar sus datos, foto y ubicación exacta en el mapa.
+        {{
+          store.isStaff
+            ? 'Agrega el primer integrante de la Avanzada para llevar sus datos, foto y ubicación exacta en el mapa.'
+            : 'Cuando el equipo Staff cargue a los integrantes de la Avanzada aparecerán aquí.'
+        }}
       </p>
       <button
+        v-if="store.isStaff"
         type="button"
         class="btn-app btn-app-primary mt-2"
         @click="openCreateModal"
@@ -239,7 +257,7 @@
       >
         <PioneroCard
           :pionero="pionero"
-          :selectable="selectionMode"
+          :selectable="store.isStaff && selectionMode"
           :selected="selectedIds.has(pioneroKey(pionero))"
           @select="openDetailModal"
           @toggle-select="togglePioneroSelection"
@@ -362,7 +380,7 @@
 
             <!-- Lista estructurada de datos completos -->
             <dl class="detail-info-list">
-              <div class="detail-info-row">
+              <div v-if="store.isStaff || selectedPionero.rut" class="detail-info-row">
                 <dt>
                   <i class="fa-solid fa-id-card" aria-hidden="true"></i>
                   <span>RUT</span>
@@ -422,7 +440,7 @@
             </dl>
 
             <!-- Confirmación clara de eliminación -->
-            <div v-if="confirmingDelete" class="delete-confirm-box" role="alert">
+            <div v-if="store.isStaff && confirmingDelete" class="delete-confirm-box" role="alert">
               <div class="d-flex align-items-start gap-2">
                 <i class="fa-solid fa-triangle-exclamation mt-1" aria-hidden="true"></i>
                 <div>
@@ -460,9 +478,12 @@
             </div>
           </div>
 
-          <div class="app-modal-footer justify-content-between">
+          <div
+            class="app-modal-footer"
+            :class="store.isStaff ? 'justify-content-between' : 'justify-content-end'"
+          >
             <button
-              v-if="!confirmingDelete"
+              v-if="store.isStaff && !confirmingDelete"
               type="button"
               class="btn-app btn-app-danger btn-app-sm"
               :disabled="isDeleting"
@@ -471,9 +492,19 @@
               <i class="fa-solid fa-trash-can" aria-hidden="true"></i>
               <span>Eliminar</span>
             </button>
-            <span v-else></span>
+            <span v-else-if="store.isStaff"></span>
 
             <div class="d-flex align-items-center gap-2">
+              <button
+                v-if="store.isStaff"
+                type="button"
+                class="btn-app btn-app-soft btn-app-sm"
+                title="Administrar PIN individual de este integrante"
+                @click="openPinFromDetail"
+              >
+                <i class="fa-solid fa-key" aria-hidden="true"></i>
+                <span>PIN</span>
+              </button>
               <button
                 type="button"
                 class="btn-app btn-app-ghost btn-app-sm"
@@ -482,6 +513,7 @@
                 Cerrar
               </button>
               <button
+                v-if="store.isStaff"
                 type="button"
                 class="btn-app btn-app-primary btn-app-sm"
                 @click="openEditFromDetail"
@@ -573,7 +605,7 @@
     <Teleport to="body">
       <Transition name="modal-sheet">
         <div
-          v-if="showBulkDeleteModal"
+          v-if="store.isStaff && showBulkDeleteModal"
           class="app-modal-backdrop"
           role="dialog"
           aria-modal="true"
@@ -662,6 +694,7 @@
 
     <!-- Modal crear / editar pionero -->
     <PioneroFormModal
+      v-if="store.isStaff"
       :show="showFormModal"
       :pionero="editingPionero"
       @close="closeFormModal"
@@ -671,7 +704,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, inject, nextTick, onMounted, onBeforeUnmount } from 'vue';
 import { useAppStore } from '../stores/useAppStore';
 import {
   calcularEdad,
@@ -699,6 +732,7 @@ const STAGE_OPTIONS = [
 ];
 
 const store = useAppStore();
+const openAccesosModal = inject('openAccesosModal', () => {});
 
 const searchQuery = ref('');
 const selectedComunidad = ref('');
@@ -720,7 +754,7 @@ const showFormModal = ref(false);
 const editingPionero = ref(null);
 
 function pioneroKey(p) {
-  return cleanRut(p?.rut) || String(p?.id || p?.name || '');
+  return cleanRut(p?.rut) || String(p?.publicId || p?.id || p?.name || '');
 }
 
 const comunidadFilterOptions = computed(() => {
@@ -864,7 +898,7 @@ function resetFilters() {
 }
 
 function toggleSelectionMode() {
-  if (isDeletingBulk.value) return;
+  if (!store.isStaff || isDeletingBulk.value) return;
   selectionMode.value = !selectionMode.value;
   if (!selectionMode.value) {
     selectedIds.value = new Set();
@@ -902,7 +936,7 @@ function clearSelection() {
 }
 
 function openBulkDeleteModal() {
-  if (selectedPionerosList.value.length === 0 || isDeletingBulk.value) return;
+  if (!store.isStaff || selectedPionerosList.value.length === 0 || isDeletingBulk.value) return;
   showBulkDeleteModal.value = true;
 }
 
@@ -912,6 +946,7 @@ function closeBulkDeleteModal() {
 }
 
 async function confirmBulkDelete() {
+  if (!store.isStaff) return;
   const targets = selectedPionerosList.value;
   if (targets.length === 0 || isDeletingBulk.value) return;
 
@@ -950,6 +985,7 @@ async function copySelectedField(field, label) {
 }
 
 function openCreateModal() {
+  if (!store.isStaff) return;
   editingPionero.value = null;
   showFormModal.value = true;
 }
@@ -985,8 +1021,17 @@ function togglePhotoZoom() {
   isPhotoZoomed.value = !isPhotoZoomed.value;
 }
 
+function openPinFromDetail() {
+  if (!store.isStaff || !selectedPionero.value) return;
+  const query = String(selectedPionero.value.name || '').trim();
+  closeDetailModal();
+  nextTick(() => {
+    openAccesosModal(query);
+  });
+}
+
 function openEditFromDetail() {
-  if (!selectedPionero.value) return;
+  if (!store.isStaff || !selectedPionero.value) return;
   editingPionero.value = { ...selectedPionero.value };
   showPhotoModal.value = false;
   isPhotoZoomed.value = false;
@@ -1006,7 +1051,7 @@ function handleFormSaved() {
 }
 
 async function confirmDeletePionero() {
-  if (!selectedPionero.value || isDeleting.value) return;
+  if (!store.isStaff || !selectedPionero.value || isDeleting.value) return;
   isDeleting.value = true;
   try {
     const keyToDelete = selectedPionero.value.rut || selectedPionero.value.id;

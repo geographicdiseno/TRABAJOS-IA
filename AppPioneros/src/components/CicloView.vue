@@ -38,7 +38,9 @@
     <article class="app-card stagger-item p-3 p-md-4 mb-3" style="--stagger-i: 1">
       <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
         <h2 class="section-heading">Línea de tiempo del ciclo</h2>
-        <span class="text-sm-app text-muted-app">Toca una fase para activarla</span>
+        <span class="text-sm-app text-muted-app">
+          {{ store.isStaff ? 'Toca una fase para activarla' : 'Fase actual del ciclo' }}
+        </span>
       </div>
 
       <div class="timeline-wrap" role="list" aria-label="Fases del ciclo de programa">
@@ -57,7 +59,9 @@
           :class="{
             'is-completed': idx + 1 < faseActual,
             'is-current': idx + 1 === faseActual,
+            'is-readonly': !store.isStaff,
           }"
+          :disabled="!store.isStaff"
           :aria-current="idx + 1 === faseActual ? 'step' : undefined"
           :aria-label="`Fase ${idx + 1}: ${fase}`"
           @click="selectFase(idx + 1)"
@@ -88,6 +92,7 @@
         </div>
 
         <button
+          v-if="store.isStaff"
           type="button"
           class="btn-app btn-app-soft btn-app-sm flex-shrink-0"
           @click="openEnfasisModal"
@@ -103,11 +108,15 @@
       <div>
         <h2 class="section-heading">Planificación del ciclo</h2>
         <p class="text-sm-app text-muted-app mt-1">
-          Toca el estado para actualizarlo rápido o abre un ítem para editarlo.
+          {{
+            store.isStaff
+              ? 'Toca el estado para actualizarlo rápido o abre un ítem para editarlo.'
+              : 'Abre cualquier ítem para colaborar en Desarrollo y agregar tu Evaluación.'
+          }}
         </p>
       </div>
 
-      <div class="d-flex flex-wrap align-items-center gap-2">
+      <div v-if="store.isStaff" class="d-flex flex-wrap align-items-center gap-2">
         <button
           v-if="totalItems > 0"
           type="button"
@@ -132,11 +141,36 @@
           <span>Nuevo ítem</span>
         </button>
       </div>
+
+      <div
+        v-else-if="store.isBeneficiario && totalItems > 0"
+        class="ciclo-filter-chips"
+        role="group"
+        aria-label="Filtrar ítems del ciclo"
+      >
+        <button
+          type="button"
+          class="ciclo-filter-chip tabular-nums"
+          :class="{ 'is-active': !onlyMyResponsibilities }"
+          @click="toggleMyResponsibilitiesFilter(false)"
+        >
+          Todos ({{ totalItems }})
+        </button>
+        <button
+          type="button"
+          class="ciclo-filter-chip tabular-nums"
+          :class="{ 'is-active': onlyMyResponsibilities }"
+          @click="toggleMyResponsibilitiesFilter(true)"
+        >
+          <i class="fa-solid fa-star" aria-hidden="true"></i>
+          <span>Mis responsabilidades ({{ myResponsibilitiesCount }})</span>
+        </button>
+      </div>
     </div>
 
     <!-- Barra de acciones rápidas cuando el modo selección está activo -->
     <Transition name="bar-slide">
-      <div v-if="selectionMode" class="selection-bar app-card-soft mb-3">
+      <div v-if="store.isStaff && selectionMode" class="selection-bar app-card-soft mb-3">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
           <div class="d-flex flex-wrap align-items-center gap-2">
             <span class="selection-count tabular-nums">
@@ -231,7 +265,8 @@
             <span class="accordion-title-group">
               <span class="accordion-title">{{ sec.label }}</span>
               <span class="text-sm-app text-muted-app tabular-nums">
-                {{ getItems(sec.key).length }} {{ getItems(sec.key).length === 1 ? 'ítem' : 'ítems' }}
+                {{ getVisibleItems(sec.key).length }}
+                {{ getVisibleItems(sec.key).length === 1 ? 'ítem' : 'ítems' }}
               </span>
             </span>
             <i
@@ -242,6 +277,7 @@
           </button>
 
           <button
+            v-if="store.isStaff"
             type="button"
             class="btn-app btn-app-ghost btn-app-icon ms-2 flex-shrink-0"
             :aria-label="`Agregar ítem en ${sec.label}`"
@@ -260,7 +296,7 @@
           <div class="accordion-collapse-inner">
             <div class="accordion-body">
               <div
-                v-if="selectionMode && getItems(sec.key).length > 0"
+                v-if="store.isStaff && selectionMode && getItems(sec.key).length > 0"
                 class="ciclo-section-select-bar"
               >
                 <span class="text-sm-app text-muted-app tabular-nums">
@@ -277,22 +313,27 @@
                 </button>
               </div>
 
-              <p v-if="getItems(sec.key).length === 0" class="text-sm-app text-muted-app py-3 px-3">
-                Aún no hay elementos en {{ sec.label.toLowerCase() }}.
+              <p v-if="getVisibleItems(sec.key).length === 0" class="text-sm-app text-muted-app py-3 px-3">
+                {{
+                  onlyMyResponsibilities && store.isBeneficiario
+                    ? `No tienes responsabilidades asignadas en ${sec.label.toLowerCase()}.`
+                    : `Aún no hay elementos en ${sec.label.toLowerCase()}.`
+                }}
               </p>
 
               <ul v-else class="ciclo-item-list">
                 <li
-                  v-for="item in getItems(sec.key)"
+                  v-for="item in getVisibleItems(sec.key)"
                   :key="item.id"
                   class="ciclo-item-row"
                   :class="{
-                    'is-selecting': selectionMode,
-                    'is-selected': selectionMode && isItemSelected(sec.key, item.id),
+                    'is-selecting': store.isStaff && selectionMode,
+                    'is-selected': store.isStaff && selectionMode && isItemSelected(sec.key, item.id),
+                    'is-my-responsibility': store.isBeneficiario && Boolean(getResponsibilityMatch(item)),
                   }"
                 >
                   <button
-                    v-if="selectionMode"
+                    v-if="store.isStaff && selectionMode"
                     type="button"
                     class="ciclo-check-btn"
                     :class="{ 'is-checked': isItemSelected(sec.key, item.id) }"
@@ -339,10 +380,43 @@
                         {{ item.responsable }}
                       </span>
                     </span>
+
+                    <span
+                      v-if="
+                        (store.isBeneficiario && getResponsibilityMatch(item)) ||
+                        item.desarrollo ||
+                        item.evaluacion
+                      "
+                      class="ciclo-item-badges"
+                    >
+                      <span
+                        v-if="store.isBeneficiario && getResponsibilityMatch(item) === 'personal'"
+                        class="ciclo-badge is-gold"
+                      >
+                        <i class="fa-solid fa-star" aria-hidden="true"></i>
+                        <span>Tu responsabilidad</span>
+                      </span>
+                      <span
+                        v-else-if="store.isBeneficiario && getResponsibilityMatch(item) === 'comunidad'"
+                        class="ciclo-badge is-indigo"
+                      >
+                        <i class="fa-solid fa-campground" aria-hidden="true"></i>
+                        <span>Tu comunidad</span>
+                      </span>
+                      <span v-if="item.desarrollo" class="ciclo-badge is-neutral">
+                        <i class="fa-solid fa-align-left" aria-hidden="true"></i>
+                        <span>Con desarrollo</span>
+                      </span>
+                      <span v-if="item.evaluacion" class="ciclo-badge is-neutral tabular-nums">
+                        <i class="fa-solid fa-comments" aria-hidden="true"></i>
+                        <span>Evaluación ({{ parseEvaluacionEntries(item.evaluacion).length }})</span>
+                      </span>
+                    </span>
                   </button>
 
                   <div class="ciclo-item-actions">
                     <button
+                      v-if="store.isStaff"
                       type="button"
                       class="status-semantic status-btn"
                       :class="getStatusMeta(item.estado).className"
@@ -355,6 +429,14 @@
                       <i class="fa-solid" :class="getStatusMeta(item.estado).icon" aria-hidden="true"></i>
                       <span>{{ getStatusMeta(item.estado).label }}</span>
                     </button>
+                    <span
+                      v-else
+                      class="status-semantic"
+                      :class="getStatusMeta(item.estado).className"
+                    >
+                      <i class="fa-solid" :class="getStatusMeta(item.estado).icon" aria-hidden="true"></i>
+                      <span>{{ getStatusMeta(item.estado).label }}</span>
+                    </span>
                   </div>
                 </li>
               </ul>
@@ -364,11 +446,11 @@
       </article>
     </div>
 
-    <!-- Modal de edición de Énfasis -->
+    <!-- Modal de edición de Énfasis (exclusivo Staff) -->
     <Teleport to="body">
       <Transition name="modal-sheet">
         <div
-          v-if="showEnfasisModal"
+          v-if="store.isStaff && showEnfasisModal"
           class="app-modal-backdrop"
           role="dialog"
           aria-modal="true"
@@ -426,11 +508,11 @@
       </Transition>
     </Teleport>
 
-    <!-- Modal de crear / editar / eliminar ítem del ciclo -->
+    <!-- Modal de crear / editar / eliminar ítem del ciclo (exclusivo Staff) -->
     <Teleport to="body">
       <Transition name="modal-sheet">
         <div
-          v-if="showItemModal"
+          v-if="store.isStaff && showItemModal"
           class="app-modal-backdrop"
           role="dialog"
           aria-modal="true"
@@ -531,6 +613,35 @@
                 ></textarea>
               </div>
 
+              <div>
+                <label for="item-desarrollo" class="label-app">Desarrollo (colaborativo)</label>
+                <textarea
+                  id="item-desarrollo"
+                  v-model="itemForm.desarrollo"
+                  class="textarea-app"
+                  rows="3"
+                  maxlength="8000"
+                  placeholder="Cómo se realizará, materiales, cronograma o avances..."
+                ></textarea>
+                <p v-if="itemForm.desarrolloAutor" class="field-hint mt-1">
+                  Última edición: {{ itemForm.desarrolloAutor }}
+                </p>
+              </div>
+
+              <div>
+                <label for="item-evaluacion" class="label-app">Evaluación</label>
+                <textarea
+                  id="item-evaluacion"
+                  v-model="itemForm.evaluacion"
+                  class="textarea-app"
+                  rows="4"
+                  placeholder="Aportes y evaluaciones de la unidad..."
+                ></textarea>
+                <p class="field-hint mt-1">
+                  Como Staff puedes editar o depurar cualquier aporte de evaluación.
+                </p>
+              </div>
+
               <div
                 v-if="itemModalMode === 'edit' && confirmDelete"
                 class="delete-confirm-bar d-flex flex-wrap align-items-center justify-content-between gap-2 p-3"
@@ -594,6 +705,169 @@
         </div>
       </Transition>
     </Teleport>
+    <!-- Modal colaborativo de Beneficiario (solo Desarrollo y Evaluación) -->
+    <Teleport to="body">
+      <Transition name="modal-sheet">
+        <div
+          v-if="store.isBeneficiario && beneficiarioItem"
+          class="app-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="modal-ben-item-title"
+          @click.self="closeBeneficiarioModal"
+        >
+          <div class="app-modal-panel">
+            <div class="app-modal-header">
+              <div class="min-w-0">
+                <p class="ben-item-kicker">
+                  {{ getSectionLabel(beneficiarioTarget?.seccion) }}
+                </p>
+                <h2 id="modal-ben-item-title" class="text-heading-app mb-0">
+                  {{ beneficiarioItem.titulo || beneficiarioItem.nombre || 'Sin título' }}
+                </h2>
+              </div>
+              <button
+                type="button"
+                class="btn-app btn-app-ghost btn-app-icon flex-shrink-0"
+                aria-label="Cerrar detalle del ítem"
+                @click="closeBeneficiarioModal"
+              >
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              </button>
+            </div>
+
+            <form class="modal-form" @submit.prevent="saveBeneficiarioContribution">
+              <div class="app-modal-body d-flex flex-column gap-3">
+                <!-- Ficha informativa solo lectura -->
+                <div class="ben-item-summary">
+                  <div class="d-flex flex-wrap align-items-center gap-2">
+                    <span class="status-semantic" :class="getStatusMeta(beneficiarioItem.estado).className">
+                      <i class="fa-solid" :class="getStatusMeta(beneficiarioItem.estado).icon" aria-hidden="true"></i>
+                      <span>{{ getStatusMeta(beneficiarioItem.estado).label }}</span>
+                    </span>
+                    <span
+                      v-if="getResponsibilityMatch(beneficiarioItem) === 'personal'"
+                      class="ciclo-badge is-gold"
+                    >
+                      <i class="fa-solid fa-star" aria-hidden="true"></i>
+                      <span>Tu responsabilidad</span>
+                    </span>
+                    <span
+                      v-else-if="getResponsibilityMatch(beneficiarioItem) === 'comunidad'"
+                      class="ciclo-badge is-indigo"
+                    >
+                      <i class="fa-solid fa-campground" aria-hidden="true"></i>
+                      <span>Tu comunidad</span>
+                    </span>
+                  </div>
+
+                  <div
+                    v-if="beneficiarioItem.fecha || beneficiarioItem.responsable"
+                    class="ciclo-item-meta mt-2"
+                  >
+                    <span v-if="beneficiarioItem.fecha" class="tabular-nums">
+                      <i class="fa-solid fa-calendar me-1" aria-hidden="true"></i>
+                      {{ formatDateLabel(beneficiarioItem.fecha) }}
+                    </span>
+                    <span v-if="beneficiarioItem.responsable">
+                      <i class="fa-solid fa-user me-1" aria-hidden="true"></i>
+                      {{ beneficiarioItem.responsable }}
+                    </span>
+                  </div>
+
+                  <p v-if="beneficiarioItem.descripcion" class="ben-item-desc mt-2 mb-0">
+                    {{ beneficiarioItem.descripcion }}
+                  </p>
+                </div>
+
+                <!-- Desarrollo colaborativo editable -->
+                <div>
+                  <label for="ben-desarrollo" class="label-app">Desarrollo</label>
+                  <textarea
+                    id="ben-desarrollo"
+                    v-model="benForm.desarrollo"
+                    class="textarea-app"
+                    rows="4"
+                    maxlength="8000"
+                    placeholder="Comparte cómo se desarrollará esta actividad, ideas, materiales o avances..."
+                    :disabled="isSubmitting"
+                  ></textarea>
+                  <p v-if="beneficiarioItem.desarrolloAutor" class="field-hint mt-1">
+                    Última edición: {{ beneficiarioItem.desarrolloAutor }}
+                  </p>
+                </div>
+
+                <!-- Evaluaciones registradas (solo lectura) -->
+                <div class="ben-eval-section">
+                  <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <span class="label-app mb-0">Evaluaciones registradas</span>
+                    <span class="text-sm-app text-muted-app tabular-nums">
+                      {{ beneficiarioEvaluacionEntries.length }}
+                      {{ beneficiarioEvaluacionEntries.length === 1 ? 'aporte' : 'aportes' }}
+                    </span>
+                  </div>
+
+                  <div v-if="beneficiarioEvaluacionEntries.length > 0" class="eval-entries-list">
+                    <article
+                      v-for="(entry, idx) in beneficiarioEvaluacionEntries"
+                      :key="`eval-${beneficiarioItem.id}-${idx}`"
+                      class="eval-entry-card"
+                    >
+                      <p v-if="entry.autor || entry.fecha" class="eval-entry-meta tabular-nums">
+                        <span v-if="entry.autor" class="eval-entry-author">{{ entry.autor }}</span>
+                        <span v-if="entry.autor && entry.fecha"> · </span>
+                        <span v-if="entry.fecha">{{ entry.fecha }}</span>
+                      </p>
+                      <p class="eval-entry-text">{{ entry.texto }}</p>
+                    </article>
+                  </div>
+                  <p v-else class="text-sm-app text-muted-app mb-0">
+                    Aún no hay evaluaciones para este ítem. ¡Sé el primero en aportar!
+                  </p>
+                </div>
+
+                <!-- Nuevo aporte de evaluación -->
+                <div>
+                  <label for="ben-nueva-eval" class="label-app">Agregar mi evaluación</label>
+                  <textarea
+                    id="ben-nueva-eval"
+                    v-model="benForm.nuevaEvaluacion"
+                    class="textarea-app"
+                    rows="3"
+                    maxlength="4000"
+                    placeholder="Se agregará con tu nombre y fecha sin borrar los comentarios anteriores..."
+                    :disabled="isSubmitting"
+                  ></textarea>
+                </div>
+              </div>
+
+              <div class="app-modal-footer">
+                <button
+                  type="button"
+                  class="btn-app btn-app-ghost"
+                  :disabled="isSubmitting"
+                  @click="closeBeneficiarioModal"
+                >
+                  Cerrar
+                </button>
+                <button
+                  type="submit"
+                  class="btn-app btn-app-primary"
+                  :disabled="isSubmitting || !isBenFormDirty"
+                >
+                  <i
+                    class="fa-solid"
+                    :class="isSubmitting ? 'fa-spinner fa-spin' : 'fa-check'"
+                    aria-hidden="true"
+                  ></i>
+                  <span>{{ isSubmitting ? 'Guardando...' : 'Guardar aporte' }}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </Transition>
+    </Teleport>
   </section>
 </template>
 
@@ -601,6 +875,7 @@
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useAppStore } from '../stores/useAppStore';
 import { useBackLayer } from '../utils/backNavigation';
+import { normalizarComunidad } from '../utils/helpers';
 
 const store = useAppStore();
 
@@ -646,6 +921,13 @@ const selectedKeys = ref(new Set());
 const confirmBulkDelete = ref(false);
 const isDeletingBulk = ref(false);
 
+const onlyMyResponsibilities = ref(false);
+const beneficiarioTarget = ref(null);
+const benForm = reactive({
+  desarrollo: '',
+  nuevaEvaluacion: '',
+});
+
 const itemForm = reactive({
   id: null,
   seccion: 'actividades',
@@ -654,6 +936,10 @@ const itemForm = reactive({
   fecha: '',
   responsable: '',
   estado: 'pendiente',
+  desarrollo: '',
+  desarrolloAutor: '',
+  originalDesarrollo: '',
+  evaluacion: '',
 });
 
 const faseActual = computed(() => {
@@ -685,6 +971,148 @@ function getItems(seccion) {
   return Array.isArray(store.ciclo?.[seccion]) ? store.ciclo[seccion] : [];
 }
 
+function getSectionLabel(seccionKey) {
+  return SECCIONES.find((s) => s.key === seccionKey)?.label || 'Ciclo';
+}
+
+function normalizeAccents(value) {
+  return String(value || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function escapeRegex(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function getResponsibilityMatch(item) {
+  if (!store.isBeneficiario || !item?.responsable) return null;
+  const resp = normalizeAccents(item.responsable);
+  if (!resp) return null;
+
+  const myName = normalizeAccents(store.myPionero?.name || store.beneficiarioName || '');
+  if (myName && resp.includes(myName)) return 'personal';
+
+  const firstName = myName.split(/\s+/).filter(Boolean)[0] || '';
+  if (firstName.length >= 3) {
+    const wordRegex = new RegExp(`(^|[\\s,;./&()-])${escapeRegex(firstName)}($|[\\s,;./&()-])`);
+    if (wordRegex.test(resp)) return 'personal';
+  }
+
+  const rawCom = store.myPionero?.comunidad || store.beneficiarioComunidad || '';
+  const myCom = normalizeAccents(normalizarComunidad(rawCom));
+  if (myCom && myCom !== 'sin comunidad' && resp.includes(myCom)) return 'comunidad';
+
+  return null;
+}
+
+const myResponsibilitiesCount = computed(() =>
+  allItems.value.filter((item) => Boolean(getResponsibilityMatch(item))).length
+);
+
+function getVisibleItems(seccion) {
+  const list = getItems(seccion);
+  if (!store.isBeneficiario || !onlyMyResponsibilities.value) return list;
+  return list.filter((item) => Boolean(getResponsibilityMatch(item)));
+}
+
+function toggleMyResponsibilitiesFilter(nextVal) {
+  onlyMyResponsibilities.value = Boolean(nextVal);
+  if (onlyMyResponsibilities.value) {
+    SECCIONES.forEach((sec) => {
+      if (getVisibleItems(sec.key).length > 0) {
+        openSections[sec.key] = true;
+      }
+    });
+  }
+}
+
+function parseEvaluacionEntries(raw) {
+  const clean = String(raw || '').replace(/\r\n/g, '\n').trim();
+  if (!clean) return [];
+  const blocks = clean
+    .split(/\n(?=\[\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}\s*·)/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  return blocks
+    .map((block) => {
+      const m = block.match(/^\[([^\]]+)\]\s*\n?([\s\S]*)$/);
+      if (m) {
+        const meta = m[1].trim();
+        const parts = meta.split('·').map((s) => s.trim());
+        const fecha = parts[0] || meta;
+        const autor = parts.slice(1).join(' · ') || '';
+        return {
+          meta,
+          fecha,
+          autor,
+          texto: (m[2] || '').trim(),
+        };
+      }
+      return {
+        meta: 'Registro',
+        fecha: '',
+        autor: '',
+        texto: block,
+      };
+    })
+    .filter((entry) => entry.texto || entry.meta);
+}
+
+const beneficiarioItem = computed(() => {
+  if (!beneficiarioTarget.value) return null;
+  const list = getItems(beneficiarioTarget.value.seccion);
+  return list.find((it) => String(it.id) === String(beneficiarioTarget.value.id)) || null;
+});
+
+const beneficiarioEvaluacionEntries = computed(() =>
+  parseEvaluacionEntries(beneficiarioItem.value?.evaluacion)
+);
+
+const isBenFormDirty = computed(() => {
+  if (!beneficiarioItem.value) return false;
+  const origDes = String(beneficiarioItem.value.desarrollo || '').trim();
+  return benForm.desarrollo.trim() !== origDes || Boolean(benForm.nuevaEvaluacion.trim());
+});
+
+function openBeneficiarioModal(seccion, item) {
+  if (!store.isBeneficiario || !item) return;
+  beneficiarioTarget.value = { seccion, id: item.id };
+  benForm.desarrollo = item.desarrollo || '';
+  benForm.nuevaEvaluacion = '';
+}
+
+function closeBeneficiarioModal() {
+  beneficiarioTarget.value = null;
+  benForm.desarrollo = '';
+  benForm.nuevaEvaluacion = '';
+}
+
+async function saveBeneficiarioContribution() {
+  if (!store.isBeneficiario || !beneficiarioItem.value || !isBenFormDirty.value) return;
+  if (isSubmitting.value) return;
+  isSubmitting.value = true;
+  try {
+    const updated = await store.updateCicloAsBeneficiario(
+      beneficiarioTarget.value.seccion,
+      beneficiarioItem.value.id,
+      {
+        desarrollo: benForm.desarrollo.trim(),
+        nuevaEvaluacion: benForm.nuevaEvaluacion.trim(),
+      }
+    );
+    if (updated) {
+      benForm.nuevaEvaluacion = '';
+      closeBeneficiarioModal();
+    }
+  } finally {
+    isSubmitting.value = false;
+  }
+}
+
 function normalizeEstado(raw) {
   const val = String(raw || '').toLowerCase().trim();
   if (val === 'completado' || val === 'completada') return 'completado';
@@ -708,7 +1136,7 @@ function formatDateLabel(rawDate) {
 }
 
 function selectFase(numero) {
-  if (numero === faseActual.value) return;
+  if (!store.isStaff || numero === faseActual.value) return;
   store.setCicloFase(numero);
 }
 
@@ -730,6 +1158,7 @@ function clearSelection() {
 }
 
 function toggleSelectionMode() {
+  if (!store.isStaff) return;
   const next = !selectionMode.value;
   selectionMode.value = next;
   clearSelection();
@@ -797,6 +1226,10 @@ function selectAllCicloItems() {
 }
 
 function handleRowMainClick(seccion, item) {
+  if (store.isBeneficiario) {
+    openBeneficiarioModal(seccion, item);
+    return;
+  }
   if (selectionMode.value) {
     toggleItemSelection(seccion, item.id);
     return;
@@ -805,7 +1238,7 @@ function handleRowMainClick(seccion, item) {
 }
 
 async function deleteSelectedItems() {
-  if (selectedKeys.value.size === 0 || isDeletingBulk.value) return;
+  if (!store.isStaff || selectedKeys.value.size === 0 || isDeletingBulk.value) return;
 
   const entries = [];
   SECCIONES.forEach((sec) => {
@@ -853,6 +1286,7 @@ watch(totalItems, (count) => {
 });
 
 async function cycleEstado(seccion, item) {
+  if (!store.isStaff) return;
   const current = normalizeEstado(item.estado);
   const idx = ESTADOS.findIndex((e) => e.key === current);
   const next = ESTADOS[(idx + 1) % ESTADOS.length].key;
@@ -860,6 +1294,7 @@ async function cycleEstado(seccion, item) {
 }
 
 function openEnfasisModal() {
+  if (!store.isStaff) return;
   enfasisDraft.value = store.ciclo?.enfasis === 'Sin énfasis' ? '' : (store.ciclo?.enfasis || '');
   showEnfasisModal.value = true;
 }
@@ -869,6 +1304,7 @@ function closeEnfasisModal() {
 }
 
 async function saveEnfasis() {
+  if (!store.isStaff) return;
   isSubmitting.value = true;
   try {
     const ok = await store.setEnfasis(enfasisDraft.value);
@@ -881,6 +1317,7 @@ async function saveEnfasis() {
 }
 
 function openCreateModal(seccion = 'actividades') {
+  if (!store.isStaff) return;
   itemModalMode.value = 'create';
   confirmDelete.value = false;
   itemForm.id = null;
@@ -890,10 +1327,15 @@ function openCreateModal(seccion = 'actividades') {
   itemForm.fecha = '';
   itemForm.responsable = '';
   itemForm.estado = 'pendiente';
+  itemForm.desarrollo = '';
+  itemForm.desarrolloAutor = '';
+  itemForm.originalDesarrollo = '';
+  itemForm.evaluacion = '';
   showItemModal.value = true;
 }
 
 function openEditModal(seccion, item) {
+  if (!store.isStaff) return;
   itemModalMode.value = 'edit';
   confirmDelete.value = false;
   itemForm.id = item.id;
@@ -903,6 +1345,10 @@ function openEditModal(seccion, item) {
   itemForm.fecha = item.fecha ? String(item.fecha).slice(0, 10) : '';
   itemForm.responsable = item.responsable || '';
   itemForm.estado = normalizeEstado(item.estado);
+  itemForm.desarrollo = item.desarrollo || '';
+  itemForm.desarrolloAutor = item.desarrolloAutor || '';
+  itemForm.originalDesarrollo = String(item.desarrollo || '').trim();
+  itemForm.evaluacion = item.evaluacion || '';
   showItemModal.value = true;
 }
 
@@ -912,11 +1358,18 @@ function closeItemModal() {
 }
 
 async function saveItem() {
+  if (!store.isStaff) return;
   const tituloLimpio = itemForm.titulo.trim();
   if (!tituloLimpio) return;
 
   isSubmitting.value = true;
   try {
+    const cleanDesarrollo = itemForm.desarrollo.trim();
+    const nextDesarrolloAutor =
+      cleanDesarrollo !== itemForm.originalDesarrollo
+        ? (cleanDesarrollo ? 'Equipo Staff' : '')
+        : itemForm.desarrolloAutor;
+
     const payload = {
       nombre: tituloLimpio,
       titulo: tituloLimpio,
@@ -924,6 +1377,9 @@ async function saveItem() {
       fecha: itemForm.fecha.trim(),
       responsable: itemForm.responsable.trim(),
       estado: itemForm.estado,
+      desarrollo: cleanDesarrollo,
+      desarrolloAutor: nextDesarrolloAutor,
+      evaluacion: itemForm.evaluacion.trim(),
     };
 
     if (itemModalMode.value === 'edit' && itemForm.id !== null) {
@@ -945,7 +1401,7 @@ async function saveItem() {
 }
 
 async function deleteCurrentItem() {
-  if (itemForm.id === null) return;
+  if (!store.isStaff || itemForm.id === null) return;
   isSubmitting.value = true;
   try {
     const ok = await store.deleteCicloItem(itemForm.seccion, itemForm.id);
@@ -959,7 +1415,9 @@ async function deleteCurrentItem() {
 
 function handleKeydown(event) {
   if (event.key !== 'Escape') return;
-  if (showItemModal.value) {
+  if (beneficiarioTarget.value) {
+    closeBeneficiarioModal();
+  } else if (showItemModal.value) {
     closeItemModal();
   } else if (showEnfasisModal.value) {
     closeEnfasisModal();
@@ -977,6 +1435,7 @@ function exitSelectionMode() {
   confirmBulkDelete.value = false;
 }
 
+useBackLayer(() => Boolean(beneficiarioTarget.value), closeBeneficiarioModal);
 useBackLayer(selectionMode, exitSelectionMode);
 useBackLayer(confirmBulkDelete, () => {
   if (!isDeletingBulk.value) confirmBulkDelete.value = false;
@@ -1507,5 +1966,167 @@ onBeforeUnmount(() => {
 .bar-slide-leave-to {
   opacity: 0;
   transform: translateY(-6px);
+}
+
+.timeline-step.is-readonly {
+  cursor: default;
+}
+
+.timeline-step.is-readonly:active {
+  transform: none;
+}
+
+.ciclo-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.ciclo-filter-chip {
+  min-height: 36px;
+  padding: 0.3rem 0.8rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out),
+              border-color var(--dur-fast) var(--ease-out),
+              color var(--dur-fast) var(--ease-out),
+              transform var(--dur-fast) var(--ease-out);
+}
+
+.ciclo-filter-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--indigo-deep);
+}
+
+.ciclo-filter-chip.is-active {
+  background: var(--indigo-deep);
+  border-color: var(--indigo-deep);
+  color: var(--gold-bright);
+}
+
+.ciclo-filter-chip:focus-visible {
+  outline: 2px solid var(--gold-main);
+  outline-offset: 2px;
+}
+
+.ciclo-filter-chip:active {
+  transform: scale(0.98);
+}
+
+.ciclo-item-row.is-my-responsibility {
+  border-left: 3px solid var(--gold-main);
+  background: linear-gradient(90deg, rgba(255, 248, 220, 0.42) 0%, transparent 65%);
+}
+
+.ciclo-item-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.ciclo-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.ciclo-badge.is-gold {
+  background: var(--gold-soft);
+  border: 1px solid rgba(230, 184, 0, 0.55);
+  color: var(--gold-dark);
+}
+
+.ciclo-badge.is-indigo {
+  background: var(--surface-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--indigo-accent);
+}
+
+.ciclo-badge.is-neutral {
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+
+.field-hint {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.ben-item-kicker {
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--indigo-light);
+}
+
+.ben-item-summary {
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+}
+
+.ben-item-desc {
+  font-size: var(--text-sm);
+  color: var(--text-main);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.ben-eval-section {
+  padding: 0.85rem 0.95rem;
+  border-radius: var(--radius-md);
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+}
+
+.eval-entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.eval-entry-card {
+  padding: 0.65rem 0.8rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.eval-entry-meta {
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.eval-entry-author {
+  font-weight: 700;
+  color: var(--indigo-accent);
+}
+
+.eval-entry-text {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-main);
+  line-height: 1.48;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 </style>

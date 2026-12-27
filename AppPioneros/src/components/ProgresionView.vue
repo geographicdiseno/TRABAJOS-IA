@@ -5,11 +5,16 @@
       <div>
         <h1 id="progresion-title">Progresión Personal</h1>
         <p class="text-muted-app mt-1">
-          Seguimiento de promesas, competencias y observaciones por comunidad.
+          {{
+            store.isStaff
+              ? 'Seguimiento de promesas, competencias y observaciones por comunidad.'
+              : 'Tu progresión personal, Bitácora Personal y avance de la Avanzada.'
+          }}
         </p>
       </div>
 
       <button
+        v-if="store.isStaff"
         type="button"
         class="btn-app btn-app-primary"
         :disabled="store.pioneros.length === 0"
@@ -20,9 +25,70 @@
       </button>
     </header>
 
+    <!-- Tarjeta destacada de acceso rápido a Mi Bitácora Personal (Beneficiario) -->
+    <article
+      v-if="store.isBeneficiario && store.myPionero"
+      class="my-bitacora-hero stagger-item mb-3"
+      style="--stagger-i: 0"
+    >
+      <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
+        <div class="app-avatar my-bitacora-avatar flex-shrink-0">
+          <img
+            v-if="getThumbUrl(store.myPionero.photoUrl) && !failedPhotos[store.myPionero.id]"
+            :src="getThumbUrl(store.myPionero.photoUrl)"
+            :alt="store.myPionero.name"
+            loading="lazy"
+            referrerpolicy="no-referrer"
+            @error="markPhotoFailed(store.myPionero.id)"
+          />
+          <span v-else>{{ getInitials(store.myPionero.name) }}</span>
+        </div>
+
+        <div class="min-w-0">
+          <p class="my-bitacora-kicker">
+            <i class="fa-solid fa-feather-pointed" aria-hidden="true"></i>
+            <span>Mi Progresión y Bitácora Personal</span>
+          </p>
+          <h2 class="my-bitacora-name text-truncate">{{ store.myPionero.name || 'Mi ficha' }}</h2>
+          <div class="my-bitacora-chips mt-2">
+            <span v-if="store.myPionero.comunidad" class="my-bitacora-chip">
+              <i class="fa-solid fa-campground" aria-hidden="true"></i>
+              <span>{{ normalizarComunidad(store.myPionero.comunidad) }}</span>
+            </span>
+            <span v-if="store.myPionero.etapa" class="my-bitacora-chip">
+              <i class="fa-solid" :class="getEtapaMeta(store.myPionero.etapa).icon" aria-hidden="true"></i>
+              <span>{{ getEtapaMeta(store.myPionero.etapa).label }}</span>
+            </span>
+            <span class="my-bitacora-chip is-gold">
+              <i class="fa-solid" :class="getPromesaStyle(store.myPionero.promesa).icon" aria-hidden="true"></i>
+              <span>{{ getPromesaCanonical(store.myPionero.promesa) }}</span>
+            </span>
+            <span class="my-bitacora-chip tabular-nums">
+              {{ parseCompetencias(store.myPionero.competencia).length }} de 7 comp.
+            </span>
+            <span class="my-bitacora-chip tabular-nums">
+              <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+              <span>
+                {{ myBitacoraCount }} {{ myBitacoraCount === 1 ? 'apunte' : 'apuntes' }}
+              </span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        class="btn-app btn-app-gold flex-shrink-0"
+        @click="openDetailModal(store.myPionero)"
+      >
+        <i class="fa-solid fa-feather-pointed" aria-hidden="true"></i>
+        <span>Abrir mi Bitácora</span>
+      </button>
+    </article>
+
     <!-- Selector y descarga grupal Seguimiento Consejo (fuera de las tarjetas) -->
     <div
-      v-if="store.pioneros.length > 0"
+      v-if="store.isStaff && store.pioneros.length > 0"
       class="app-card consejo-export-card stagger-item p-3 mb-3"
       style="--stagger-i: 0"
     >
@@ -139,7 +205,19 @@
           @click="toggleCommunity(group.name)"
         >
           <div class="min-w-0 flex-grow-1">
-            <h2 class="community-name">{{ group.name }}</h2>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <h2 class="community-name">{{ group.name }}</h2>
+              <span
+                v-if="store.isStaff && group.unreadBitacoras > 0"
+                class="community-unread-badge tabular-nums"
+              >
+                <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+                <span>
+                  {{ group.unreadBitacoras }}
+                  {{ group.unreadBitacoras === 1 ? 'nuevo apunte' : 'nuevos apuntes' }}
+                </span>
+              </span>
+            </div>
             <p class="text-sm-app text-muted-app mt-1 tabular-nums">
               {{ group.members.length }} {{ group.members.length === 1 ? 'integrante' : 'integrantes' }} · {{ group.promesados }} {{ group.promesados === 1 ? 'promesado' : 'promesados' }} · {{ group.competencias }} {{ group.competencias === 1 ? 'competencia' : 'competencias' }}
             </p>
@@ -164,8 +242,8 @@
                 :key="p.id"
                 class="pionero-prog-row"
               >
-                <!-- Cabecera del pionero: foto + nombre + estado promesa + editar -->
-                <div class="d-flex align-items-start justify-content-between gap-3">
+                <!-- Cabecera del pionero: foto + nombre + editar -->
+                <div class="d-flex align-items-center justify-content-between gap-3">
                   <div class="d-flex align-items-center gap-3 min-w-0">
                     <div class="app-avatar prog-avatar">
                       <img
@@ -180,21 +258,15 @@
                     </div>
 
                     <div class="min-w-0">
-                      <h3 class="pionero-name">{{ p.name || 'Sin nombre' }}</h3>
-                      <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
-                        <span class="status-semantic" :class="getPromesaStyle(p.promesa).className">
-                          <i class="fa-solid" :class="getPromesaStyle(p.promesa).icon" aria-hidden="true"></i>
-                          <span>{{ getPromesaCanonical(p.promesa) }}</span>
-                        </span>
-                        <span v-if="p.etapa" class="etapa-inline text-sm-app text-muted-app">
-                          <i class="fa-solid" :class="getEtapaMeta(p.etapa).icon" aria-hidden="true"></i>
-                          <span>{{ getEtapaMeta(p.etapa).label }}</span>
-                        </span>
+                      <div class="d-flex flex-wrap align-items-center gap-2">
+                        <h3 class="pionero-name">{{ p.name || 'Sin nombre' }}</h3>
+                        <span v-if="p.isSelf" class="self-pill">Tú</span>
                       </div>
                     </div>
                   </div>
 
                   <button
+                    v-if="store.isStaff"
                     type="button"
                     class="btn-app btn-app-soft btn-app-sm flex-shrink-0"
                     :tabindex="isCommunityOpen(group.name) ? 0 : -1"
@@ -204,6 +276,32 @@
                     <span class="d-none d-sm-inline">Editar progresión</span>
                     <span class="d-inline d-sm-none">Editar</span>
                   </button>
+                </div>
+
+                <!-- Datos de estado: promesa + etapa + bitácora -->
+                <div class="prog-row-meta mt-2">
+                  <span class="status-semantic" :class="getPromesaStyle(p.promesa).className">
+                    <i class="fa-solid" :class="getPromesaStyle(p.promesa).icon" aria-hidden="true"></i>
+                    <span>{{ getPromesaCanonical(p.promesa) }}</span>
+                  </span>
+                  <span v-if="p.etapa" class="etapa-inline text-sm-app text-muted-app">
+                    <i class="fa-solid" :class="getEtapaMeta(p.etapa).icon" aria-hidden="true"></i>
+                    <span>{{ getEtapaMeta(p.etapa).label }}</span>
+                  </span>
+                  <span
+                    v-if="store.isStaff && p.bitacora"
+                    class="bitacora-status-pill tabular-nums"
+                    :class="store.hasUnreadBitacora(p) ? 'is-unread' : 'is-read'"
+                  >
+                    <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+                    <span>
+                      {{
+                        store.hasUnreadBitacora(p)
+                          ? 'Nuevo en Bitácora'
+                          : `Bitácora · ${parseBitacoraEntries(p.bitacora).length} ${parseBitacoraEntries(p.bitacora).length === 1 ? 'apunte' : 'apuntes'}`
+                      }}
+                    </span>
+                  </span>
                 </div>
 
                 <!-- Lugar de promesa -->
@@ -237,8 +335,8 @@
                   </p>
                 </div>
 
-                <!-- Comentario (vista previa compacta) -->
-                <div v-if="p.comentario" class="comentario-box mt-3">
+                <!-- Comentario del Staff (vista previa compacta, exclusivo Staff) -->
+                <div v-if="store.isStaff && p.comentario" class="comentario-box mt-3">
                   <p
                     class="text-sm-app text-main comentario-text"
                     :class="{ 'is-clamped': isLongComment(p.comentario) }"
@@ -255,7 +353,13 @@
                     :tabindex="isCommunityOpen(group.name) ? 0 : -1"
                     @click="openDetailModal(p)"
                   >
-                    <span>Leer más</span>
+                    <span>
+                      {{
+                        store.isBeneficiario
+                          ? (p.isSelf ? 'Abrir mi Bitácora' : 'Ver progresión')
+                          : (p.bitacora ? 'Leer más y Bitácora' : 'Leer más')
+                      }}
+                    </span>
                     <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
                   </button>
                 </div>
@@ -374,8 +478,8 @@
                 </div>
               </div>
 
-              <!-- Comentario completo -->
-              <div>
+              <!-- Comentario completo (exclusivo Staff) -->
+              <div v-if="store.isStaff">
                 <span class="label-app">Observaciones y comentario</span>
                 <div v-if="detailPionero.comentario" class="comentario-box">
                   <p class="text-sm-app text-main comentario-text">
@@ -387,7 +491,111 @@
                 </p>
               </div>
 
-              <div class="prog-pdf-drive-note">
+              <!-- Bitácora Personal del Beneficiario (lectura para Staff) -->
+              <div v-if="store.isStaff" class="bitacora-panel">
+                <div class="bitacora-panel-head">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-book-open text-indigo" aria-hidden="true"></i>
+                    <span class="label-app mb-0">Bitácora Personal (Beneficiario)</span>
+                  </div>
+                  <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                    <span class="bitacora-count-pill tabular-nums">
+                      {{ detailBitacoraEntries.length }}
+                      {{ detailBitacoraEntries.length === 1 ? 'apunte' : 'apuntes' }}
+                    </span>
+                    <span class="bitacora-readonly-tag">Solo lectura</span>
+                  </div>
+                </div>
+
+                <div v-if="detailBitacoraEntries.length > 0" class="bitacora-entries-list mt-2">
+                  <article
+                    v-for="(entry, eIdx) in detailBitacoraEntries"
+                    :key="`${detailPionero.id}-bit-${eIdx}`"
+                    class="bitacora-entry-card"
+                  >
+                    <p v-if="entry.fecha" class="bitacora-entry-date tabular-nums">
+                      <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                      <span>{{ entry.fecha }}</span>
+                    </p>
+                    <p class="bitacora-entry-text">{{ entry.texto }}</p>
+                  </article>
+                </div>
+                <p v-else class="text-sm-app text-muted-app mt-2 mb-0">
+                  El beneficiario aún no ha escrito apuntes en su Bitácora Personal.
+                </p>
+              </div>
+
+              <!-- Bitácora Personal editable (solo el propio Beneficiario) -->
+              <div v-if="store.isBeneficiario && detailPionero.isSelf" class="bitacora-panel">
+                <div class="bitacora-panel-head">
+                  <div class="d-flex align-items-center gap-2 min-w-0">
+                    <i class="fa-solid fa-feather-pointed text-indigo" aria-hidden="true"></i>
+                    <span class="label-app mb-0">Bitácora Personal</span>
+                  </div>
+                  <span class="bitacora-count-pill tabular-nums">
+                    {{ detailBitacoraEntries.length }}
+                    {{ detailBitacoraEntries.length === 1 ? 'apunte' : 'apuntes' }}
+                  </span>
+                </div>
+
+                <form class="bitacora-composer mt-2" @submit.prevent="submitMyBitacora">
+                  <label for="my-bitacora-input" class="text-sm-app fw-semibold text-main">
+                    Nuevo apunte en mi Bitácora
+                  </label>
+                  <textarea
+                    id="my-bitacora-input"
+                    v-model="newBitacoraText"
+                    class="textarea-app mt-1"
+                    rows="3"
+                    maxlength="4000"
+                    placeholder="Escribe cómo te has sentido, metas logradas o lo que quieras registrar..."
+                    :disabled="isSavingBitacora"
+                  ></textarea>
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+                    <span class="bitacora-composer-hint">
+                      Se guarda con fecha automática sin borrar tus apuntes anteriores. El equipo Staff puede leerla para acompañarte.
+                    </span>
+                    <button
+                      type="submit"
+                      class="btn-app btn-app-primary btn-app-sm flex-shrink-0"
+                      :disabled="isSavingBitacora || !newBitacoraText.trim()"
+                    >
+                      <i
+                        class="fa-solid"
+                        :class="isSavingBitacora ? 'fa-spinner fa-spin' : 'fa-floppy-disk'"
+                        aria-hidden="true"
+                      ></i>
+                      <span>{{ isSavingBitacora ? 'Guardando...' : 'Guardar en mi Bitácora' }}</span>
+                    </button>
+                  </div>
+                  <p v-if="bitacoraError" class="bitacora-error mt-2 mb-0" role="alert">
+                    <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                    <span>{{ bitacoraError }}</span>
+                  </p>
+                </form>
+
+                <div class="mt-3">
+                  <p class="text-sm-app fw-semibold text-main mb-2">Mis apuntes guardados</p>
+                  <div v-if="detailBitacoraEntries.length > 0" class="bitacora-entries-list">
+                    <article
+                      v-for="(entry, eIdx) in detailBitacoraEntries"
+                      :key="`my-bit-${eIdx}`"
+                      class="bitacora-entry-card"
+                    >
+                      <p v-if="entry.fecha" class="bitacora-entry-date tabular-nums">
+                        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                        <span>{{ entry.fecha }}</span>
+                      </p>
+                      <p class="bitacora-entry-text">{{ entry.texto }}</p>
+                    </article>
+                  </div>
+                  <p v-else class="text-sm-app text-muted-app mb-0">
+                    Aún no tienes apuntes. ¡Escribe el primero arriba para iniciar tu Bitácora Personal!
+                  </p>
+                </div>
+              </div>
+
+              <div v-if="store.isStaff" class="prog-pdf-drive-note">
                 <i class="fa-solid fa-cloud-arrow-up text-indigo" aria-hidden="true"></i>
                 <span>
                   El PDF incluye ficha completa, firmas para <strong>Paso a Clan Pumanque</strong> y se respalda en Google Drive.
@@ -404,6 +612,7 @@
                 Cerrar
               </button>
               <button
+                v-if="store.isStaff"
                 type="button"
                 class="btn-app btn-app-gold"
                 :disabled="isExportingPdf"
@@ -419,6 +628,7 @@
                 </span>
               </button>
               <button
+                v-if="store.isStaff"
                 type="button"
                 class="btn-app btn-app-primary"
                 @click="editFromDetail"
@@ -432,11 +642,11 @@
       </Transition>
     </Teleport>
 
-    <!-- Modal de edición de progresión -->
+    <!-- Modal de edición de progresión (exclusivo Staff) -->
     <Teleport to="body">
       <Transition name="modal-sheet">
         <div
-          v-if="showEditModal"
+          v-if="store.isStaff && showEditModal"
           class="app-modal-backdrop"
           role="dialog"
           aria-modal="true"
@@ -584,6 +794,43 @@
                   placeholder="Registra avances, metas acordadas o notas del equipo..."
                 ></textarea>
               </div>
+
+              <!-- Consulta rápida de Bitácora Personal del beneficiario (solo lectura) -->
+              <details
+                v-if="editingTargetPionero"
+                class="staff-bitacora-ref"
+                @toggle="onEditBitacoraToggle"
+              >
+                <summary class="staff-bitacora-summary">
+                  <span>
+                    <i class="fa-solid fa-book-open text-indigo me-2" aria-hidden="true"></i>
+                    Bitácora Personal del beneficiario
+                    <span class="tabular-nums text-muted-app">
+                      ({{ editingBitacoraEntries.length }}
+                      {{ editingBitacoraEntries.length === 1 ? 'apunte' : 'apuntes' }})
+                    </span>
+                  </span>
+                  <i class="fa-solid fa-chevron-down staff-bitacora-chevron" aria-hidden="true"></i>
+                </summary>
+                <div class="staff-bitacora-body">
+                  <div v-if="editingBitacoraEntries.length > 0" class="bitacora-entries-list">
+                    <article
+                      v-for="(entry, eIdx) in editingBitacoraEntries"
+                      :key="`edit-bit-${eIdx}`"
+                      class="bitacora-entry-card"
+                    >
+                      <p v-if="entry.fecha" class="bitacora-entry-date tabular-nums">
+                        <i class="fa-regular fa-clock" aria-hidden="true"></i>
+                        <span>{{ entry.fecha }}</span>
+                      </p>
+                      <p class="bitacora-entry-text">{{ entry.texto }}</p>
+                    </article>
+                  </div>
+                  <p v-else class="text-sm-app text-muted-app mb-0">
+                    El beneficiario aún no ha escrito apuntes en su Bitácora Personal.
+                  </p>
+                </div>
+              </details>
             </div>
 
             <div class="app-modal-footer">
@@ -652,6 +899,10 @@ const detailPioneroId = ref(null);
 const showEditModal = ref(false);
 const selectedPioneroId = ref('');
 const isSavingModal = ref(false);
+
+const newBitacoraText = ref('');
+const bitacoraError = ref('');
+const isSavingBitacora = ref(false);
 
 const consejoScope = ref('ALL');
 const isExportingConsejo = ref(false);
@@ -770,10 +1021,68 @@ function isLongComment(text) {
   return str.length > 115 || str.includes('\n');
 }
 
+function parseBitacoraEntries(rawText) {
+  const clean = String(rawText || '').replace(/\r\n/g, '\n').trim();
+  if (!clean) return [];
+  const blocks = clean
+    .split(/\n(?=\[\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}\])/)
+    .map((b) => b.trim())
+    .filter(Boolean);
+
+  return blocks
+    .map((block) => {
+      const m = block.match(/^\[([^\]]+)\]\s*\n?([\s\S]*)$/);
+      if (m) {
+        return {
+          fecha: m[1].trim(),
+          texto: (m[2] || '').trim(),
+        };
+      }
+      return {
+        fecha: '',
+        texto: block,
+      };
+    })
+    .filter((entry) => entry.texto || entry.fecha)
+    .reverse();
+}
+
+function formatBitacoraShortDate(isoOrRaw) {
+  if (!isoOrRaw) return '';
+  const date = new Date(isoOrRaw);
+  if (Number.isNaN(date.getTime())) return '';
+  try {
+    return new Intl.DateTimeFormat('es-CL', {
+      day: 'numeric',
+      month: 'short',
+    }).format(date);
+  } catch {
+    return '';
+  }
+}
+
+const myBitacoraCount = computed(() =>
+  parseBitacoraEntries(store.myPionero?.bitacora).length
+);
+
 const detailPionero = computed(() =>
   detailPioneroId.value
     ? store.pioneros.find((p) => p.id === detailPioneroId.value) || null
     : null
+);
+
+const detailBitacoraEntries = computed(() =>
+  parseBitacoraEntries(detailPionero.value?.bitacora)
+);
+
+const editingTargetPionero = computed(() =>
+  selectedPioneroId.value
+    ? store.pioneros.find((p) => p.id === selectedPioneroId.value) || null
+    : null
+);
+
+const editingBitacoraEntries = computed(() =>
+  parseBitacoraEntries(editingTargetPionero.value?.bitacora)
 );
 
 const detailCompetenciasDone = computed(() =>
@@ -794,19 +1103,73 @@ const detailCompetenciasList = computed(() => {
 
 function openDetailModal(pionero) {
   if (!pionero?.id) return;
+  newBitacoraText.value = '';
+  bitacoraError.value = '';
   detailPioneroId.value = pionero.id;
+  if (store.isStaff && pionero.bitacora) {
+    store.markBitacoraSeen(pionero);
+  }
 }
 
 function closeDetailModal() {
   detailPioneroId.value = null;
+  newBitacoraText.value = '';
+  bitacoraError.value = '';
 }
 
 function editFromDetail() {
+  if (!store.isStaff) return;
   const target = detailPionero.value;
   closeDetailModal();
   if (target) {
     openEditModal(target);
   }
+}
+
+function onEditBitacoraToggle(event) {
+  if (!store.isStaff) return;
+  if (event?.target?.open && editingTargetPionero.value?.bitacora) {
+    store.markBitacoraSeen(editingTargetPionero.value);
+  }
+}
+
+async function submitMyBitacora() {
+  if (!store.isBeneficiario || !detailPionero.value?.isSelf || isSavingBitacora.value) return;
+  const cleanText = newBitacoraText.value.trim();
+  if (!cleanText) {
+    bitacoraError.value = 'Escribe un apunte antes de guardar.';
+    return;
+  }
+  if (cleanText.length > 4000) {
+    bitacoraError.value = 'El apunte no puede superar los 4000 caracteres.';
+    return;
+  }
+
+  bitacoraError.value = '';
+  isSavingBitacora.value = true;
+  try {
+    const res = await store.appendMyBitacora(cleanText);
+    if (res?.ok) {
+      newBitacoraText.value = '';
+      bitacoraError.value = '';
+    } else {
+      bitacoraError.value = res?.message || 'No se pudo guardar el apunte.';
+    }
+  } finally {
+    isSavingBitacora.value = false;
+  }
+}
+
+function tryOpenMyBitacoraShortcut() {
+  if (!store.isBeneficiario || !store.pendingOpenMyBitacora) return;
+  if (!store.myPionero?.id) return;
+  store.consumePendingMyBitacora();
+  const comName =
+    store.myPionero.comunidad && store.myPionero.comunidad.trim()
+      ? store.myPionero.comunidad.trim()
+      : 'Sin comunidad';
+  openCommunities.value = { ...openCommunities.value, [comName]: true };
+  openDetailModal(store.myPionero);
 }
 
 const sortedPioneros = computed(() =>
@@ -859,7 +1222,7 @@ function notifyPdfResult(res) {
 }
 
 async function handleDownloadPasoClan(pionero) {
-  if (!pionero || isExportingPdf.value) return;
+  if (!store.isStaff || !pionero || isExportingPdf.value) return;
   exportingPioneroId.value = pionero.id;
   try {
     const res = await exportPioneroPasoClanPdf(pionero, { pin: store.staffPin });
@@ -873,7 +1236,7 @@ async function handleDownloadPasoClan(pionero) {
 }
 
 async function handleDownloadConsejo() {
-  if (isExportingPdf.value || consejoTargetPioneros.value.length === 0) return;
+  if (!store.isStaff || isExportingPdf.value || consejoTargetPioneros.value.length === 0) return;
   isExportingConsejo.value = true;
   try {
     const res = await exportSeguimientoConsejoPdf(consejoTargetPioneros.value, {
@@ -926,11 +1289,15 @@ const groupedComunidades = computed(() => {
       (sum, m) => sum + parseCompetencias(m.competencia).length,
       0
     );
+    const unreadBitacoras = store.isStaff
+      ? members.filter((m) => store.hasUnreadBitacora(m)).length
+      : 0;
     return {
       name,
       members,
       promesados,
       competencias,
+      unreadBitacoras,
     };
   });
 
@@ -975,6 +1342,7 @@ watch(selectedPioneroId, (newId) => {
 });
 
 function openEditModal(pionero = null) {
+  if (!store.isStaff) return;
   const target = pionero || sortedPioneros.value[0];
   if (!target) return;
 
@@ -1000,7 +1368,7 @@ function toggleCompetencia(comp) {
 }
 
 async function saveProgression() {
-  if (!selectedPioneroId.value) return;
+  if (!store.isStaff || !selectedPioneroId.value) return;
   isSavingModal.value = true;
   try {
     const orderedCompetencias = COMPETENCIAS_OFICIALES.filter((c) =>
@@ -1046,8 +1414,16 @@ function handleKeydown(event) {
 useBackLayer(() => Boolean(detailPioneroId.value), closeDetailModal);
 useBackLayer(showEditModal, closeEditModal);
 
+watch(
+  [() => store.pendingOpenMyBitacora, () => store.myPionero],
+  () => {
+    tryOpenMyBitacoraShortcut();
+  }
+);
+
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown);
+  tryOpenMyBitacoraShortcut();
 });
 
 onBeforeUnmount(() => {
@@ -1561,5 +1937,256 @@ onBeforeUnmount(() => {
   background: var(--indigo-accent);
   border-color: var(--indigo-accent);
   color: #FFFFFF;
+}
+
+/* Tarjeta destacada Mi Bitácora Personal (Beneficiario) */
+.my-bitacora-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.25rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--indigo-deep) 0%, #3F1068 62%, #551B82 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 215, 0, 0.3);
+  box-shadow: var(--shadow-md);
+}
+
+.my-bitacora-avatar {
+  width: 56px;
+  height: 56px;
+  border: 2px solid rgba(255, 215, 0, 0.55);
+}
+
+.my-bitacora-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin: 0 0 0.2rem;
+}
+
+.my-bitacora-name {
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1rem + 0.5vw, 1.38rem);
+  font-weight: 800;
+  color: #FFFFFF;
+  margin: 0;
+}
+
+.my-bitacora-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.my-bitacora-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.my-bitacora-chip.is-gold {
+  background: rgba(255, 215, 0, 0.18);
+  border-color: rgba(255, 215, 0, 0.42);
+  color: var(--gold-bright);
+}
+
+.self-pill {
+  padding: 0.08rem 0.46rem;
+  border-radius: var(--radius-pill);
+  background: var(--gold-soft);
+  border: 1px solid rgba(230, 184, 0, 0.5);
+  color: var(--gold-dark);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.community-unread-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.16rem 0.58rem;
+  border-radius: var(--radius-pill);
+  background: var(--gold-soft);
+  border: 1px solid rgba(230, 184, 0, 0.48);
+  color: var(--gold-dark);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.prog-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.65rem;
+}
+
+.prog-row-meta .etapa-inline {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bitacora-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.16rem 0.58rem;
+  border-radius: var(--radius-pill);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.bitacora-status-pill.is-unread {
+  background: var(--gold-soft);
+  border: 1px solid var(--gold-main);
+  color: var(--gold-dark);
+}
+
+.bitacora-status-pill.is-read {
+  background: var(--surface-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--indigo-accent);
+}
+
+/* Panel Bitácora Personal (lectura Staff y edición Beneficiario) */
+.bitacora-panel {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--surface-soft);
+  border: 1px solid var(--border-strong);
+  border-left: 4px solid var(--indigo-main);
+}
+
+.bitacora-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.bitacora-count-pill {
+  padding: 0.12rem 0.52rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--indigo-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.bitacora-readonly-tag {
+  padding: 0.12rem 0.52rem;
+  border-radius: var(--radius-pill);
+  background: rgba(75, 0, 130, 0.08);
+  color: var(--indigo-deep);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.bitacora-composer {
+  padding: 0.75rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.bitacora-composer-hint {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+  flex: 1 1 220px;
+}
+
+.bitacora-error {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-sm);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.bitacora-entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.bitacora-entry-card {
+  padding: 0.7rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.bitacora-entry-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--indigo-accent);
+  margin: 0 0 0.25rem;
+}
+
+.bitacora-entry-text {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-main);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.staff-bitacora-ref {
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-soft);
+  overflow: hidden;
+}
+
+.staff-bitacora-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0.85rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--indigo-deep);
+  cursor: pointer;
+}
+
+.staff-bitacora-summary::-webkit-details-marker {
+  display: none;
+}
+
+.staff-bitacora-chevron {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.staff-bitacora-ref[open] .staff-bitacora-chevron {
+  transform: rotate(180deg);
+}
+
+.staff-bitacora-body {
+  padding: 0 0.85rem 0.85rem;
 }
 </style>

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, nextTick, provide, onMounted, onBeforeUnmount } from 'vue';
 import { useAppStore } from './stores/useAppStore';
 import { initMobileBackNavigation } from './utils/backNavigation';
 import LoginPin from './components/LoginPin.vue';
@@ -8,6 +8,8 @@ import PionerosView from './components/PionerosView.vue';
 import CicloView from './components/CicloView.vue';
 import ProgresionView from './components/ProgresionView.vue';
 import MapaUnidadView from './components/MapaUnidadView.vue';
+import ChangeOwnPinModal from './components/ChangeOwnPinModal.vue';
+import AccesosPinModal from './components/AccesosPinModal.vue';
 
 const store = useAppStore();
 const logoUrl = `${import.meta.env.BASE_URL}logo.png`;
@@ -35,6 +37,56 @@ const viewMap = {
 };
 
 const currentView = computed(() => viewMap[store.activeTab] || DashboardView);
+
+const showChangePinModal = ref(false);
+const showAccesosModal = ref(false);
+const accesosInitialQuery = ref('');
+
+function openChangePinModal() {
+  if (!store.isBeneficiario) return;
+  showChangePinModal.value = true;
+}
+
+function closeChangePinModal() {
+  showChangePinModal.value = false;
+}
+
+function openAccesosModal(initialQuery = '') {
+  if (!store.isStaff) return;
+  accesosInitialQuery.value = String(initialQuery || '').trim();
+  showAccesosModal.value = true;
+}
+
+function closeAccesosModal() {
+  showAccesosModal.value = false;
+}
+
+provide('openChangePinModal', openChangePinModal);
+provide('openAccesosModal', openAccesosModal);
+
+const profileFullName = computed(
+  () => String(store.beneficiarioName || store.myPionero?.name || 'Pioner@').trim() || 'Pioner@'
+);
+
+const profileShortName = computed(() => {
+  const parts = profileFullName.value.split(/\s+/).filter(Boolean);
+  return parts.slice(0, 2).join(' ') || 'Pioner@';
+});
+
+const profileFirstName = computed(() => {
+  const parts = profileFullName.value.split(/\s+/).filter(Boolean);
+  return parts[0] || 'Pioner@';
+});
+
+watch(
+  () => store.isAuthenticated,
+  (auth) => {
+    if (!auth) {
+      showChangePinModal.value = false;
+      showAccesosModal.value = false;
+    }
+  }
+);
 
 let backNavController = null;
 
@@ -102,6 +154,17 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
+      <div class="app-sidebar-role" :class="{ 'is-beneficiario': store.isBeneficiario }">
+        <i
+          :class="store.isStaff ? 'fa-solid fa-shield-halved' : 'fa-solid fa-compass'"
+          aria-hidden="true"
+        ></i>
+        <span class="app-sidebar-role-name">
+          {{ store.isStaff ? 'Equipo Staff' : profileShortName }}
+        </span>
+        <span v-if="store.isBeneficiario" class="app-sidebar-role-tag">Pioner@</span>
+      </div>
+
       <nav class="app-sidebar-nav">
         <button
           v-for="item in navItems"
@@ -114,10 +177,37 @@ onBeforeUnmount(() => {
         >
           <i :class="item.icon" aria-hidden="true"></i>
           <span>{{ item.label }}</span>
+          <span
+            v-if="item.id === 'progresion' && store.isStaff && store.unreadBitacoraCount > 0"
+            class="nav-unread-badge tabular-nums"
+            :title="`${store.unreadBitacoraCount} ${store.unreadBitacoraCount === 1 ? 'nuevo apunte' : 'nuevos apuntes'} en Bitácora Personal`"
+          >
+            {{ store.unreadBitacoraCount }}
+          </span>
         </button>
       </nav>
 
       <div class="app-sidebar-footer">
+        <button
+          v-if="store.isBeneficiario"
+          type="button"
+          class="app-sidebar-action"
+          @click="openChangePinModal"
+        >
+          <i class="fa-solid fa-key" aria-hidden="true"></i>
+          <span>Cambiar mi PIN</span>
+        </button>
+
+        <button
+          v-if="store.isStaff"
+          type="button"
+          class="app-sidebar-action"
+          @click="openAccesosModal('')"
+        >
+          <i class="fa-solid fa-key" aria-hidden="true"></i>
+          <span>PINes de acceso</span>
+        </button>
+
         <button
           type="button"
           class="app-sidebar-action app-sidebar-action-gold"
@@ -143,10 +233,26 @@ onBeforeUnmount(() => {
     <header class="app-mobile-header">
       <div class="app-mobile-brand">
         <img :src="logoUrl" alt="Logo Alegre Juventud" width="36" height="36" />
-        <span class="app-mobile-title">Alegre Juventud</span>
+        <div class="app-mobile-brand-copy">
+          <span class="app-mobile-title">Alegre Juventud</span>
+          <span class="app-mobile-role">
+            {{ store.isStaff ? 'Equipo Staff' : `Pioner@ · ${profileFirstName}` }}
+          </span>
+        </div>
       </div>
 
       <div class="app-mobile-actions">
+        <button
+          v-if="store.isBeneficiario"
+          type="button"
+          class="app-header-btn"
+          aria-label="Cambiar mi PIN"
+          title="Cambiar mi PIN"
+          @click="openChangePinModal"
+        >
+          <i class="fa-solid fa-key" aria-hidden="true"></i>
+        </button>
+
         <button
           type="button"
           class="app-header-btn"
@@ -229,8 +335,26 @@ onBeforeUnmount(() => {
       >
         <i :class="item.icon" aria-hidden="true"></i>
         <span>{{ item.label }}</span>
+        <span
+          v-if="item.id === 'progresion' && store.isStaff && store.unreadBitacoraCount > 0"
+          class="mobile-unread-dot"
+          :aria-label="`${store.unreadBitacoraCount} nuevos apuntes en Bitácora Personal`"
+        ></span>
       </button>
     </nav>
+
+    <!-- Modales globales de PIN -->
+    <ChangeOwnPinModal
+      v-if="store.isBeneficiario"
+      :show="showChangePinModal"
+      @close="closeChangePinModal"
+    />
+    <AccesosPinModal
+      v-if="store.isStaff"
+      :show="showAccesosModal"
+      :initial-search="accesosInitialQuery"
+      @close="closeAccesosModal"
+    />
 
     <!-- Toast de notificaciones -->
     <Transition name="toast-fade">
@@ -276,5 +400,86 @@ onBeforeUnmount(() => {
   color: var(--text-main);
   flex: 1;
   min-width: 220px;
+}
+
+.app-sidebar-role {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0.2rem 0.75rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 215, 0, 0.2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: rgba(255, 248, 220, 0.92);
+  min-width: 0;
+}
+
+.app-sidebar-role i {
+  color: var(--gold-bright);
+  flex-shrink: 0;
+}
+
+.app-sidebar-role-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.app-sidebar-role-tag {
+  padding: 0.08rem 0.4rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 215, 0, 0.18);
+  color: var(--gold-bright);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.app-mobile-brand-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.1;
+}
+
+.app-mobile-role {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: rgba(255, 248, 220, 0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.1rem;
+}
+
+.nav-unread-badge {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 0.4rem;
+  border-radius: var(--radius-pill);
+  background: var(--gold-bright);
+  color: var(--indigo-deep);
+  font-size: 0.75rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobile-unread-dot {
+  position: absolute;
+  top: 6px;
+  right: calc(50% - 14px);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--gold-bright);
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px rgba(46, 8, 84, 0.12);
 }
 </style>

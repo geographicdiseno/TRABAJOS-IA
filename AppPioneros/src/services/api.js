@@ -11,10 +11,30 @@ async function parseJsonSafe(response) {
   }
 }
 
+function buildAuthFields(authOrPin) {
+  if (authOrPin && typeof authOrPin === 'object') {
+    const role = authOrPin.role === 'beneficiario' ? 'beneficiario' : 'staff';
+    const fields = {
+      role,
+      pin: String(authOrPin.pin || '').trim(),
+    };
+    if (authOrPin.publicId) {
+      fields.publicId = String(authOrPin.publicId).trim();
+    }
+    return fields;
+  }
+  return { pin: String(authOrPin || '').trim() };
+}
+
 function assertAuthorized(data) {
   if (data && (data.status === 'unauthorized' || data.code === 401)) {
     const err = new Error(data.message || 'PIN inválido o sesión expirada.');
     err.code = 'UNAUTHORIZED';
+    throw err;
+  }
+  if (data && (data.status === 'forbidden' || data.code === 403)) {
+    const err = new Error(data.message || 'No tienes permisos para realizar esta acción.');
+    err.code = 'FORBIDDEN';
     throw err;
   }
 }
@@ -39,12 +59,12 @@ async function getJson(params = {}) {
  * Envío POST compatible con Google Apps Script y Safari iOS/Chrome sin preflight CORS.
  * Usa text/plain;charset=utf-8 (NUNCA mode: 'no-cors').
  */
-async function postJson(payload, pin = '') {
+async function postJson(payload, authOrPin = '') {
   const response = await fetch(SCRIPT_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     redirect: 'follow',
-    body: JSON.stringify({ ...payload, pin: pin || '' }),
+    body: JSON.stringify({ ...payload, ...buildAuthFields(authOrPin) }),
   });
   const data = await parseJsonSafe(response);
   assertAuthorized(data);
@@ -100,8 +120,110 @@ export async function verifyPinApi(pin) {
   }
 }
 
-export async function getPionerosApi(pin = '') {
-  const data = await getJson({ action: 'getPioneros', pin });
+/**
+ * Obtiene el listado público mínimo para el selector de acceso de beneficiarios
+ * (solo publicId, nombre, comunidad y si tiene PIN asignado; jamás RUT ni PIN).
+ */
+export async function getLoginRosterApi() {
+  try {
+    const data = await getJson({ action: 'getLoginRoster' });
+    if (data && data.status === 'success' && Array.isArray(data.data)) {
+      return {
+        status: 'success',
+        data: data.data,
+      };
+    }
+
+    if (
+      data &&
+      (data.status === 'unauthorized' ||
+        data.code === 401 ||
+        /no reconocida/i.test(data?.message || ''))
+    ) {
+      return {
+        status: 'legacy',
+        data: [],
+        message:
+          'El script de Google aún no tiene activo el acceso de beneficiarios. Despliega el nuevo backend/code.gs.',
+      };
+    }
+
+    return {
+      status: 'error',
+      data: [],
+      message: data?.message || 'No se pudo cargar la lista de pioner@s.',
+    };
+  } catch (error) {
+    console.error('[api] Error en getLoginRosterApi:', error);
+    return {
+      status: 'error',
+      data: [],
+      message: 'No se pudo conectar con Google Apps Script. Revisa tu conexión.',
+    };
+  }
+}
+
+/**
+ * Valida el PIN individual de un beneficiario contra la hoja Accesos.
+ */
+export async function verifyBeneficiarioPinApi(publicId, pin) {
+  try {
+    const response = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      redirect: 'follow',
+      body: JSON.stringify({
+        action: 'verifyBeneficiarioPin',
+        publicId: String(publicId || '').trim(),
+        pin: String(pin || '').trim(),
+      }),
+    });
+    const data = await parseJsonSafe(response);
+
+    if (data && data.valid === true) {
+      return {
+        status: 'success',
+        valid: true,
+        role: 'beneficiario',
+        profile: data.profile || { publicId: String(publicId || '').trim(), nombre: '', comunidad: '' },
+        message: data.message || '',
+      };
+    }
+
+    if (data && (data.valid === false || data.status === 'unauthorized' || data.code === 401)) {
+      return {
+        status: 'success',
+        valid: false,
+        message: data.message || 'PIN individual incorrecto.',
+      };
+    }
+
+    if (data && /no reconocida/i.test(data?.message || '')) {
+      return {
+        status: 'legacy',
+        valid: false,
+        message:
+          'El script de Google aún no tiene activo el acceso de beneficiarios. Despliega el nuevo backend/code.gs.',
+      };
+    }
+
+    return {
+      status: 'error',
+      valid: false,
+      message: data?.message || 'No se pudo validar tu PIN individual.',
+    };
+  } catch (error) {
+    console.error('[api] Error en verifyBeneficiarioPinApi:', error);
+    return {
+      status: 'error',
+      valid: false,
+      message: 'No se pudo conectar con Google Apps Script. Revisa tu conexión.',
+    };
+  }
+}
+
+export async function getPionerosApi(authOrPin = '') {
+  const data = await getJson({ action: 'getPioneros', ...buildAuthFields(authOrPin) });
   assertAuthorized(data);
   if (Array.isArray(data)) return data;
   if (Array.isArray(data?.data)) return data.data;
@@ -255,6 +377,9 @@ function normalizeCicloItem(item, fallbackSeccion = '') {
     fecha,
     descripcion: String(item.descripcion || '').trim(),
     responsable: String(item.responsable || item.encargado || '').trim(),
+    desarrollo: String(item.desarrollo || '').trim(),
+    desarrolloAutor: String(item.desarrolloAutor || item.desarrollo_autor || '').trim(),
+    evaluacion: String(item.evaluacion || '').trim(),
   };
 }
 
@@ -303,14 +428,15 @@ function normalizeCicloResponse(raw) {
   return null;
 }
 
-export async function getCicloApi(pin = '') {
-  const primary = await getJson({ action: 'getCiclo', pin });
+export async function getCicloApi(authOrPin = '') {
+  const authFields = buildAuthFields(authOrPin);
+  const primary = await getJson({ action: 'getCiclo', ...authFields });
   assertAuthorized(primary);
   const parsedPrimary = normalizeCicloResponse(primary);
   if (parsedPrimary) return parsedPrimary;
 
   // Fallback para despliegues legacy que esperan ?type=ciclo
-  const legacy = await getJson({ type: 'ciclo', pin });
+  const legacy = await getJson({ type: 'ciclo', ...authFields });
   assertAuthorized(legacy);
   const parsedLegacy = normalizeCicloResponse(legacy);
   if (parsedLegacy) return parsedLegacy;
@@ -338,6 +464,13 @@ export async function saveCicloItemApi(seccion, item, pin = '') {
     responsable: String(item?.responsable || '').trim(),
   };
 
+  if (item?.desarrollo !== undefined) {
+    normalizedItem.desarrollo = String(item.desarrollo || '').trim();
+  }
+  if (item?.evaluacion !== undefined) {
+    normalizedItem.evaluacion = String(item.evaluacion || '').trim();
+  }
+
   const result = await postJson({ action: 'saveCicloItem', seccion, item: normalizedItem }, pin);
   return {
     ...result,
@@ -363,6 +496,87 @@ export async function setCicloFaseApi(faseActual, pin = '') {
 
 export async function setEnfasisApi(enfasis, pin = '') {
   const result = await postJson({ action: 'setEnfasis', enfasis }, pin);
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}
+
+// ============================================================================
+// ENDPOINTS NUEVOS: BITÁCORA PERSONAL, CICLO BENEFICIARIOS Y ACCESOS (PINes)
+// ============================================================================
+
+export async function appendBitacoraApi(texto, auth) {
+  const result = await postJson(
+    {
+      action: 'appendBitacora',
+      texto: String(texto || '').trim(),
+    },
+    auth
+  );
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}
+
+export async function updateCicloBeneficiarioApi(
+  { id, seccion, desarrollo, nuevaEvaluacion },
+  auth
+) {
+  const payload = {
+    action: 'updateCicloBeneficiario',
+    id: String(id || '').trim(),
+    seccion: String(seccion || '').trim(),
+  };
+  if (desarrollo !== undefined) {
+    payload.desarrollo = String(desarrollo || '').trim();
+  }
+  if (nuevaEvaluacion !== undefined) {
+    payload.nuevaEvaluacion = String(nuevaEvaluacion || '').trim();
+  }
+
+  const result = await postJson(payload, auth);
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}
+
+export async function changeOwnPinApi({ currentPin, newPin }, auth) {
+  const result = await postJson(
+    {
+      action: 'changeOwnPin',
+      currentPin: String(currentPin || '').trim(),
+      newPin: String(newPin || '').trim(),
+    },
+    auth
+  );
+  return {
+    ...result,
+    success: result.status === 'success' || result.success === true,
+  };
+}
+
+export async function getAccesosStaffApi(auth) {
+  const data = await getJson({ action: 'getAccesosStaff', ...buildAuthFields(auth) });
+  assertAuthorized(data);
+  if (data && data.status === 'success' && Array.isArray(data.data)) {
+    return data.data;
+  }
+  throw new Error(data?.message || 'No se pudieron cargar los PINes de acceso.');
+}
+
+export async function saveAccesoStaffApi({ rut, nombre, pin, activo }, auth) {
+  const payload = {
+    action: 'saveAccesoStaff',
+    rut: String(rut || '').trim(),
+    nombre: String(nombre || '').trim(),
+  };
+  if (pin !== undefined) payload.pin = String(pin || '').trim();
+  if (activo !== undefined) payload.activo = activo;
+
+  const result = await postJson(payload, auth);
   return {
     ...result,
     success: result.status === 'success' || result.success === true,

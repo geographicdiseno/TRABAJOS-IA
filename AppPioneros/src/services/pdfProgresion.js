@@ -18,10 +18,9 @@ export const COMPETENCIAS_OFICIALES = [
 ];
 
 export const STAGE_STEPS = [
+  { key: 'CRUZ DEL SUR', label: 'Cruz del Sur' },
   { key: 'SENDERO', label: 'Sendero' },
   { key: 'CUMBRE', label: 'Cumbre' },
-  { key: 'ENTREGA CRUZ DEL SUR', label: 'Entrega Cruz del Sur' },
-  { key: 'CRUZ DEL SUR', label: 'Cruz del Sur' },
 ];
 
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -205,7 +204,15 @@ function getPromesaCanonical(raw) {
 }
 
 function normalizeEtapaKey(rawEtapa) {
-  const upper = String(rawEtapa || '').trim().toUpperCase();
+  const upper = String(rawEtapa || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toUpperCase();
+  if (!upper) return '';
+  if (upper === 'ENTREGA CRUZ DEL SUR' || upper.includes('CRUZ DEL SUR')) return 'CRUZ DEL SUR';
+  if (upper.includes('SENDERO')) return 'SENDERO';
+  if (upper.includes('CUMBRE')) return 'CUMBRE';
   const valid = STAGE_STEPS.map((s) => s.key);
   return valid.includes(upper) ? upper : '';
 }
@@ -910,22 +917,23 @@ function drawPioneroLetterPage(doc, pionero, { mode, photoDataUrl, logoDataUrl, 
   doc.text('RUTA DE PROGRESIÓN PERSONAL', MARGIN_X + 9, cursorY + 7);
 
   const stageKey = normalizeEtapaKey(pionero?.etapa);
+  const stageCount = STAGE_STEPS.length;
   const currentStageIdx = STAGE_STEPS.findIndex((s) => s.key === stageKey);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(7.6);
   doc.setTextColor(...COLORS.indigoLight);
   doc.text(
-    currentStageIdx >= 0 ? `Etapa ${currentStageIdx + 1} de 4` : 'Sin etapa',
+    currentStageIdx >= 0 ? `Etapa ${currentStageIdx + 1} de ${stageCount}` : 'Sin etapa',
     MARGIN_X + stagesW - 4.5,
     cursorY + 7,
     { align: 'right' }
   );
 
-  const nodeSpacing = stagesW / 4;
+  const nodeSpacing = stagesW / stageCount;
   const trackY = cursorY + 16.5;
   const firstNodeX = MARGIN_X + nodeSpacing * 0.5;
-  const lastNodeX = MARGIN_X + nodeSpacing * 3.5;
+  const lastNodeX = MARGIN_X + nodeSpacing * (stageCount - 0.5);
 
   // Línea base
   doc.setDrawColor(...COLORS.border);
@@ -990,7 +998,7 @@ function drawPioneroLetterPage(doc, pionero, { mode, photoDataUrl, logoDataUrl, 
       doc.text('Etapa actual', nx, subY, { align: 'center' });
     } else {
       doc.setTextColor(...COLORS.textLightMuted);
-      doc.text(idx === 3 ? 'Meta final' : 'Próxima', nx, subY, { align: 'center' });
+      doc.text(idx === stageCount - 1 ? 'Meta final' : 'Próxima', nx, subY, { align: 'center' });
     }
   });
 
@@ -1119,98 +1127,169 @@ function drawPioneroLetterPage(doc, pionero, { mode, photoDataUrl, logoDataUrl, 
 
   cursorY += compCardH + 4.5;
 
-  // 6. Observaciones y Bitácora del Staff (controlando desborde a página extra)
-  const signaturesReserveH = isPasoClan ? 22 : 0;
-  const maxContentBottom = FOOTER_Y - 4 - signaturesReserveH;
-  const obsHeaderH = 5.5;
-  const obsAvailableH = Math.max(24, maxContentBottom - cursorY - obsHeaderH);
+  // 6. Observaciones del Staff + 7. Bitácora Personal del Beneficiario
+  // (paginación unificada para que ambos PDFs incluyan ambas secciones sin cortar firmas)
+  const bottomLimitNoSig = FOOTER_Y - 4;
+  const bottomLimitWithSig = FOOTER_Y - 4 - (isPasoClan ? 22 : 0);
+  const lineHeightMm = 4.25;
+  const bodyFontSize = 8.5;
 
-  doc.setFillColor(...COLORS.goldMain);
-  doc.circle(MARGIN_X + 2.2, cursorY + 2.2, 1.35, 'F');
-  doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8.2);
-  doc.setTextColor(...COLORS.indigoDeep);
-  doc.text('OBSERVACIONES Y COMENTARIO DE PROGRESIÓN', MARGIN_X + 5.8, cursorY + 3.2);
-
-  const obsBoxY = cursorY + obsHeaderH;
-  const rawComment = pdfSafeText(pionero?.comentario || '').trim();
-  const commentText = rawComment || 'Sin observaciones registradas para este pioner@.';
-
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.8);
-  const lineHeightMm = 4.4;
-  const commentLines = doc.splitTextToSize(commentText, CONTENT_W - 11);
-  const maxLinesPage1 = Math.max(3, Math.floor((obsAvailableH - 8) / lineHeightMm));
-
-  const linesPage1 = commentLines.slice(0, maxLinesPage1);
-  const remainingLines = commentLines.slice(maxLinesPage1);
-  const actualBoxH = Math.max(22, Math.min(obsAvailableH, linesPage1.length * lineHeightMm + 8));
-
-  doc.setFillColor(...COLORS.surfaceWarm);
-  doc.setDrawColor(...COLORS.border);
-  doc.setLineWidth(0.35);
-  doc.roundedRect(MARGIN_X, obsBoxY, CONTENT_W, actualBoxH, 2.8, 2.8, 'FD');
-
-  doc.setFillColor(...COLORS.goldMain);
-  doc.roundedRect(MARGIN_X, obsBoxY, 1.5, actualBoxH, 0.8, 0.8, 'F');
-
-  doc.setFont('helvetica', rawComment ? 'normal' : 'italic');
-  doc.setFontSize(8.8);
-  doc.setTextColor(...(rawComment ? COLORS.textMain : COLORS.textMuted));
-  doc.text(linesPage1, MARGIN_X + 5.5, obsBoxY + 5.6, { lineHeightFactor: 1.38 });
-
-  if (remainingLines.length === 0) {
-    if (isPasoClan) {
-      drawSignatureBlock(doc, FOOTER_Y - 21);
-    }
-    return;
-  }
-
-  // Continuación limpia si el comentario es muy largo
-  doc.setFont('helvetica', 'italic');
-  doc.setFontSize(7.4);
-  doc.setTextColor(...COLORS.indigoLight);
-  doc.text('(Continúa en la página siguiente...)', PAGE_W - MARGIN_X - 4, obsBoxY + actualBoxH - 2.5, {
-    align: 'right',
-  });
-
-  let offset = 0;
-  while (offset < remainingLines.length) {
+  const addContinuationPage = (contTitle, contSubtitle) => {
     doc.addPage('letter', 'portrait');
     const nextY = drawHeroHeader(doc, {
       badgeText: isPasoClan ? `Paso a ${UNIDAD_DESTINO}` : 'Seguimiento Consejo',
-      titleText: `${fullName} · Observaciones`,
-      subtitleText: 'Continuación de observaciones de progresión personal',
+      titleText: contTitle,
+      subtitleText: contSubtitle,
       logoDataUrl,
       emitDateText,
       compact: true,
     });
+    return nextY + 5;
+  };
 
-    const boxTop = nextY + 6;
-    const isLastChunkCandidate = remainingLines.length - offset <= 36;
-    const reserve = isPasoClan && isLastChunkCandidate ? 22 : 4;
-    const availH = FOOTER_Y - boxTop - reserve - 4;
-    const linesPerPage = Math.max(8, Math.floor((availH - 8) / lineHeightMm));
-    const chunk = remainingLines.slice(offset, offset + linesPerPage);
-    offset += chunk.length;
+  const renderSectionHeading = (label, dotColor, yPos) => {
+    doc.setFillColor(...dotColor);
+    doc.circle(MARGIN_X + 2.2, yPos + 2.1, 1.3, 'F');
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8);
+    doc.setTextColor(...COLORS.indigoDeep);
+    doc.text(label, MARGIN_X + 5.8, yPos + 3.1);
+  };
 
-    const boxH = Math.min(availH, chunk.length * lineHeightMm + 9);
-    doc.setFillColor(...COLORS.surfaceWarm);
-    doc.setDrawColor(...COLORS.border);
-    doc.setLineWidth(0.35);
-    doc.roundedRect(MARGIN_X, boxTop, CONTENT_W, boxH, 2.8, 2.8, 'FD');
-    doc.setFillColor(...COLORS.goldMain);
-    doc.roundedRect(MARGIN_X, boxTop, 1.5, boxH, 0.8, 0.8, 'F');
+  const renderFlowSection = ({
+    heading,
+    text,
+    isEmpty,
+    fillColor,
+    borderColor,
+    accentColor,
+    contTitle,
+    contSubtitle,
+    isFinalSection,
+  }) => {
+    doc.setFont('helvetica', isEmpty ? 'italic' : 'normal');
+    doc.setFontSize(bodyFontSize);
+    const lines = doc.splitTextToSize(text, CONTENT_W - 11);
+    let offset = 0;
+    let isFirstChunk = true;
 
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(8.8);
-    doc.setTextColor(...COLORS.textMain);
-    doc.text(chunk, MARGIN_X + 5.5, boxTop + 5.8, { lineHeightFactor: 1.38 });
+    while (offset < lines.length) {
+      const headerH = isFirstChunk ? 5.2 : 0;
+      const availNoSig = bottomLimitNoSig - cursorY - headerH;
+      const availWithSig = bottomLimitWithSig - cursorY - headerH;
+      const isAtFreshPageTop = cursorY <= 60;
 
-    if (offset >= remainingLines.length && isPasoClan) {
+      if (availNoSig < 18 && !isAtFreshPageTop) {
+        cursorY = addContinuationPage(contTitle, contSubtitle);
+        continue;
+      }
+
+      const remainingCount = lines.length - offset;
+      let chunkCount = 0;
+      let hasMore = false;
+
+      if (isFinalSection) {
+        const neededH = Math.max(16, remainingCount * lineHeightMm + 7.5);
+        if (neededH <= availWithSig) {
+          chunkCount = remainingCount;
+          hasMore = false;
+        } else {
+          const maxLinesNoSig = Math.max(1, Math.floor((availNoSig - 7.5) / lineHeightMm));
+          if (remainingCount <= maxLinesNoSig && !isAtFreshPageTop) {
+            if (isFirstChunk && remainingCount <= 4) {
+              cursorY = addContinuationPage(contTitle, contSubtitle);
+              continue;
+            }
+            chunkCount = Math.max(1, remainingCount - Math.min(3, remainingCount - 1));
+            hasMore = true;
+          } else {
+            chunkCount = Math.min(remainingCount, maxLinesNoSig);
+            hasMore = offset + chunkCount < lines.length;
+          }
+        }
+      } else {
+        const maxLines = Math.max(2, Math.floor((availNoSig - 7.5) / lineHeightMm));
+        if (remainingCount <= maxLines) {
+          chunkCount = remainingCount;
+          hasMore = false;
+        } else {
+          chunkCount = maxLines;
+          hasMore = true;
+        }
+      }
+
+      if (isFirstChunk) {
+        renderSectionHeading(heading, accentColor, cursorY);
+      }
+
+      const boxY = cursorY + headerH;
+      const chunk = lines.slice(offset, offset + chunkCount);
+      offset += chunk.length;
+
+      const desiredH = Math.max(16, chunk.length * lineHeightMm + 7.5 + (hasMore ? 2.8 : 0));
+      const maxAllowedH = hasMore ? availNoSig : (isFinalSection ? availWithSig : availNoSig);
+      const boxH = isAtFreshPageTop && maxAllowedH < desiredH
+        ? desiredH
+        : Math.max(16, Math.min(maxAllowedH, desiredH));
+
+      doc.setFillColor(...fillColor);
+      doc.setDrawColor(...borderColor);
+      doc.setLineWidth(0.35);
+      doc.roundedRect(MARGIN_X, boxY, CONTENT_W, boxH, 2.8, 2.8, 'FD');
+
+      doc.setFillColor(...accentColor);
+      doc.roundedRect(MARGIN_X, boxY, 1.5, boxH, 0.8, 0.8, 'F');
+
+      doc.setFont('helvetica', isEmpty ? 'italic' : 'normal');
+      doc.setFontSize(bodyFontSize);
+      doc.setTextColor(...(isEmpty ? COLORS.textMuted : COLORS.textMain));
+      doc.text(chunk, MARGIN_X + 5.5, boxY + 5.2, { lineHeightFactor: 1.36 });
+
+      if (hasMore) {
+        doc.setFont('helvetica', 'italic');
+        doc.setFontSize(7.2);
+        doc.setTextColor(...COLORS.indigoLight);
+        doc.text('(Continúa en la página siguiente...)', PAGE_W - MARGIN_X - 4, boxY + boxH - 2.2, {
+          align: 'right',
+        });
+        cursorY = addContinuationPage(contTitle, contSubtitle);
+        isFirstChunk = false;
+      } else {
+        cursorY = boxY + boxH + 3.8;
+        isFirstChunk = false;
+      }
+    }
+
+    if (isFinalSection && isPasoClan) {
       drawSignatureBlock(doc, FOOTER_Y - 21);
     }
-  }
+  };
+
+  const rawComment = pdfSafeText(pionero?.comentario || '').trim();
+  renderFlowSection({
+    heading: 'OBSERVACIONES Y COMENTARIO DE PROGRESIÓN',
+    text: rawComment || 'Sin observaciones registradas para este pioner@.',
+    isEmpty: !rawComment,
+    fillColor: COLORS.surfaceWarm,
+    borderColor: COLORS.border,
+    accentColor: COLORS.goldMain,
+    contTitle: `${fullName} · Observaciones`,
+    contSubtitle: 'Continuación de observaciones de progresión personal',
+    isFinalSection: false,
+  });
+
+  const rawBitacora = pdfSafeText(pionero?.bitacora || '').trim();
+  renderFlowSection({
+    heading: 'BITÁCORA PERSONAL DEL BENEFICIARIO',
+    text: rawBitacora || 'Sin apuntes registrados en bitácora personal.',
+    isEmpty: !rawBitacora,
+    fillColor: COLORS.indigoSoft,
+    borderColor: COLORS.indigoSoftBorder,
+    accentColor: COLORS.indigoMain,
+    contTitle: `${fullName} · Bitácora Personal`,
+    contSubtitle: 'Continuación de apuntes de Bitácora Personal del beneficiario',
+    isFinalSection: true,
+  });
 }
 
 // ============================================================================
@@ -1297,7 +1376,7 @@ function drawConsejoCoverPage(doc, pioneros, { comunidadLabel, logoDataUrl, emit
     },
   ];
 
-  const distH = 54;
+  const distH = 14 + stageCounts.length * 7.8;
   doc.setFillColor(255, 255, 255);
   doc.setDrawColor(...COLORS.border);
   doc.setLineWidth(0.35);
@@ -1326,7 +1405,12 @@ function drawConsejoCoverPage(doc, pioneros, { comunidadLabel, logoDataUrl, emit
 
     if (sc.count > 0 && total > 0) {
       const fillW = Math.max(4, (maxBarW * sc.count) / total);
-      const barColor = i === 4 ? COLORS.textLightMuted : i >= 2 ? COLORS.goldMain : COLORS.indigoMain;
+      const barColor =
+        i === stageCounts.length - 1
+          ? COLORS.textLightMuted
+          : i === STAGE_STEPS.length - 1
+            ? COLORS.goldMain
+            : COLORS.indigoMain;
       doc.setFillColor(...barColor);
       doc.roundedRect(trackX, barRowY, fillW, 4, 2, 2, 'F');
     }

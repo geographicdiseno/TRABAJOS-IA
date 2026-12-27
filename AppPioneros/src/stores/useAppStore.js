@@ -1,6 +1,7 @@
 import { reactive, computed, watch } from 'vue';
 import {
   verifyPinApi,
+  verifyBeneficiarioPinApi,
   getPionerosApi,
   savePioneroApi,
   deletePioneroApi,
@@ -11,11 +12,17 @@ import {
   deleteCicloItemApi,
   setCicloFaseApi,
   setEnfasisApi,
+  appendBitacoraApi,
+  updateCicloBeneficiarioApi,
+  changeOwnPinApi,
+  getAccesosStaffApi,
+  saveAccesoStaffApi,
 } from '../services/api';
 import { getDriveThumbUrl, compressImageToBase64 } from '../utils/image';
 import { normalizarComunidad, cleanRut } from '../utils/helpers';
 
 export const STORAGE_KEY = 'app_pioneros_web_v1';
+export const BITACORA_SEEN_KEY = 'app_pioneros_bitacora_seen_v1';
 export const DEFAULT_LEGACY_PIN = import.meta.env.VITE_STAFF_PIN || '2026';
 
 const INITIAL_CICLO = () => ({
@@ -83,15 +90,19 @@ function parseCoords(rawObj) {
 function mapRawPionero(p, index) {
   const name = getFieldCI(p, 'Nombre', 'nombre', 'Name', 'name');
   const rut = getFieldCI(p, 'RUT', 'rut', 'Rut', 'id');
-  if (!name && !rut) return null;
+  const publicId = getFieldCI(p, 'publicId', 'publicid');
+  if (!name && !rut && !publicId) return null;
 
   const rawTel = getFieldCI(p, 'Telefono', 'telefono', 'Teléfono', 'phone');
   const telefono = rawTel.replace(/^\+/, '');
   const rawFoto = getFieldCI(p, 'Foto', 'foto', 'FotoUrl', 'photoUrl');
   const rawComunidad = getFieldCI(p, 'Comunidad', 'comunidad');
+  const isSelf = p?.isSelf === true || String(p?.isSelf || '').toLowerCase() === 'true';
 
   return {
-    id: rut || `pionero-${index}-${Date.now()}`,
+    id: rut || publicId || `pionero-${index}-${Date.now()}`,
+    publicId,
+    isSelf,
     rut,
     name,
     email: getFieldCI(p, 'Correo', 'correo', 'Email', 'email'),
@@ -106,7 +117,28 @@ function mapRawPionero(p, index) {
     comentario: getFieldCI(p, 'Comentario', 'comentario'),
     promesa: getFieldCI(p, 'Promesa', 'promesa') || 'No promesado',
     lugarPromesa: getFieldCI(p, 'LugarPromesa', 'lugarpromesa', 'lugar promesa', 'lugar'),
+    bitacora: getFieldCI(p, 'Bitacora', 'bitacora'),
+    bitacoraFecha: getFieldCI(p, 'BitacoraFecha', 'bitacoraFecha', 'bitacora_fecha'),
   };
+}
+
+function loadBitacoraSeenMap() {
+  try {
+    const raw = localStorage.getItem(BITACORA_SEEN_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveBitacoraSeenMap(map) {
+  try {
+    localStorage.setItem(BITACORA_SEEN_KEY, JSON.stringify(map || {}));
+  } catch (err) {
+    console.warn('[store] No se pudo guardar bitacoraSeenMap:', err);
+  }
 }
 
 function loadPersistedState() {
@@ -120,17 +152,30 @@ function loadPersistedState() {
 }
 
 const saved = loadPersistedState();
+const savedRole = saved?.authRole === 'beneficiario' ? 'beneficiario' : 'staff';
 let toastTimer = null;
 
 function createStore() {
   const state = reactive({
     // Auth
-    isAuthenticated: Boolean(saved?.isAuthenticated && saved?.staffPin),
+    isAuthenticated: Boolean(
+      saved?.isAuthenticated &&
+        saved?.staffPin &&
+        (savedRole !== 'beneficiario' || saved?.beneficiarioId)
+    ),
+    authRole: savedRole,
     staffPin: saved?.staffPin || '',
+    beneficiarioId: saved?.beneficiarioId || '',
+    beneficiarioName: saved?.beneficiarioName || '',
+    beneficiarioComunidad: saved?.beneficiarioComunidad || '',
     authMode: saved?.authMode === 'local' ? 'local' : 'backend',
     authError: null,
     isVerifyingPin: false,
     legacyPinNotice: null,
+    pendingOpenMyBitacora: false,
+    accesos: [],
+    isLoadingAccesos: false,
+    bitacoraSeenMap: loadBitacoraSeenMap(),
 
     // Pioneros
     pioneros: Array.isArray(saved?.pioneros) ? saved.pioneros : [],
@@ -154,6 +199,20 @@ function createStore() {
     toastType: 'info',
 
     // Getters computados
+    isStaff: computed(() => state.isAuthenticated && state.authRole === 'staff'),
+    isBeneficiario: computed(() => state.isAuthenticated && state.authRole === 'beneficiario'),
+    myPionero: computed(() => {
+      if (!state.isBeneficiario) return null;
+      return (
+        state.pioneros.find(
+          (p) => p.isSelf || (state.beneficiarioId && p.publicId === state.beneficiarioId)
+        ) || null
+      );
+    }),
+    unreadBitacoraCount: computed(() => {
+      if (!state.isStaff) return 0;
+      return state.pioneros.filter((p) => state.hasUnreadBitacora(p)).length;
+    }),
     totalPioneros: computed(() => state.pioneros.length),
     comunidades: computed(() => {
       const set = new Set();
@@ -206,7 +265,55 @@ function createStore() {
       state.legacyPinNotice = null;
     },
 
+    getBitacoraKey(pionero) {
+      if (!pionero) return '';
+      return cleanRut(pionero.rut) || String(pionero.publicId || pionero.id || '');
+    },
+
+    hasUnreadBitacora(pionero) {
+      if (!state.isStaff || !pionero) return false;
+      const texto = String(pionero.bitacora || '').trim();
+      const fecha = String(pionero.bitacoraFecha || '').trim();
+      if (!texto || !fecha) return false;
+      const key = state.getBitacoraKey(pionero);
+      if (!key) return false;
+      return state.bitacoraSeenMap[key] !== fecha;
+    },
+
+    markBitacoraSeen(pionero) {
+      if (!state.isStaff || !pionero) return;
+      const fecha = String(pionero.bitacoraFecha || '').trim();
+      const key = state.getBitacoraKey(pionero);
+      if (!key || !fecha) return;
+      if (state.bitacoraSeenMap[key] === fecha) return;
+      state.bitacoraSeenMap = {
+        ...state.bitacoraSeenMap,
+        [key]: fecha,
+      };
+      saveBitacoraSeenMap(state.bitacoraSeenMap);
+    },
+
+    openMyBitacoraShortcut() {
+      if (!state.isBeneficiario) return;
+      state.pendingOpenMyBitacora = true;
+      state.setActiveTab('progresion');
+    },
+
+    consumePendingMyBitacora() {
+      const pending = state.pendingOpenMyBitacora;
+      state.pendingOpenMyBitacora = false;
+      return pending;
+    },
+
     // Métodos de Auth
+    getAuthSession() {
+      return {
+        role: state.authRole,
+        pin: state.staffPin,
+        publicId: state.beneficiarioId,
+      };
+    },
+
     async loginWithPin(pin) {
       const cleanPin = String(pin || '').trim();
       state.authError = null;
@@ -221,13 +328,22 @@ function createStore() {
         const res = await verifyPinApi(cleanPin);
 
         if (res.status === 'success' && res.valid) {
+          state.pioneros = [];
+          state.ciclo = INITIAL_CICLO();
+          state.accesos = [];
           state.isAuthenticated = true;
+          state.authRole = 'staff';
           state.staffPin = cleanPin;
+          state.beneficiarioId = '';
+          state.beneficiarioName = '';
+          state.beneficiarioComunidad = '';
+          state.pendingOpenMyBitacora = false;
+          state.activeTab = 'dashboard';
           state.authMode = 'backend';
           state.legacyPinNotice = null;
           state.authError = null;
           state.syncAll();
-          return { ok: true, mode: 'backend' };
+          return { ok: true, mode: 'backend', role: 'staff' };
         }
 
         if (res.status === 'success' && !res.valid) {
@@ -237,14 +353,23 @@ function createStore() {
 
         if (res.status === 'legacy') {
           if (cleanPin === DEFAULT_LEGACY_PIN) {
+            state.pioneros = [];
+            state.ciclo = INITIAL_CICLO();
+            state.accesos = [];
             state.isAuthenticated = true;
+            state.authRole = 'staff';
             state.staffPin = cleanPin;
+            state.beneficiarioId = '';
+            state.beneficiarioName = '';
+            state.beneficiarioComunidad = '';
+            state.pendingOpenMyBitacora = false;
+            state.activeTab = 'dashboard';
             state.authMode = 'local';
             state.legacyPinNotice =
               'Acceso con PIN local activo. Despliega el nuevo backend/code.gs en Google Apps Script para validar el PIN en la nube.';
             state.authError = null;
             state.syncAll();
-            return { ok: true, mode: 'local' };
+            return { ok: true, mode: 'local', role: 'staff' };
           }
           state.authError =
             'PIN incorrecto. Además, el script de Google aún no tiene activo verifyPin (actualiza backend/code.gs).';
@@ -259,12 +384,76 @@ function createStore() {
       }
     },
 
-    logout() {
-      state.isAuthenticated = false;
-      state.staffPin = '';
+    async loginAsBeneficiario(publicId, pin) {
+      const cleanPublicId = String(publicId || '').trim();
+      const cleanPin = String(pin || '').trim();
       state.authError = null;
+
+      if (!cleanPublicId) {
+        state.authError = 'Selecciona tu nombre de la lista para continuar.';
+        return { ok: false };
+      }
+
+      if (!cleanPin) {
+        state.authError = 'Ingresa tu PIN individual para continuar.';
+        return { ok: false };
+      }
+
+      state.isVerifyingPin = true;
+      try {
+        const res = await verifyBeneficiarioPinApi(cleanPublicId, cleanPin);
+
+        if (res.status === 'success' && res.valid) {
+          state.pioneros = [];
+          state.ciclo = INITIAL_CICLO();
+          state.accesos = [];
+          state.lastSyncAt = null;
+          state.isAuthenticated = true;
+          state.authRole = 'beneficiario';
+          state.staffPin = cleanPin;
+          state.beneficiarioId = res.profile?.publicId || cleanPublicId;
+          state.beneficiarioName = res.profile?.nombre || '';
+          state.beneficiarioComunidad = res.profile?.comunidad || '';
+          state.pendingOpenMyBitacora = false;
+          state.activeTab = 'dashboard';
+          state.authMode = 'backend';
+          state.legacyPinNotice = null;
+          state.authError = null;
+          state.syncAll(true);
+          return { ok: true, role: 'beneficiario', profile: res.profile };
+        }
+
+        state.authError =
+          res.message || 'PIN individual incorrecto. Consulta con el equipo de dirigentes.';
+        return { ok: false };
+      } finally {
+        state.isVerifyingPin = false;
+      }
+    },
+
+    logout(keepAuthError = false) {
+      state.isAuthenticated = false;
+      state.authRole = 'staff';
+      state.staffPin = '';
+      state.beneficiarioId = '';
+      state.beneficiarioName = '';
+      state.beneficiarioComunidad = '';
+      state.pioneros = [];
+      state.ciclo = INITIAL_CICLO();
+      state.accesos = [];
+      state.lastSyncAt = null;
+      state.pendingOpenMyBitacora = false;
+      state.error = null;
+      if (!keepAuthError) {
+        state.authError = null;
+      }
       state.legacyPinNotice = null;
       state.activeTab = 'dashboard';
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch {
+        // Sin acción si localStorage no está disponible
+      }
       state.showToast('Sesión cerrada correctamente.', 'info', 2200);
     },
 
@@ -273,15 +462,24 @@ function createStore() {
       state.isLoading = true;
       state.error = null;
       try {
-        const rawList = await getPionerosApi(state.staffPin);
+        const rawList = await getPionerosApi(state.getAuthSession());
         const mapped = rawList.map(mapRawPionero).filter(Boolean);
         state.pioneros = mapped;
+        if (state.isBeneficiario) {
+          const selfRec = mapped.find(
+            (p) => p.isSelf || (state.beneficiarioId && p.publicId === state.beneficiarioId)
+          );
+          if (selfRec) {
+            if (selfRec.name) state.beneficiarioName = selfRec.name;
+            state.beneficiarioComunidad = selfRec.comunidad || '';
+          }
+        }
         state.lastSyncAt = new Date().toISOString();
         return mapped;
       } catch (err) {
         if (err?.code === 'UNAUTHORIZED') {
           state.authError = 'Tu PIN ya no es válido. Ingresa nuevamente.';
-          state.logout();
+          state.logout(true);
           return [];
         }
         console.error('[store] Error en fetchPioneros:', err);
@@ -571,7 +769,7 @@ function createStore() {
     // Métodos del Ciclo de Programa
     async fetchCiclo() {
       try {
-        const data = await getCicloApi(state.staffPin);
+        const data = await getCicloApi(state.getAuthSession());
         const cicloArmado = {
           faseActual: Number(data.faseActual) || 1,
           enfasis: data.enfasis || 'Sin énfasis',
@@ -584,11 +782,201 @@ function createStore() {
         return cicloArmado;
       } catch (err) {
         if (err?.code === 'UNAUTHORIZED') {
-          state.logout();
+          state.logout(true);
           return state.ciclo;
         }
         console.error('[store] Error en fetchCiclo:', err);
         return state.ciclo;
+      }
+    },
+
+    // Acciones exclusivas de Beneficiario
+    async appendMyBitacora(texto) {
+      if (!state.isBeneficiario) return { ok: false, message: 'Acción exclusiva para beneficiarios.' };
+      const cleanTexto = String(texto || '').trim();
+      if (!cleanTexto) {
+        return { ok: false, message: 'Escribe un apunte antes de guardar.' };
+      }
+
+      state.isSaving = true;
+      state.error = null;
+      try {
+        const res = await appendBitacoraApi(cleanTexto, state.getAuthSession());
+        if (!res?.success) {
+          throw new Error(res?.message || 'No se pudo guardar el apunte.');
+        }
+
+        state.pioneros = state.pioneros.map((p) =>
+          p.isSelf || (state.beneficiarioId && p.publicId === state.beneficiarioId)
+            ? {
+                ...p,
+                bitacora: res.bitacora || p.bitacora,
+                bitacoraFecha: res.bitacoraFecha || new Date().toISOString(),
+              }
+            : p
+        );
+        state.showToast('Apunte guardado en tu Bitácora Personal.', 'success', 2400);
+        return { ok: true, bitacora: res.bitacora, bitacoraFecha: res.bitacoraFecha };
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.authError = 'Tu sesión expiró. Ingresa nuevamente.';
+          state.logout(true);
+          return { ok: false, message: err.message };
+        }
+        state.showToast(err?.message || 'Error al guardar en tu bitácora.', 'error');
+        return { ok: false, message: err?.message || 'Error al guardar en tu bitácora.' };
+      } finally {
+        state.isSaving = false;
+      }
+    },
+
+    async updateCicloAsBeneficiario(seccion, id, { desarrollo, nuevaEvaluacion } = {}) {
+      if (!state.isBeneficiario) return null;
+      const targetId = String(id || '').trim();
+      if (!targetId) return null;
+
+      state.isSaving = true;
+      state.error = null;
+      try {
+        const res = await updateCicloBeneficiarioApi(
+          { id: targetId, seccion, desarrollo, nuevaEvaluacion },
+          state.getAuthSession()
+        );
+        if (!res?.success) {
+          throw new Error(res?.message || 'No se pudo guardar tu aporte en el ciclo.');
+        }
+
+        const resolvedSeccion = res.seccion || seccion;
+        let updatedItem = null;
+        if (resolvedSeccion && Array.isArray(state.ciclo[resolvedSeccion])) {
+          const nextList = state.ciclo[resolvedSeccion].map((item) => {
+            if (String(item.id) === targetId) {
+              updatedItem = {
+                ...item,
+                desarrollo: res.desarrollo !== undefined ? res.desarrollo : item.desarrollo,
+                desarrolloAutor:
+                  res.desarrolloAutor !== undefined ? res.desarrolloAutor : item.desarrolloAutor,
+                evaluacion: res.evaluacion !== undefined ? res.evaluacion : item.evaluacion,
+              };
+              return updatedItem;
+            }
+            return item;
+          });
+          state.ciclo = { ...state.ciclo, [resolvedSeccion]: nextList };
+        }
+
+        state.showToast('Aporte guardado en el ciclo.', 'success', 2200);
+        return updatedItem || res;
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.authError = 'Tu sesión expiró. Ingresa nuevamente.';
+          state.logout(true);
+          return null;
+        }
+        state.showToast(err?.message || 'No se pudo guardar tu aporte.', 'error');
+        return null;
+      } finally {
+        state.isSaving = false;
+      }
+    },
+
+    async changeOwnPin(currentPin, newPin) {
+      if (!state.isBeneficiario) {
+        return { ok: false, message: 'Acción exclusiva para beneficiarios.' };
+      }
+      const cleanCurrent = String(currentPin || '').trim();
+      const cleanNew = String(newPin || '').trim();
+
+      if (!/^\d{4,8}$/.test(cleanNew)) {
+        return { ok: false, message: 'El nuevo PIN debe tener entre 4 y 8 dígitos numéricos.' };
+      }
+
+      state.isSaving = true;
+      try {
+        const res = await changeOwnPinApi(
+          { currentPin: cleanCurrent, newPin: cleanNew },
+          state.getAuthSession()
+        );
+        if (!res?.success) {
+          return { ok: false, message: res?.message || 'No se pudo actualizar tu PIN.' };
+        }
+        state.staffPin = cleanNew;
+        state.showToast('Tu PIN individual fue actualizado.', 'success', 2400);
+        return { ok: true };
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.authError = 'Tu PIN actual no es válido. Ingresa nuevamente.';
+          state.logout(true);
+          return { ok: false, message: err.message };
+        }
+        return { ok: false, message: err?.message || 'No se pudo actualizar tu PIN.' };
+      } finally {
+        state.isSaving = false;
+      }
+    },
+
+    // Gestión de PINes individuales (exclusivo Staff)
+    async fetchAccesosStaff() {
+      if (!state.isStaff) return [];
+      state.isLoadingAccesos = true;
+      try {
+        const data = await getAccesosStaffApi(state.getAuthSession());
+        state.accesos = Array.isArray(data) ? data : [];
+        return state.accesos;
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.authError = 'Tu PIN de staff ya no es válido.';
+          state.logout(true);
+          return [];
+        }
+        state.showToast(err?.message || 'No se pudieron cargar los PINes de acceso.', 'error');
+        return state.accesos;
+      } finally {
+        state.isLoadingAccesos = false;
+      }
+    },
+
+    async saveAccesoStaff({ rut, nombre, pin, activo }) {
+      if (!state.isStaff) return { ok: false, message: 'Acción exclusiva para el staff.' };
+      state.isSaving = true;
+      try {
+        const res = await saveAccesoStaffApi(
+          { rut, nombre, pin, activo },
+          state.getAuthSession()
+        );
+        if (!res?.success) {
+          return { ok: false, message: res?.message || 'No se pudo guardar el acceso.' };
+        }
+
+        if (res.acceso) {
+          const targetRut = cleanRut(res.acceso.rut);
+          const idx = state.accesos.findIndex(
+            (a) =>
+              (targetRut && cleanRut(a.rut) === targetRut) ||
+              (a.publicId && a.publicId === res.acceso.publicId) ||
+              String(a.nombre || '').toLowerCase() === String(res.acceso.nombre || '').toLowerCase()
+          );
+          if (idx >= 0) {
+            state.accesos = state.accesos.map((a, i) =>
+              i === idx ? { ...a, ...res.acceso } : a
+            );
+          } else {
+            state.accesos = [...state.accesos, res.acceso];
+          }
+        }
+
+        state.showToast('PIN de acceso guardado en Google Sheets.', 'success', 2200);
+        return { ok: true, acceso: res.acceso };
+      } catch (err) {
+        if (err?.code === 'UNAUTHORIZED') {
+          state.authError = 'Tu PIN de staff ya no es válido.';
+          state.logout(true);
+          return { ok: false, message: err.message };
+        }
+        state.showToast(err?.message || 'No se pudo guardar el PIN.', 'error');
+        return { ok: false, message: err?.message || 'No se pudo guardar el PIN.' };
+      } finally {
+        state.isSaving = false;
       }
     },
 
@@ -834,7 +1222,11 @@ function createStore() {
   watch(
     () => ({
       isAuthenticated: state.isAuthenticated,
+      authRole: state.authRole,
       staffPin: state.staffPin,
+      beneficiarioId: state.beneficiarioId,
+      beneficiarioName: state.beneficiarioName,
+      beneficiarioComunidad: state.beneficiarioComunidad,
       authMode: state.authMode,
       pioneros: state.pioneros,
       ciclo: state.ciclo,
@@ -842,6 +1234,10 @@ function createStore() {
     }),
     (snapshot) => {
       try {
+        if (!snapshot.isAuthenticated) {
+          localStorage.removeItem(STORAGE_KEY);
+          return;
+        }
         localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
       } catch (err) {
         console.warn('[store] No se pudo guardar en localStorage:', err);

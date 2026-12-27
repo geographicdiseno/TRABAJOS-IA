@@ -41,7 +41,10 @@
 
       <div class="pionero-identity">
         <div class="pionero-name-row">
-          <h3 class="pionero-name">{{ displayName }}</h3>
+          <div class="pionero-name-group">
+            <h3 class="pionero-name">{{ displayName }}</h3>
+            <span v-if="pionero?.isSelf" class="pionero-self-pill">Tú</span>
+          </div>
           <button
             v-if="selectable"
             type="button"
@@ -316,6 +319,26 @@ function handleCardClick() {
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+.pionero-name-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.pionero-self-pill {
+  padding: 0.1rem 0.48rem;
+  border-radius: var(--radius-pill);
+  background: var(--gold-soft);
+  border: 1px solid rgba(230, 184, 0, 0.5);
+  color: var(--gold-dark);
+  font-size: 0.72rem;
+  font-weight: 800;
+  line-height: 1.25;
+  flex-shrink: 0;
 }
 
 .pionero-name {

@@ -13,6 +13,58 @@
       </div>
     </header>
 
+    <!-- Tarjeta personal de bienvenida para beneficiarios -->
+    <article
+      v-if="store.isBeneficiario"
+      class="beneficiario-welcome-card stagger-item mb-3"
+      style="--stagger-i: 0"
+    >
+      <div class="beneficiario-welcome-copy">
+        <p class="beneficiario-kicker">
+          <i class="fa-solid fa-compass" aria-hidden="true"></i>
+          <span>Tu espacio en la Avanzada</span>
+        </p>
+        <h2 class="beneficiario-greeting">Hola, {{ myFirstName }}</h2>
+        <p class="beneficiario-subtitle">
+          Revisa tu avance, escribe tus apuntes personales y participa en el Ciclo de Programa.
+        </p>
+        <div class="beneficiario-chips">
+          <span v-if="myComunidad && myComunidad !== 'Sin comunidad'" class="beneficiario-chip">
+            <i class="fa-solid fa-campground" aria-hidden="true"></i>
+            <span>{{ myComunidad }}</span>
+          </span>
+          <span v-if="myEtapa" class="beneficiario-chip">
+            <i class="fa-solid fa-route" aria-hidden="true"></i>
+            <span>{{ myEtapa }}</span>
+          </span>
+          <span v-if="myProfile" class="beneficiario-chip is-gold">
+            <i class="fa-solid fa-award" aria-hidden="true"></i>
+            <span>{{ myPromesaLabel }}</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="beneficiario-welcome-actions">
+        <button
+          type="button"
+          class="btn-app btn-app-gold"
+          @click="store.openMyBitacoraShortcut()"
+        >
+          <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+          <span>Abrir mi Bitácora Personal</span>
+        </button>
+
+        <button
+          type="button"
+          class="btn-app beneficiario-pin-btn"
+          @click="openChangePinModal()"
+        >
+          <i class="fa-solid fa-key" aria-hidden="true"></i>
+          <span>Cambiar mi PIN</span>
+        </button>
+      </div>
+    </article>
+
     <!-- Fila superior: 3 bloques KPI equilibrados en 12 columnas -->
     <div class="row g-3 mb-3">
       <!-- a) Tarjeta principal degradado índigo: Total Pioneras y Pioneros -->
@@ -401,12 +453,14 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, inject, onMounted, onBeforeUnmount } from 'vue';
 import { useAppStore } from '../stores/useAppStore';
 import { getDriveThumbUrl } from '../utils/image';
+import { normalizarComunidad } from '../utils/helpers';
 import { useBackLayer } from '../utils/backNavigation';
 
 const store = useAppStore();
+const openChangePinModal = inject('openChangePinModal', () => {});
 
 const RING_RADIUS = 38;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -496,6 +550,24 @@ function markThumbFailed(id) {
 
 const totalPioneros = computed(() => store.pioneros.length);
 const comunidadesCount = computed(() => store.comunidades.length);
+
+const myProfile = computed(() => store.myPionero || null);
+
+const myFirstName = computed(() => {
+  const raw = String(myProfile.value?.name || store.beneficiarioName || 'Pioner@').trim();
+  return raw.split(/\s+/)[0] || 'Pioner@';
+});
+
+const myComunidad = computed(() =>
+  normalizarComunidad(myProfile.value?.comunidad || store.beneficiarioComunidad || '')
+);
+
+const myEtapa = computed(() => {
+  if (!myProfile.value?.etapa) return '';
+  return normalizeEtapa(myProfile.value.etapa);
+});
+
+const myPromesaLabel = computed(() => getPromesaLabel(myProfile.value?.promesa));
 
 const promesadosCount = computed(
   () => store.pioneros.filter((p) => isPromesado(p.promesa)).length
@@ -625,6 +697,100 @@ onBeforeUnmount(() => {
 <style scoped>
 .min-w-0 {
   min-width: 0;
+}
+
+.beneficiario-welcome-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.1rem;
+  padding: 1.25rem 1.35rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(135deg, var(--indigo-deep) 0%, #3F1068 62%, #551B82 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 215, 0, 0.28);
+  box-shadow: var(--shadow-md);
+}
+
+.beneficiario-welcome-copy {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.beneficiario-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--gold-bright);
+  margin-bottom: 0.35rem;
+}
+
+.beneficiario-greeting {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 1.15rem + 0.8vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #FFFFFF;
+  margin: 0;
+}
+
+.beneficiario-subtitle {
+  margin-top: 0.35rem;
+  font-size: var(--text-sm);
+  color: rgba(255, 248, 220, 0.88);
+  max-width: 52ch;
+}
+
+.beneficiario-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.8rem;
+}
+
+.beneficiario-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.22rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.beneficiario-chip.is-gold {
+  background: rgba(255, 215, 0, 0.18);
+  border-color: rgba(255, 215, 0, 0.42);
+  color: var(--gold-bright);
+}
+
+.beneficiario-welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.beneficiario-pin-btn {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+}
+
+.beneficiario-pin-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: #FFFFFF;
+}
+
+.beneficiario-pin-btn:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 2px;
 }
 
 .kpi-hero-card {

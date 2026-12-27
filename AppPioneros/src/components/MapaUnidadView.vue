@@ -206,7 +206,11 @@
               Ningún integrante de {{ selectedComunidad }} tiene coordenadas fijadas todavía.
             </template>
             <template v-else>
-              Edita la ficha de cada pioner@ para fijar su pin exacto y verlo aquí en el mapa del sector.
+              {{
+                store.isStaff
+                  ? 'Edita la ficha de cada pioner@ para fijar su pin exacto y verlo aquí en el mapa del sector.'
+                  : 'Aún no hay ubicaciones cargadas en el mapa de la unidad.'
+              }}
             </template>
           </p>
           <div class="d-flex flex-wrap justify-content-center gap-2 mt-2">
@@ -391,7 +395,7 @@ const mapListeners = [];
 const markerMap = new Map();
 
 function pioneroKey(p) {
-  return cleanRut(p?.rut) || String(p?.id || p?.name || '');
+  return cleanRut(p?.rut) || String(p?.publicId || p?.id || p?.name || '');
 }
 
 function getInitials(name) {
