@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#2E0854">
+    <title>Hoja de Ruta — Alegre Juventud</title>
+    <link rel="icon" type="image/png" href="assets/logo.png">
+    <link rel="apple-touch-icon" href="assets/logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main class="document-container" id="printable-area">
+
+        <header class="header">
+            <div class="logo-branding-box">
+                <img src="assets/logo.png" alt="Escudo Alegre Juventud" class="logo-img" id="logo-oficial">
+            </div>
+
+            <div class="title-main-block">
+                <span class="brand-kicker">Avanzada Alegre Juventud</span>
+                <h1>HOJA DE RUTA</h1>
+                <p>"Vive tu propia aventura"</p>
+            </div>
+
+            <div class="header-balance-spacer" aria-hidden="true"></div>
+        </header>
+
+        <section class="toolbar" aria-label="Acciones del documento">
+            <div class="toolbar-status">
+                <span class="draft-pill" id="draftStatus">
+                    <span class="draft-dot" aria-hidden="true"></span>
+                    <span id="draftStatusText">Borrador listo</span>
+                </span>
+                <button type="button" class="btn-ghost-clean" id="clearBtn">Limpiar</button>
+            </div>
+
+            <div class="toolbar-actions">
+                <button type="button" class="btn btn-secondary" id="previewBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                    Vista previa
+                </button>
+                <button type="button" class="btn btn-secondary" id="downloadBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    Descargar PDF
+                </button>
+                <button type="button" class="btn btn-primary" id="submitBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                        <polyline points="7 3 7 8 15 8"></polyline>
+                    </svg>
+                    Guardar en Drive
+                </button>
+            </div>
+        </section>
+
+        <!-- TARJETA 1: MATRIZ DE DATOS -->
+        <section class="card" aria-label="Datos generales de la actividad">
+            <div class="data-grid">
+                <div class="field-cell">
+                    <label class="label" for="groupName">Nombre del grupo</label>
+                    <input class="field-input" id="groupName" type="text" value="GRUPO SANTA ISABEL DE HUNGRÍA"
+                        placeholder="Ej: Grupo Santa Isabel de Hungría">
+                </div>
+                <div class="field-cell">
+                    <label class="label" for="unitName">Nombre de la unidad</label>
+                    <input class="field-input" id="unitName" type="text" value="AVANZADA ALEGRE JUVENTUD"
+                        placeholder="Ej: Avanzada Alegre Juventud">
+                </div>
+
+                <div class="field-cell">
+                    <label class="label" for="responsible">Responsable</label>
+                    <input class="field-input" id="responsible" type="text" placeholder="Escribe aquí...">
+                </div>
+                <div class="field-cell">
+                    <label class="label" for="participants">Participantes</label>
+                    <input class="field-input" id="participants" type="text" placeholder="¿A quién va dirigida?">
+                </div>
+
+                <div class="field-cell">
+                    <label class="label" for="activityName">Nombre actividad</label>
+                    <input class="field-input" id="activityName" type="text" placeholder="Ej: Campamento...">
+                </div>
+                <div class="field-cell">
+                    <label class="label" for="activityDate">Fecha</label>
+                    <div class="date-input-wrap">
+                        <input class="field-input" id="activityDate" type="text" placeholder="Ej: 04 de octubre de 2026">
+                        <div class="date-picker-trigger" title="Elegir fecha en calendario">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                                <line x1="16" y1="2" x2="16" y2="6"></line>
+                                <line x1="8" y1="2" x2="8" y2="6"></line>
+                                <line x1="3" y1="10" x2="21" y2="10"></line>
+                            </svg>
+                            <input class="date-picker-native" id="activityDatePicker" type="date" aria-label="Elegir fecha en el calendario">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field-cell field-cell--full">
+                    <label class="label" for="activityPlace">Lugar</label>
+                    <input class="field-input" id="activityPlace" type="text" placeholder="Escribe aquí...">
+                </div>
+
+                <div class="field-cell field-cell--full">
+                    <label class="label" for="activityDescription">
+                        Descripción de la actividad
+                        <span class="label-desc">(Describa la actividad por fases)</span>
+                    </label>
+                    <textarea class="field-textarea field-textarea--tall" id="activityDescription"
+                        placeholder="Describe detalladamente la actividad por fases..."></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- TARJETA 2: MATERIALES DINÁMICOS -->
+        <section class="card card-lavender" aria-label="Materiales a utilizar">
+            <div class="section-padding">
+                <div class="section-header-row">
+                    <h2 class="section-title">Materiales a utilizar</h2>
+                    <button type="button" class="btn-add-material" id="addMaterialBtn">+ Agregar</button>
+                </div>
+
+                <ul class="material-list" id="materialList">
+                    <li class="material-item">
+                        <span class="material-bullet" aria-hidden="true"></span>
+                        <textarea class="material-input" rows="1" placeholder="Ej: Lápices de colores..."></textarea>
+                        <button type="button" class="btn-remove-material" aria-label="Quitar material"
+                            title="Quitar material">✕</button>
+                    </li>
+                    <li class="material-item">
+                        <span class="material-bullet" aria-hidden="true"></span>
+                        <textarea class="material-input" rows="1" placeholder="Ej: Bloc de hojas..."></textarea>
+                        <button type="button" class="btn-remove-material" aria-label="Quitar material"
+                            title="Quitar material">✕</button>
+                    </li>
+                    <li class="material-item">
+                        <span class="material-bullet" aria-hidden="true"></span>
+                        <textarea class="material-input" rows="1" placeholder="Ej: Témperas..."></textarea>
+                        <button type="button" class="btn-remove-material" aria-label="Quitar material"
+                            title="Quitar material">✕</button>
+                    </li>
+                </ul>
+                <p class="material-hint">Los espacios vacíos se omiten automáticamente al generar el PDF.</p>
+            </div>
+        </section>
+
+        <!-- TARJETA 3: PLANIFICACIÓN ESTRATÉGICA -->
+        <section class="card strategy-card" aria-label="Planificación Estratégica">
+            <div class="section-padding">
+                <h2 class="section-title">Planificación Estratégica</h2>
+
+                <div class="areas-block">
+                    <span class="label">Áreas de desarrollo a potenciar</span>
+                    <div class="development-areas" id="developmentAreas" role="group"
+                        aria-label="Áreas de desarrollo a potenciar">
+                        <button type="button" class="dev-tag" aria-pressed="false">Corporalidad</button>
+                        <button type="button" class="dev-tag" aria-pressed="false">Creatividad</button>
+                        <button type="button" class="dev-tag" aria-pressed="false">Carácter</button>
+                        <button type="button" class="dev-tag" aria-pressed="false">Sociabilidad</button>
+                        <button type="button" class="dev-tag" aria-pressed="false">Afectividad</button>
+                        <button type="button" class="dev-tag" aria-pressed="false">Espiritualidad</button>
+                    </div>
+                </div>
+
+                <hr class="strategy-divider">
+
+                <div class="strategy-grid">
+                    <div class="strategy-box">
+                        <label class="label" for="objective">Objetivo</label>
+                        <textarea class="field-textarea" id="objective"
+                            placeholder="Escribe aquí el objetivo..."></textarea>
+                    </div>
+
+                    <div class="strategy-box">
+                        <label class="label" for="risks">Riesgos</label>
+                        <textarea class="field-textarea" id="risks"
+                            placeholder="Escribe aquí los posibles riesgos..."></textarea>
+                    </div>
+
+                    <div class="strategy-box strategy-box--full">
+                        <label class="label" for="closure">
+                            Relación con el énfasis y cierre
+                            <span class="label-desc">(Detallen el impacto del énfasis y redacten el documento de
+                                evaluación recogiendo las conclusiones de la unidad)</span>
+                        </label>
+                        <textarea class="field-textarea" id="closure"
+                            placeholder="Escribe aquí la relación con el énfasis y conclusiones..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- OVERLAY DE CARGA CON ESCUDO ALEGRE JUVENTUD -->
+    <div class="loader-overlay" id="loaderOverlay" role="status" aria-live="polite" aria-hidden="true">
+        <div class="loader-card">
+            <div class="loader-logo-ring">
+                <img src="assets/logo.png" alt="Cargando Alegre Juventud" class="loader-logo-img">
+            </div>
+            <p class="loader-title" id="loaderTitle">Generando Hoja de Ruta...</p>
+            <p class="loader-subtitle" id="loaderSubtitle">Armando documento PDF sin cortes de página</p>
+        </div>
+    </div>
+
+    <!-- MODAL DE VISTA PREVIA DEL PDF -->
+    <div class="preview-modal" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewHeading"
+        aria-hidden="true">
+        <div class="preview-dialog">
+            <div class="preview-header">
+                <div class="preview-title-group">
+                    <h3 id="previewHeading">Vista previa del PDF</h3>
+                    <span class="preview-badge" id="previewPageBadge">Calculando...</span>
+                </div>
+                <div class="preview-actions">
+                    <button type="button" class="btn btn-secondary" id="modalDownloadBtn">Descargar PDF</button>
+                    <button type="button" class="btn btn-primary" id="modalDriveBtn">Guardar en Drive</button>
+                    <button type="button" class="btn-close-modal" id="closePreviewBtn"
+                        aria-label="Cerrar vista previa">✕</button>
+                </div>
+            </div>
+            <div class="preview-body" id="previewBody"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite">
+        <div class="toast-icon" id="toastIcon">✓</div>
+        <span id="toastMessage">Hoja de ruta guardada.</span>
+    </div>
+
+    <button type="button" id="scrollTopBtn" class="scroll-top-btn" title="Ir arriba" aria-label="Volver arriba">
+        <svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2.2" fill="none"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+    </button>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.12/pdfmake.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.12/vfs_fonts.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+    <script src="app.js" defer></script>
+
+</body>
+
+</html>
